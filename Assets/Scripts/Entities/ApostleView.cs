@@ -25,6 +25,8 @@ namespace SoulBind.Entities
 
         private SpriteRenderer _renderer;
         private SpriteRenderer _halo;
+        private BoardView.ColorVisionMode _shownPalette;
+        private Color _seatColor;
 
         // The standee's renderers, found once, so TopPoint allocates nothing each frame.
         private Renderer[] _pieceRenderers;
@@ -47,19 +49,32 @@ namespace SoulBind.Entities
             }
 
             _renderer.sprite = sprite;
-            _renderer.color = color;
+            _seatColor = color;
+            UpdateDiscColor(BoardView.ColorVision);
             _renderer.sortingOrder = SortingOrder;
 
-            if (!SpawnAvatar(color))
+            if (!SpawnAvatar(_renderer.color))
                 SpawnPiece(apostleId);
         }
 
-        /// <summary>The avatar swings towards a world direction.</summary>
-        public void PlayAttack(Vector3 direction)
+        private void LateUpdate()
         {
-            if (_avatar != null)
-                _avatar.PlayAttack(direction);
+            BoardView.ColorVisionMode palette = BoardView.ColorVision;
+            if (_renderer != null && _shownPalette != palette)
+                UpdateDiscColor(palette);
         }
+
+        private void UpdateDiscColor(BoardView.ColorVisionMode palette)
+        {
+            _shownPalette = palette;
+            _renderer.color = palette == BoardView.ColorVisionMode.Default ? _seatColor
+                : BoardView.PlayerIndicatorColor(ApostleId);
+            if (_avatar != null)
+                _avatar.SetSeatColor(_renderer.color);
+        }
+
+        /// <summary>The avatar swings towards a world direction.</summary>
+        public float PlayAttack(Vector3 direction) => _avatar != null ? _avatar.PlayAttack(direction) : 0f;
 
         /// <summary>The avatar flinches, facing the world direction the hit came from.</summary>
         public void PlayDamaged(Vector3 towardAttacker)
@@ -75,11 +90,11 @@ namespace SoulBind.Entities
                 _avatar.SetFrozen(frozen);
         }
 
-        /// <summary>Shows the avatar's Corrupted look, or back to normal.</summary>
-        public void SetCorrupted(bool corrupted)
+        /// <summary>Shows the avatar's appearance for its current Corruption level.</summary>
+        public void SetCorruption(int corruption)
         {
             if (_avatar != null)
-                _avatar.SetCorrupted(corrupted);
+                _avatar.SetCorruption(corruption);
         }
 
         /// <summary>While it is this Apostle's turn, the avatar keeps facing the way it walked.</summary>

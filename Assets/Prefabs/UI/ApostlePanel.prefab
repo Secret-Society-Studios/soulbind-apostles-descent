@@ -340,8 +340,8 @@ MonoBehaviour:
   corruptionFillImage: {fileID: 3623885107440153519}
   corruptionText: {fileID: 9004526103724978792}
   statsText: {fileID: 7591983433957449740}
-  normalBackground: {r: 0.16, g: 0.14, b: 0.2, a: 0.95}
-  currentTurnBackground: {r: 0.3, g: 0.26, b: 0.4, a: 0.95}
+  normalBackground: {r: 0.16, g: 0.15, b: 0.14, a: 0.95}
+  currentTurnBackground: {r: 0.3, g: 0.26, b: 0.21, a: 0.95}
   eliminatedBackground: {r: 0.1, g: 0.1, b: 0.1, a: 0.8}
   corruptionColor: {r: 0.55, g: 0.3, b: 0.7, a: 1}
   corruptedColor: {r: 0.85, g: 0.15, b: 0.3, a: 1}

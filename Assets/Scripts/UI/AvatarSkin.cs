@@ -32,6 +32,18 @@ namespace SoulBind.UI
         [SerializeField] private Sprite[] corruptedDamagedLeft = new Sprite[0];
         [SerializeField] private Sprite[] corruptedDamagedRight = new Sprite[0];
 
+        [Header("Severe Corruption frames (10+; empty clips use the Corrupted look)")]
+        [SerializeField] private Sprite[] severeIdleLeft = new Sprite[0];
+        [SerializeField] private Sprite[] severeIdleRight = new Sprite[0];
+        [SerializeField] private Sprite[] severeWalkUp = new Sprite[0];
+        [SerializeField] private Sprite[] severeWalkDown = new Sprite[0];
+        [SerializeField] private Sprite[] severeWalkLeft = new Sprite[0];
+        [SerializeField] private Sprite[] severeWalkRight = new Sprite[0];
+        [SerializeField] private Sprite[] severeAttackLeft = new Sprite[0];
+        [SerializeField] private Sprite[] severeAttackRight = new Sprite[0];
+        [SerializeField] private Sprite[] severeDamagedLeft = new Sprite[0];
+        [SerializeField] private Sprite[] severeDamagedRight = new Sprite[0];
+
         [Header("Speed (frames per second)")]
         [SerializeField, Min(1f)] private float idleFps = 10f;
         [SerializeField, Min(1f)] private float walkFps = 10f;
@@ -62,6 +74,16 @@ namespace SoulBind.UI
         public Sprite[] CorruptedWalkRight => corruptedWalkRight;
         public Sprite[] CorruptedDamagedLeft => corruptedDamagedLeft;
         public Sprite[] CorruptedDamagedRight => corruptedDamagedRight;
+        public Sprite[] SevereIdleLeft => severeIdleLeft;
+        public Sprite[] SevereIdleRight => severeIdleRight;
+        public Sprite[] SevereWalkUp => severeWalkUp;
+        public Sprite[] SevereWalkDown => severeWalkDown;
+        public Sprite[] SevereWalkLeft => severeWalkLeft;
+        public Sprite[] SevereWalkRight => severeWalkRight;
+        public Sprite[] SevereAttackLeft => severeAttackLeft;
+        public Sprite[] SevereAttackRight => severeAttackRight;
+        public Sprite[] SevereDamagedLeft => severeDamagedLeft;
+        public Sprite[] SevereDamagedRight => severeDamagedRight;
         public float IdleFps => idleFps;
         public float WalkFps => walkFps;
         public float AttackFps => attackFps;

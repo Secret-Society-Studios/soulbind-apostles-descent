@@ -164,6 +164,12 @@ namespace SoulBind.UI
             if (_colorsSaved)
                 return;
             _colorsSaved = true;
+            UiKit.ApplyTypography(nameText, heading: true);
+            UiKit.ApplyTypography(effectText);
+            UiKit.ApplyTypography(attackText, emphasized: true);
+            UiKit.ApplyTypography(defenseText, emphasized: true);
+            UiKit.ApplyTypography(capText, emphasized: true);
+            UiKit.ApplyTypography(medallionText, emphasized: true);
             _frameColor = frame != null ? frame.color : Color.white;
             _nameColor = nameText != null ? nameText.color : Color.black;
             _effectColor = effectText != null ? effectText.color : Color.black;

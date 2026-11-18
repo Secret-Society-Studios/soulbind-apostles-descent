@@ -8,13 +8,13 @@ namespace SoulBind.UI
     /// The game's dark gothic look, applied at runtime over the HUD that SoulBind > Build Match HUD made,
     /// so nothing in the scene is rebuilt and hand-made tweaks stay. Every frame, gradient and glow is
     /// drawn in code here: dark panels with thin gold double borders, gradient bars, dark buttons with gold
-    /// edges that brighten on hover, a pool of light over the table with darkness around it, and an
-    /// title font (Montserrat, in Resources/Fonts) for names, titles and buttons.
+    /// edges that brighten on hover, and a pool of light over the table. Montserrat headings and Inter
+    /// controls and body text use the same shared styles as the menus.
     /// </summary>
     public static class GothicTheme
     {
-        public static readonly Color Gold = UiKit.Soft;
-        public static readonly Color GoldBright = UiKit.Text;
+        public static readonly Color Gold = UiKit.Gold;
+        public static readonly Color GoldBright = UiKit.GoldBright;
         public static readonly Color GoldDim = UiKit.Line;
         public static readonly Color PanelColor = UiKit.Panel;
         public static readonly Color ButtonColor = UiKit.Inset;
@@ -28,31 +28,6 @@ namespace SoulBind.UI
         private static Sprite _glow;
         private static Sprite _bar;
         private static Sprite _table;
-        private static TMP_FontAsset _titleFont;
-        private static bool _fontLooked;
-
-        // Looked up again on every Play, even with domain reload turned off.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOnPlay()
-        {
-            _fontLooked = false;
-            _titleFont = null;
-        }
-
-        /// <summary>The title font: Montserrat Bold from Resources/Fonts (UiKit.Display); null if it is missing.</summary>
-        public static TMP_FontAsset TitleFont
-        {
-            get
-            {
-                if (!_fontLooked)
-                {
-                    _fontLooked = true;
-                    _titleFont = UiKit.Display;
-                }
-                return _titleFont;
-            }
-        }
-
         // ---------- Whole screens ----------
 
         /// <summary>
@@ -67,7 +42,8 @@ namespace SoulBind.UI
             foreach (Button button in hudRoot.GetComponentsInChildren<Button>(true))
             {
                 if (!IsSkipped(button.transform, hudRoot))
-                    StyleButton(button);
+                    StyleButton(button, button.name == "EndTurnButton" || button.name == "StrikeButton"
+                        ? UiKit.ButtonStyle.Primary : UiKit.ButtonStyle.Secondary);
             }
 
             foreach (Image image in hudRoot.GetComponentsInChildren<Image>(true))
@@ -85,6 +61,7 @@ namespace SoulBind.UI
             {
                 if (IsSkipped(text.transform, hudRoot))
                     continue;
+                UiKit.ApplyTypography(text, emphasized: text.GetComponentInParent<Button>() != null);
                 switch (text.name)
                 {
                     case "TurnText":
@@ -107,15 +84,15 @@ namespace SoulBind.UI
             }
         }
 
-        /// <summary>The serif font (if present) for every title in the banners, the guide and the end screen.</summary>
+        /// <summary>Display headings and readable body text share the menu's font families.</summary>
         public static void ApplyToOverlay(Transform overlay)
         {
-            if (overlay == null || TitleFont == null)
+            if (overlay == null)
                 return;
             foreach (TMP_Text text in overlay.GetComponentsInChildren<TMP_Text>(true))
             {
-                if (text.name != "Summary") // the end screen's table keeps its even-width numbers
-                    text.font = TitleFont;
+                UiKit.ApplyTypography(text, text.name == "Title" || text.name == "Text",
+                    text.GetComponentInParent<Button>() != null);
             }
         }
 
@@ -145,6 +122,8 @@ namespace SoulBind.UI
             if (panel == null)
                 return;
             Transform root = panel.transform;
+            foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
+                UiKit.ApplyTypography(text);
             Image background = root.GetComponent<Image>();
             if (background != null)
             {
@@ -192,31 +171,9 @@ namespace SoulBind.UI
                 glow.gameObject.SetActive(isCurrent);
         }
 
-        // Gives a button the gothic look; the red Strike button keeps its red.
-        public static void StyleButton(Button button)
-        {
-            Image image = button.targetGraphic as Image;
-            if (image == null)
-                return;
-            bool strike = image.color.r > image.color.g + 0.25f; // the red Strike button stays red
-            image.sprite = ButtonSprite;
-            image.type = Image.Type.Sliced;
-            image.color = strike ? StrikeButtonColor : ButtonColor;
-
-            ColorBlock colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
-            colors.selectedColor = Color.white;
-            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-            colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
-            colors.colorMultiplier = 1f;
-            colors.fadeDuration = 0.15f;
-            button.colors = colors;
-
-            AddFrame(button.transform, "ThemeFrame", UiKit.Line, 0f);
-            foreach (TMP_Text label in button.GetComponentsInChildren<TMP_Text>(true))
-                Title(label, GoldBright);
-        }
+        // Scene-authored controls share the same styling as runtime menu controls.
+        public static void StyleButton(Button button, UiKit.ButtonStyle style = UiKit.ButtonStyle.Secondary) =>
+            UiKit.StyleButton(button, style);
 
         // Gives a panel the dark sliced look, with or without a gold frame.
         public static void StylePanel(Image image, bool framed)
@@ -254,7 +211,7 @@ namespace SoulBind.UI
             {
                 back.sprite = PanelSprite;
                 back.type = Image.Type.Sliced;
-                back.color = new Color(0.02f, 0.01f, 0.03f, 0.9f);
+                back.color = new Color(0.03f, 0.025f, 0.02f, 0.9f);
             }
             Transform fill = bar.Find("Fill");
             Image fillImage = fill != null ? fill.GetComponent<Image>() : null;
@@ -279,8 +236,7 @@ namespace SoulBind.UI
         {
             if (text == null)
                 return;
-            if (TitleFont != null)
-                text.font = TitleFont;
+            UiKit.ApplyTypography(text, heading: true);
             text.color = color;
             AddShadow(text.gameObject);
         }
@@ -364,13 +320,10 @@ namespace SoulBind.UI
         // White, with a gentle top-to-bottom shading and rounded corners: tinted by the image's colour.
         // UiSkin's art when it is there, otherwise the drawn look below.
         private static Sprite PanelSprite =>
-            UiSkin.Current != null && UiSkin.Current.GamePanel != null ? UiSkin.Current.GamePanel : DrawnPanel;
-
-        private static Sprite ButtonSprite =>
-            UiSkin.Current != null && UiSkin.Current.GameButton != null ? UiSkin.Current.GameButton : PanelSprite;
+            UiKit.PanelArt != null ? UiKit.PanelArt : DrawnPanel;
 
         private static Sprite FrameSprite =>
-            UiSkin.Current != null && UiSkin.Current.GameFrame != null ? UiSkin.Current.GameFrame : DrawnFrame;
+            UiKit.FrameArt != null ? UiKit.FrameArt : DrawnFrame;
 
         private static Sprite DrawnPanel => _panel != null ? _panel : (_panel = MakeSliced(64, 16, (x, y, s) =>
         {

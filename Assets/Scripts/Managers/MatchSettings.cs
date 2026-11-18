@@ -14,6 +14,7 @@ namespace SoulBind.Managers
         public static bool BotsPlayOthers { get; private set; } = true;
         public static int LocalApostleId { get; private set; } = 1;
         public static bool ChooseSpawns { get; private set; } = true;
+        public static int OnlineTurnSeconds { get; private set; } = 40;
 
         /// <summary>True when the match is played online (the host's NetworkMatch assigns the seats).</summary>
         public static bool IsOnline { get; private set; }
@@ -46,12 +47,13 @@ namespace SoulBind.Managers
         /// An online match. On the host, playerCount is the number of seats (bots fill the ones nobody
         /// joined for). On a player who joined, it is ignored: the host sends the seat and the count.
         /// </summary>
-        public static void SetOnline(int playerCount)
+        public static void SetOnline(int playerCount, int turnSeconds = 40)
         {
             PlayerCount = Mathf.Clamp(playerCount, 2, 6);
             BotsPlayOthers = true;
             LocalApostleId = 1;
             ChooseSpawns = true; // picking starting tiles online comes later
+            OnlineTurnSeconds = turnSeconds == 30 || turnSeconds == 60 ? turnSeconds : 40;
             IsOnline = true;
             IsTutorial = false;
             IsSet = true;

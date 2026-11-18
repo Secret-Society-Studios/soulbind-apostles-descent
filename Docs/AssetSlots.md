@@ -3,6 +3,14 @@
 Every asset on the OKR lists has a folder to drop files into and a slot to drag them into.
 An empty slot keeps today's look (or stays silent), so assets can land one at a time.
 
+## Map border: `Assets/Resources/MapSkin.asset`
+
+**Edge Rock Model** is the imported FBX or prefab used around the full island rim. Its child meshes
+provide rock variants, keeping their assigned materials. Models are sized with **Edge Rock Height**
+and placed with overlapping footprints. An empty model slot keeps the sprite or generated-rock fallback.
+The current model is `Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx`; its themed materials live
+in `Assets/Art/Map/Edgeborder/Materials/`.
+
 ## Animations: `Assets/Resources/FxLibrary.asset`
 
 Slice each sprite sheet in the Sprite Editor, then drag the frames into the slot's **Frames** list.
@@ -18,6 +26,14 @@ Set **Fps** and **Loop** per slot.
 | Card animation (4 elements) | `Cards/Radiance`, `Celeste`, `Crimson`, `Nocturne` | Card Elements 0-3 (same order) |
 | Layered island (animated) | `Island` | Island Layers (back to front) + Island Layer Clips |
 | Aura effects | `Aura/Corruption`, `Heal`, `Purify`, `Shield`, `Awakened` | the matching Aura slot |
+
+## Avatar forms: `Assets/Resources/AvatarSkin.asset`
+
+Normal frames live in `Assets/Art/Avatar/`. The `Corrupted/` subfolder supplies the 5–9 Corruption
+appearance; `SevereCorrupted/` supplies the 10+ appearance. Assign severe frames in animation order
+to the matching **Severe Corruption frames** lists. Empty severe clips use the Corrupted frames,
+then the normal frames. If Severe Damaged Right is empty, Severe Damaged Left is mirrored.
+Import each frame as a Single sprite with Point filtering, no compression, and the existing avatar pivot.
 
 ## UI design: `Assets/Resources/UiSkin.asset`
 
@@ -55,6 +71,9 @@ Players choose Mixed, Normal, Raspy or Off in Settings. Moments: `MatchNarration
 
 Plays once per launch, after Unity's own splash, over the main menu (UI/StudioIntro.cs).
 A video (.mp4, H.264) wins over the logo; the logo fades in and out over Studio Seconds.
+Studio Fade Seconds controls each smooth fade (default 0.6 seconds). Videos fade in when playback
+starts and fade out after their last frame. Only the logo/video fades; the background stays solid
+until the fade finishes, then the main menu appears. Skipping fades from the artwork's current opacity.
 A tap, click or key skips it. With both slots empty nothing shows.
 
 ## Android expansion files (not the billboard)

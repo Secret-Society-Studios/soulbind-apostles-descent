@@ -36,6 +36,28 @@ namespace SoulBind.Tests.EditMode
             return copy;
         }
 
+        [TestCase(SpecialTileType.Heal, MatchEffectKind.HealTile, 2)]
+        [TestCase(SpecialTileType.Soul, MatchEffectKind.SoulTile, 2)]
+        [TestCase(SpecialTileType.Purify, MatchEffectKind.PurifyTile, 1)]
+        public void TilePickupCarriesTheAppliedAmountOverTheNetwork(
+            SpecialTileType type, MatchEffectKind kind, int amount)
+        {
+            Match host = NewMatch(2, 1, out _);
+            ApostleState apostle = host.CurrentApostle;
+            apostle.TakeDamage(2);
+            apostle.AddSouls(GameConstants.SoulsToAwaken - apostle.Souls - 2);
+            apostle.AddCorruption(1);
+            host.Battlefield.Specials.Add(apostle.Position, type);
+
+            Assert.IsTrue(host.Battlefield.Specials.TryTrigger(apostle));
+            MatchSnapshot copy = ThroughBytes(host.CaptureSnapshot(0));
+
+            Assert.AreEqual(1, copy.RecentEffects.Count);
+            Assert.AreEqual(kind, copy.RecentEffects[0].Kind);
+            Assert.AreEqual(apostle.Id, copy.RecentEffects[0].ApostleId);
+            Assert.AreEqual(amount, copy.RecentEffects[0].Amount);
+        }
+
         // Everything a player can see must be the same. Hands are compared only for the viewer (0 = all).
         private static void AssertSameView(Match host, Match copy, int viewerId)
         {

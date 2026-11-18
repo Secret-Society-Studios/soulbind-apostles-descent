@@ -33,7 +33,7 @@ namespace SoulBind.UI
         private const float BubbleRaise = 96f;     // above the cards, clear of the name plate
         private const float ShowSeconds = 3f;
         private const float FadeSeconds = 0.4f;    // the last part of ShowSeconds
-        private const float PhoneScale = 1.2f;
+        private const float PhoneScale = 1.3f;
 
         private MatchController _controller;
         private RectTransform _root;
@@ -41,6 +41,7 @@ namespace SoulBind.UI
         private TableHandsView _hands;
         private bool _handsSearched;
         private GameObject _picker;
+        private GameObject _chatButton;
         private TMP_Text _muteLabel;
 
         // One bubble per seat. Index = Apostle id (0 unused).
@@ -87,14 +88,25 @@ namespace SoulBind.UI
         {
             float scale = Application.isMobilePlatform ? PhoneScale : 1f;
 
-            TMP_Text chat = Kit.Button(_root, "ChatButton", "Chat", Kit.ButtonStyle.Secondary, TogglePicker, 22f);
+            bool phone = Application.isMobilePlatform;
+            TMP_Text chat = Kit.Button(_root, "ChatButton", "Chat", Kit.ButtonStyle.Secondary, TogglePicker, phone ? 30f : 28f);
+            if (UiSkin.Current != null) Kit.AddButtonIcon(chat, UiSkin.Current.GameChatIcon, true);
             var button = (RectTransform)chat.transform.parent;
-            PinTopRight(button, ButtonRight, ButtonTop, ButtonWidth, ButtonHeight);
-            button.localScale = Vector3.one * scale;
+            _chatButton = button.gameObject;
+            float top = Application.isMobilePlatform ? 150f : ButtonTop;
+            float right = phone ? 132f : 112f;
+            float height = phone ? 96f : 76f;
+            PinTopRight(button, right, top, height, height);
+            button.anchorMin = button.anchorMax = button.pivot = Vector2.one;
+            button.anchoredPosition = new Vector2(-20f - 2f * (height + 16f), -20f);
+            Kit.OnTop(button.gameObject, 120);
 
-            RectTransform picker = Kit.Box(_root, "ChatPicker", new Color(0.06f, 0.04f, 0.09f, 0.96f), Kit.GoldLine, 12f, 2f);
+            RectTransform picker = Kit.Box(_root, "ChatPicker", Kit.Panel, Kit.GoldLine, 12f, 2f);
             Kit.UseFrame(picker);
-            PinTopRight(picker, 20f, ButtonTop + ButtonHeight * scale + 10f, PickerWidth, PickerHeight);
+            PinTopRight(picker, 20f, top + height + 16f, PickerWidth, PickerHeight);
+            picker.anchorMin = picker.anchorMax = picker.pivot = Vector2.one;
+            picker.anchoredPosition = new Vector2(-20f, -20f - height - 16f);
+            Kit.OnTop(picker.gameObject, 130);
             picker.localScale = Vector3.one * scale;
             // A click on the panel itself must not fall through to the board.
             picker.GetComponent<Image>().raycastTarget = true;
@@ -236,7 +248,7 @@ namespace SoulBind.UI
         // The controller says someone spoke.
         private void Show(int seat, int chatId)
         {
-            if (seat <= 0 || seat >= _bubbles.Length || !QuickChat.IsValid(chatId))
+            if (!ChatSettings.Enabled || seat <= 0 || seat >= _bubbles.Length || !QuickChat.IsValid(chatId))
                 return;
             if (ChatSettings.MuteOthers && seat != _controller.ViewerId)
                 return;
@@ -263,6 +275,26 @@ namespace SoulBind.UI
         // After the pieces and hands moved this frame, each bubble sits above its speaker and fades out.
         private void LateUpdate()
         {
+            if (_controller != null && _controller.CurrentMatch != null && _controller.CurrentMatch.IsOver)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
+
+            bool enabled = ChatSettings.Enabled;
+            if (_chatButton.activeSelf != enabled)
+            {
+                _chatButton.SetActive(enabled);
+                if (!enabled)
+                {
+                    _picker.SetActive(false);
+                    for (int seat = 1; seat < _bubbles.Length; seat++)
+                        Hide(_bubbles[seat]);
+                }
+            }
+            if (!enabled)
+                return;
+
             Camera cam = Camera.main;
             if (cam == null || _canvas == null)
                 return;

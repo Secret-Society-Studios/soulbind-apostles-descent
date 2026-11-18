@@ -141,33 +141,38 @@ namespace SoulBind.Core
             if (!_active.TryGetValue(apostle.Position, out SpecialTileType type))
                 return false;
 
+            int amount;
             switch (type)
             {
                 case SpecialTileType.Heal:
                     if (apostle.HasFullVessel)
                         return false;
-                    apostle.Heal(GameConstants.HealTileAmount);
+                    amount = apostle.Heal(GameConstants.HealTileAmount);
                     break;
                 case SpecialTileType.Purify:
                     if (apostle.Corruption <= 0)
                         return false;
+                    int before = apostle.Corruption;
                     apostle.ReduceCorruption(GameConstants.PurifyTileAmount);
+                    amount = before - apostle.Corruption;
                     break;
                 case SpecialTileType.Soul:
                     // A Soullocked Apostle gains nothing, and one already at the Souls needed to Awaken
                     // can't hold more.
                     if (apostle.IsSoullocked || apostle.HasMaxSouls)
                         return false;
-                    apostle.AddSouls(GameConstants.SoulTileAmount);
+                    amount = apostle.AddSouls(GameConstants.SoulTileAmount);
                     break;
+                default:
+                    return false;
             }
 
             _active.Remove(apostle.Position);
-            Triggered?.Invoke(apostle, type);
+            Triggered?.Invoke(apostle, type, amount);
             return true;
         }
 
-        /// <summary>Raised when an Apostle uses a tile up.</summary>
-        public event Action<ApostleState, SpecialTileType> Triggered;
+        /// <summary>Raised when an Apostle uses a tile, with the actual number of points changed.</summary>
+        public event Action<ApostleState, SpecialTileType, int> Triggered;
     }
 }

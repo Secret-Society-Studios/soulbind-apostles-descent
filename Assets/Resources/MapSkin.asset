@@ -53,8 +53,13 @@ MonoBehaviour:
   - {fileID: -9005693095895796457, guid: e69205e2e7acb4149b6a10443a2bdb5f, type: 3}
   - {fileID: -4793072613589390648, guid: e69205e2e7acb4149b6a10443a2bdb5f, type: 3}
   - {fileID: 3572588585573795707, guid: e69205e2e7acb4149b6a10443a2bdb5f, type: 3}
-  edgeRockCount: 14
-  edgeRockHeight: {x: 0.7, y: 1.6}
+  edgeRocks3D: 1
+  edgeRockModel: {fileID: 919132149155446097, guid: 4c342d3e1e7b8c242a319d60d357b270, type: 3}
+  edgeRockFormationSize: 3
+  edgeRockCount: 24
+  edgeRockHeight: {x: 0.55, y: 1.15}
+  edgeRockVerticalScale: 1.55
+  edgeRockTint: {r: 0.6, g: 0.6, b: 0.6, a: 1}
   edgeRockInset: 0.05
   lavaGlow: {fileID: 0}
   glowColor: {r: 1, g: 0.45, b: 0.1, a: 1}

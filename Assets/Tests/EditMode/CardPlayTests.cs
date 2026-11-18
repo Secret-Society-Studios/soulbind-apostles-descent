@@ -354,7 +354,13 @@ namespace SoulBind.Tests.EditMode
             match.GetLegalDestinations(destinations);
 
             Assert.Greater(destinations.Count, 0);
+            int capacityBeforeMove = match.CurrentCapacity.Remaining;
+            int actor = match.CurrentApostle.Id;
             Assert.AreEqual(MoveResult.Success, match.Move(destinations[0]));
+            Assert.AreEqual(actor, match.CurrentApostle.Id);
+            Assert.AreEqual(capacityBeforeMove - GameConstants.MoveCapacityCost, match.CurrentCapacity.Remaining);
+            Assert.AreEqual(EngagementState.Disengaged, match.Engagement);
+            Assert.AreEqual(CardPlayResult.Disengaged, match.PlayCard(ArcanaId.Fool, 0));
         }
 
         [Test]

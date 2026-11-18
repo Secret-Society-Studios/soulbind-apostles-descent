@@ -20,7 +20,7 @@ namespace SoulBind.UI
         private const int GlowOrder = -29;
         private const int EdgeRockOrder = -28;
         private const int EdgeRockShapes = 10;        // different 3D rock meshes around the ring
-        private const int MaxSolidEdgeRocks = 200;    // stops the ring running away if the art is tiny
+        private const int MaxEdgeRocks = 200;         // stops the ring running away if the art is tiny
         private const float EdgeRockTwist = 12f;      // degrees a solid rock may turn away from the rim line
         private const float EdgeRockRowDepth = 0.04f; // how far inward a 3D rock may stray from the ring, as a share
         private const float EdgeRockSmallest = 0.85f; // rocks vary from this share of their full size up to all of it
@@ -53,6 +53,36 @@ namespace SoulBind.UI
         private SpriteRenderer[] _edgeRockSprites; // painted edge rocks, turned to the camera each frame
         private Vector3[] _edgeRockBase;           // where each one stands, on the rim
         private float[] _edgeRockLift;             // pivot to bottom edge, so it stands on its base
+        private readonly System.Collections.Generic.Dictionary<Material, Material> _modelRockMaterials
+            = new System.Collections.Generic.Dictionary<Material, Material>();
+
+        private void OnDestroy()
+        {
+            foreach (Material material in _modelRockMaterials.Values)
+                Destroy(material);
+        }
+
+        private Material[] TintedRockMaterials(Material[] originals, Color tint)
+        {
+            var materials = new Material[originals.Length];
+            for (int i = 0; i < originals.Length; i++)
+            {
+                Material source = originals[i];
+                if (source == null) continue;
+                if (!_modelRockMaterials.TryGetValue(source, out Material tinted))
+                {
+                    // Share tinted copies around the rim without modifying imported materials.
+                    tinted = new Material(source);
+                    if (tinted.HasProperty("_BaseColor"))
+                        tinted.SetColor("_BaseColor", source.GetColor("_BaseColor") * tint);
+                    else if (tinted.HasProperty("_Color"))
+                        tinted.SetColor("_Color", source.GetColor("_Color") * tint);
+                    _modelRockMaterials.Add(source, tinted);
+                }
+                materials[i] = tinted;
+            }
+            return materials;
+        }
 
         /// <summary>Builds the map under the board, or returns null if MapSkin turns the map off.</summary>
         public static MapBackdrop Create(BoardView board)
@@ -159,6 +189,8 @@ namespace SoulBind.UI
         // avatars. With no art, a ring of plain stone rocks.
         private void BuildEdgeRocks(MapSkin skin, float[] rim, Material material, Rect cliff)
         {
+            if (skin.EdgeRockModel != null && BuildModelEdgeRocks(skin, rim))
+                return;
             if (skin.HasEdgeRockArt)
             {
                 if (skin.EdgeRocks3D)
@@ -193,6 +225,121 @@ namespace SoulBind.UI
             }
         }
 
+        private struct ModelRock
+        {
+            public Mesh Mesh;
+            public Material[] Materials;
+            public Matrix4x4 Transform;
+            public Bounds Bounds;
+        }
+
+        // Imported meshes keep their materials and transforms, but each stands on its own base rather
+        // than keeping the source file's gallery arrangement. Meshes and materials are shared by the ring.
+        private bool BuildModelEdgeRocks(MapSkin skin, float[] rim)
+        {
+            var variants = new System.Collections.Generic.List<ModelRock>();
+            foreach (MeshFilter source in skin.EdgeRockModel.GetComponentsInChildren<MeshFilter>(true))
+            {
+                MeshRenderer renderer = source.GetComponent<MeshRenderer>();
+                if (source.sharedMesh == null || renderer == null)
+                    continue;
+                Matrix4x4 matrix = source.transform.localToWorldMatrix;
+                Bounds bounds = TransformBounds(source.sharedMesh.bounds, matrix);
+                if (bounds.size.y < 0.0001f)
+                    continue;
+                variants.Add(new ModelRock
+                {
+                    Mesh = source.sharedMesh,
+                    Materials = TintedRockMaterials(renderer.sharedMaterials, skin.EdgeRockTint),
+                    Transform = matrix,
+                    Bounds = bounds
+                });
+            }
+            if (variants.Count == 0)
+            {
+                Debug.LogWarning("MapBackdrop: the edge rock model has no usable meshes; using the sprite rocks.");
+                return false;
+            }
+
+            // Use the taller half of the imported rock set instead of mixing in low boulders.
+            variants.Sort((a, b) => b.Bounds.size.y.CompareTo(a.Bounds.size.y));
+            int tallCount = Mathf.CeilToInt(variants.Count * 0.5f);
+            variants.RemoveRange(tallCount, variants.Count - tallCount);
+
+            float perimeter = MeasureRim(skin, rim, out Vector3[] points, out float[] distances);
+            var random = new System.Random(13);
+            var picks = new System.Collections.Generic.List<int>(64);
+            var scales = new System.Collections.Generic.List<float>(64);
+            var lengths = new System.Collections.Generic.List<float>(64);
+            float total = 0f;
+            while (total < perimeter && picks.Count < MaxEdgeRocks)
+            {
+                int pick = random.Next(variants.Count);
+                Vector3 size = variants[pick].Bounds.size;
+                // Keep each selected rock near full height; sizing by its widest axis made
+                // broad variants look short even after the border's vertical scale increased.
+                float targetHeight = Mathf.Lerp(skin.EdgeRockHeight.y * 0.85f, skin.EdgeRockHeight.y,
+                    (float)random.NextDouble());
+                float scale = targetHeight / size.y;
+                float length = Mathf.Max(0.01f, Mathf.Max(size.x, size.z) * scale * (1f - EdgeRockOverlap));
+                picks.Add(pick);
+                scales.Add(scale);
+                lengths.Add(length);
+                total += length;
+            }
+
+            float along = 0f;
+            int segment = 0;
+            for (int i = 0; i < picks.Count; i++)
+            {
+                ModelRock variant = variants[picks[i]];
+                float distance = (along + lengths[i] * 0.5f) / total * perimeter;
+                along += lengths[i];
+                while (segment < RimSegments - 1 && distances[segment + 1] < distance)
+                    segment++;
+                float share = Mathf.InverseLerp(distances[segment], distances[segment + 1], distance);
+                Vector3 spot = Vector3.Lerp(points[segment], points[segment + 1], share);
+                Vector3 tangent = points[segment + 1] - points[segment];
+                float facing = Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg;
+                float yaw = variant.Bounds.size.z > variant.Bounds.size.x ? 90f : 0f;
+                if (random.Next(2) == 0)
+                    yaw += 180f;
+
+                var root = new GameObject("EdgeRock");
+                root.transform.SetParent(transform, false);
+                // A small overlap with the island surface prevents a visible gap beneath the rocks.
+                root.transform.localPosition = spot + new Vector3(0f, 0f, 0.04f);
+                root.transform.localRotation = Quaternion.AngleAxis(facing, Vector3.forward)
+                    * Quaternion.Euler(-90f, 0f, 0f) * Quaternion.Euler(0f, yaw, 0f);
+                root.transform.localScale = new Vector3(1f, skin.EdgeRockVerticalScale, 1f) * scales[i];
+
+                var visual = new GameObject("Rock Mesh");
+                visual.transform.SetParent(root.transform, false);
+                Vector3 foot = new Vector3(variant.Bounds.center.x, variant.Bounds.min.y, variant.Bounds.center.z);
+                visual.transform.localPosition = (Vector3)variant.Transform.GetColumn(3) - foot;
+                visual.transform.localRotation = variant.Transform.rotation;
+                visual.transform.localScale = variant.Transform.lossyScale;
+                visual.AddComponent<MeshFilter>().sharedMesh = variant.Mesh;
+                MeshRenderer renderer = visual.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials = variant.Materials;
+                renderer.sortingOrder = EdgeRockOrder;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
+            return true;
+        }
+
+        // Transform the mesh's bounds without requiring Read/Write on the imported model.
+        private static Bounds TransformBounds(Bounds bounds, Matrix4x4 matrix)
+        {
+            Vector3 x = matrix.MultiplyVector(new Vector3(bounds.extents.x, 0f, 0f));
+            Vector3 y = matrix.MultiplyVector(new Vector3(0f, bounds.extents.y, 0f));
+            Vector3 z = matrix.MultiplyVector(new Vector3(0f, 0f, bounds.extents.z));
+            Vector3 extents = new Vector3(Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x),
+                Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y), Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z));
+            return new Bounds(matrix.MultiplyPoint3x4(bounds.center), extents * 2f);
+        }
+
         // Your rock art made solid, side by side along the whole rim with each rock's length along it:
         // every formation is a tall rock and smaller ones, and the rocks are measured so the ring closes.
         private void BuildSolidEdgeRocks(MapSkin skin, float[] rim, Material island)
@@ -210,7 +357,7 @@ namespace SoulBind.UI
             var lengths = new System.Collections.Generic.List<float>(64);
             float total = 0f;
             int flankers = 0;
-            while (total < rimLength && picks.Count < MaxSolidEdgeRocks)
+            while (total < rimLength && picks.Count < MaxEdgeRocks)
             {
                 int place = picks.Count % skin.EdgeRockFormationSize;
                 int formation = picks.Count / skin.EdgeRockFormationSize;
@@ -256,70 +403,71 @@ namespace SoulBind.UI
             return art;
         }
 
-        // Your rock art in formations around the rim: a large rock with smaller ones overlapping it on each
-        // side. Every rock is scaled alike, so the pixels stay one size and small art stays small.
+        // Measure the complete rim and overlap the painted rocks all the way around it, including the seam.
         private void BuildPaintedEdgeRocks(MapSkin skin, float[] rim)
         {
-            int count = skin.EdgeRockCount;
-            _edgeRockSprites = new SpriteRenderer[count];
-            _edgeRockBase = new Vector3[count];
-            _edgeRockLift = new float[count];
-            if (count == 0)
+            if (skin.EdgeRockCount == 0)
                 return;
 
             Sprite[] art = EdgeRockArtTallestFirst(skin);
-
             var random = new System.Random(13); // same layout every match
             float pixelScale = skin.EdgeRockHeight.y / Mathf.Max(0.0001f, art[0].bounds.size.y);
-            float rimLength = Mathf.PI * (_islandRadiusX + _islandRadiusY);
-            int large = Mathf.Max(1, art.Length / 3); // the tallest third stand in the middle of a formation
+            int large = Mathf.Max(1, art.Length / 3);
             int small = art.Length - large;
-            int formations = Mathf.CeilToInt((float)count / skin.EdgeRockFormationSize);
-            int placed = 0;
+
+            float perimeter = MeasureRim(skin, rim, out Vector3[] points, out float[] distances);
+
+            var picks = new System.Collections.Generic.List<Sprite>(64);
+            var scales = new System.Collections.Generic.List<float>(64);
+            var lengths = new System.Collections.Generic.List<float>(64);
+            float total = 0f;
             int flankers = 0;
-
-            for (int f = 0; f < formations; f++)
+            while ((total < perimeter || picks.Count < skin.EdgeRockCount) && picks.Count < MaxEdgeRocks)
             {
-                int members = count * (f + 1) / formations - count * f / formations;
-                float middle = (f + (float)random.NextDouble() * 0.6f) / formations;
-                float left = 0f, right = 0f; // how far the formation reaches each way so far
-
-                for (int m = 0; m < members; m++)
-                {
-                    Sprite sprite;
-                    if (m == 0)
-                        sprite = art[f % large];
-                    else
-                        sprite = small > 0 ? art[large + flankers++ % small] : art[flankers++ % large];
-
-                    float scale = pixelScale * Mathf.Lerp(EdgeRockSmallest, 1f, (float)random.NextDouble());
-                    float width = sprite.bounds.size.x * scale;
-                    float along = 0f;
-                    if (m == 0)
-                    {
-                        left = right = width / 2f;
-                    }
-                    else if (m % 2 == 1)
-                    {
-                        along = right + width * (0.5f - EdgeRockOverlap);
-                        right = along + width / 2f;
-                    }
-                    else
-                    {
-                        along = -left - width * (0.5f - EdgeRockOverlap);
-                        left = width / 2f - along;
-                    }
-
-                    SpriteRenderer rock = CreateRenderer("EdgeRock", sprite, EdgeRockOrder);
-                    rock.transform.localScale = Vector3.one * scale;
-                    rock.flipX = random.Next(2) == 0;
-                    rock.color = skin.EdgeRockTint;
-                    _edgeRockSprites[placed] = rock;
-                    _edgeRockBase[placed] = RimSpot(skin, rim, Mathf.Repeat(middle + along / rimLength, 1f));
-                    _edgeRockLift[placed] = -sprite.bounds.min.y * scale;
-                    placed++;
-                }
+                int formation = picks.Count / skin.EdgeRockFormationSize;
+                bool tallest = picks.Count % skin.EdgeRockFormationSize == 0 || small == 0;
+                Sprite sprite = art[tallest ? formation % large : large + flankers++ % small];
+                float scale = pixelScale * Mathf.Lerp(EdgeRockSmallest, 1f, (float)random.NextDouble());
+                float length = Mathf.Max(0.01f, sprite.bounds.size.x * scale * (1f - EdgeRockOverlap));
+                picks.Add(sprite);
+                scales.Add(scale);
+                lengths.Add(length);
+                total += length;
             }
+
+            _edgeRockSprites = new SpriteRenderer[picks.Count];
+            _edgeRockBase = new Vector3[picks.Count];
+            _edgeRockLift = new float[picks.Count];
+            float along = 0f;
+            int segment = 0;
+            for (int i = 0; i < picks.Count; i++)
+            {
+                float distance = (along + lengths[i] * 0.5f) / total * perimeter;
+                along += lengths[i];
+                while (segment < RimSegments - 1 && distances[segment + 1] < distance)
+                    segment++;
+                float share = Mathf.InverseLerp(distances[segment], distances[segment + 1], distance);
+                SpriteRenderer rock = CreateRenderer("EdgeRock", picks[i], EdgeRockOrder);
+                rock.transform.localScale = Vector3.one * scales[i];
+                rock.flipX = random.Next(2) == 0;
+                rock.color = skin.EdgeRockTint;
+                _edgeRockSprites[i] = rock;
+                _edgeRockBase[i] = Vector3.Lerp(points[segment], points[segment + 1], share);
+                _edgeRockLift[i] = -picks[i].bounds.min.y * scales[i];
+            }
+        }
+
+        // Arc length keeps coverage even around the corners and the irregular island outline.
+        private float MeasureRim(MapSkin skin, float[] rim, out Vector3[] points, out float[] distances)
+        {
+            points = new Vector3[RimSegments + 1];
+            distances = new float[RimSegments + 1];
+            for (int i = 0; i < RimSegments; i++)
+                points[i] = RimSpot(skin, rim, i / (float)RimSegments);
+            points[RimSegments] = points[0];
+            for (int i = 1; i <= RimSegments; i++)
+                distances[i] = distances[i - 1] + Vector3.Distance(points[i - 1], points[i]);
+            return distances[RimSegments];
         }
 
         // A point just inside the rim, turn (0 to 1) of the way around it.

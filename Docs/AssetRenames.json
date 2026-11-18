@@ -1,0 +1,1108 @@
+[
+  {
+    "from": "Assets/Art/Animations/Aura/Buff/Source/v2/buff_V2-20261105-211315.piskel",
+    "to": "Assets/Art/Animations/Aura/Buff/Source/v2/buff_v2_source.piskel",
+    "guid": "ba7ce6f330a8c0647acc7b1f84f90b58",
+    "assetHash": "053999e5aea5daa41d74cd40c4d7c426f6eda288a2b84a104235fcd2e0a9ed3d",
+    "metaHash": "51bc4e068b620a570d5460f909890940097078bc97ab7e24f1cdefd0905a0956"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/Buff/Source/v3/pixilart-animation1793974627310.webp",
+    "to": "Assets/Art/Animations/Aura/Buff/Source/v3/buff_preview.webp",
+    "guid": "7d89d8b8c4cb28247b7f5f9f547e3400",
+    "assetHash": "46029509debbc1710b8f13eab511253ab91c3453925d13314216678cd0fd3e97",
+    "metaHash": "c97b0dd9c1e1589c30a1338bbf7ab99c447630cfa084ac272b07ee920680a048"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/deathAnimation/pixilart-animation1793983364310.webp",
+    "to": "Assets/Art/Animations/Aura/deathAnimation/death_animation_preview.webp",
+    "guid": "3d2d2758de61c4549bc0455025e36264",
+    "assetHash": "11847dde97d945f21c5947eb1dcd0025da8407593fc482e2c1b7485b849e9a80",
+    "metaHash": "c8dd5742af45c814e7dce169ac27e9e323d67842af1cf77032c8501dbcc94dec"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/Debuff/Source/debuff_v1-20261105-212643.piskel",
+    "to": "Assets/Art/Animations/Aura/Debuff/Source/debuff_v1_source.piskel",
+    "guid": "07c10f306bc8f3442b5e28fca18e03b6",
+    "assetHash": "37a060f673bb3de859d5f7e3b983c9a88569461829cdf8a06868a3da375133db",
+    "metaHash": "980cd8bd6b338dff04c9e4e48680c834eb93a4138aa3257a59999226ae01cfdf"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/Debuff/Source/v2/pixilart-animation1793975913867.webp",
+    "to": "Assets/Art/Animations/Aura/Debuff/Source/v2/debuff_preview.webp",
+    "guid": "86b460f66f4c6d94abe36b4cd2e1669d",
+    "assetHash": "45cdc46d8c34082de5031f55e1d0f22a7ea073c5461709b650f36883096153da",
+    "metaHash": "ee6267243d57db2ac36a350d99d46d139c222c0a7c51a543fbb2945793cd6919"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/Heal/Source/v2/pixilart-animation1793976082437.webp",
+    "to": "Assets/Art/Animations/Aura/Heal/Source/v2/heal_preview.webp",
+    "guid": "479a28a2ee6a0f04986b13d65435c171",
+    "assetHash": "b3ed893d2d5dac3f9093fe844c4c3b4bd0d03b9981ef421ba925b56923cb0607",
+    "metaHash": "f803208a07754a457d9842dab80d37323358274fa05297fd93f381fc4b520d34"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/Heal/Source/v2/vessel_heal (1).pixil",
+    "to": "Assets/Art/Animations/Aura/Heal/Source/v2/vessel_heal_variant_1.pixil",
+    "guid": "7df57aa5c717d7247b6c5d2dc19a6d70",
+    "assetHash": "03bb78834ef4b4a3693d6bfc3263a18923df75bff70be42ec705b95966da23c5",
+    "metaHash": "bfd3357fe4f8554eea0d8eb07fea6bc420d21bcb138e02a9c36fbdb28b2e8ed1"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/Heal/Source/vessel regen-20261105-184457.piskel",
+    "to": "Assets/Art/Animations/Aura/Heal/Source/vessel_regen_source.piskel",
+    "guid": "de2e482c8ad35e743930c81579b6a8bf",
+    "assetHash": "210323f6b064930f9a2275417cdcf1d7eca96c49091468bd9ff408e84bba08fc",
+    "metaHash": "f740f29d4a08ec378324ceb0a5119213532491fae604f6017e3d5d65c120819c"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/Heal/Source/vessel regen.gif",
+    "to": "Assets/Art/Animations/Aura/Heal/Source/vessel_regen.gif",
+    "guid": "c4bf8c6de56661642b18c4913571a27f",
+    "assetHash": "c510b61d6ac480101e7a3ea70c45b5cd48160e175a05f9da4f34f71cd3b1c6b4",
+    "metaHash": "d6ee1758bed6f803ac4461bf184d606967af5ca83aa73c04d387284d965a388b"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/Heal/Source/vessel regen.png",
+    "to": "Assets/Art/Animations/Aura/Heal/Source/vessel_regen.png",
+    "guid": "6dd868f1f45191b4789cf40a91b3df40",
+    "assetHash": "78e2136a84e1f27ff73b1e25bfc2a469edfa5e331f94ea32bce6db7fdf691412",
+    "metaHash": "2804a05df4a4438d72026c027258e28db15f1915b7bb0a5abea4759fe7e91834"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/Purify/Source/pixilart-animation1793975913867.webp",
+    "to": "Assets/Art/Animations/Aura/Purify/Source/purify_preview.webp",
+    "guid": "e0d3fcfee27c82a4880208aacbcbb6f6",
+    "assetHash": "45cdc46d8c34082de5031f55e1d0f22a7ea073c5461709b650f36883096153da",
+    "metaHash": "2a992abeaceabb0de8b4401cff5352289bad32da615e4a7f6d9ab4fdf399b595"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/Soul/Source/soulPick-20261103-153954.piskel",
+    "to": "Assets/Art/Animations/Aura/Soul/Source/soul_pick_source.piskel",
+    "guid": "2dd9c9cf9ddab5249a742e18baf2cca5",
+    "assetHash": "3403b3b81e38c94505ab284d41f92c351f522a9757d5ef8bcfedb3fdb91a61a9",
+    "metaHash": "5f9de0fd9ffdf498405343e4168c3cbde4905d883ba82a30d12ec1518ff1889a"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/soulPick/pixilart-animation1793977766307.webp",
+    "to": "Assets/Art/Animations/Aura/soulPick/soul_pick_preview.webp",
+    "guid": "30d836fc8322fb34f956f63e5243029c",
+    "assetHash": "2bc8166b13f7c66923ded3665a8007af8e9b2a03196a7ae19d68cd05c3a9b6d9",
+    "metaHash": "b5f360fd26186b6faed57539a10ff3d2eb230cff4cebb639a28c9abe6b905f36"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-0.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_00.png",
+    "guid": "00f1851784d505349a0fcfdd0bc30879",
+    "assetHash": "3fe025e2c0536d10dc19fd25e1438ef232726cb529a7b940c17bc598c7d5fd8f",
+    "metaHash": "fa1dfaac61e6770c808f2ab665bdaa8e1921b78f8c4edd6a428c8015c3fbf3c2"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-1.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_01.png",
+    "guid": "efba275f305a7d94c988c932bad02a95",
+    "assetHash": "a22eec8320414175a39616d165804e91adbd932ff3c1a0add5fa24dbff37e745",
+    "metaHash": "cbdfc06984b707355bdd64512258d0d6ea90daff147e2e3c808f993f0aba0b26"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-10.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_10.png",
+    "guid": "e7a5b8b1a131ac845b320d358bc9baf6",
+    "assetHash": "10cf44b936e89c7fb10236db0b27f98ff0286ff991f029464757610523b5a2f9",
+    "metaHash": "74adec74322e567715e6726b2771c3ba6f5633a70b07c0fd7ce3804e82f2fc14"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-11.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_11.png",
+    "guid": "1789745333b8edb47b045728acd1304f",
+    "assetHash": "206704db7a8bde78144e39311bf8285a37eb0abddf7fd7608b526a48deca5891",
+    "metaHash": "4c3a7377bb93968cf2b7f986ec87b87094fd004bea8525f653bc468a8e725b87"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-12.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_12.png",
+    "guid": "68706065dfb37c54d9f87f9d8988ace4",
+    "assetHash": "df9ff4e226b0ed568e5bb5f4be7cc66f8d9a40502eeac42da8886339980c8a63",
+    "metaHash": "571de571b941209938f08ebd8b1660354a0e7556302f3c663ba432265e1435c8"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-13.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_13.png",
+    "guid": "9ecf9b7edafbf8241a69d0841498e61a",
+    "assetHash": "47d8f3facaa2d449167dea98293b11154dc16b6fc8ab6a4a1a244038bdcc16f4",
+    "metaHash": "fcd842e80677bce0dd9e12ad3379d9ed06669ee14c5b2e89dc30e5d4d67ef480"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-14.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_14.png",
+    "guid": "7f4af50933377c341b73136fe30b9473",
+    "assetHash": "3be0e63700880f95188b2099ee259c17f2829b1bc861f9be9325a5580b366744",
+    "metaHash": "63b32952ac36176eb7048c98c456b9a9edd6cd7ab761f8f0bed11137f59760e2"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-15.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_15.png",
+    "guid": "277200d3c292eed4aba7873ee1f1573d",
+    "assetHash": "762adb37e701c4eea19ad79f7988e25a55ff9a08b1107297b041784b8bb42304",
+    "metaHash": "1dda4f6822c82c7a0bb7fb637daae844711dc88885013b0d80eba6490a3aa86f"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-16.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_16.png",
+    "guid": "47bdcb77a89567a4590d4742f3f9325f",
+    "assetHash": "29a3da8570d95caf7ead7c74258ad9e48973c8bcf57f4783c571cc070c90debf",
+    "metaHash": "66995ecdfb426e20818f54cb1be7a8d7146005cc108386c233ee00411c79cf0a"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-17.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_17.png",
+    "guid": "a52d6e99e869ecf428b603f19c83147c",
+    "assetHash": "919878d1cf57fcd9994265d38fa208c8f31294bd45c76094fecb35a673f289db",
+    "metaHash": "171b52ee9efafd0c87074c7113070e62d6b22393f47762e59e159ebe8d7dc256"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-18.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_18.png",
+    "guid": "f1681a066947ded4dbc3c356ac4fbda0",
+    "assetHash": "238fd5046bbc127260b1f2922e9b62456b6174473793b5be00e5145c3957d5dd",
+    "metaHash": "91f35747ebacbbdd457157432b4f1af1689511ac86c9a2712437cdd590f6c6ba"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-19.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_19.png",
+    "guid": "03c8df763fdcbf344b4b771d3b18398b",
+    "assetHash": "206704db7a8bde78144e39311bf8285a37eb0abddf7fd7608b526a48deca5891",
+    "metaHash": "4ea1a352ab6c4b78b139d96332e92a07b8d467f9d07f846b219d1b2f675d178f"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-2.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_02.png",
+    "guid": "977717c1a9fed7945aa507354f5ee3d6",
+    "assetHash": "f65d7649a1243353dcdd7b94ff57c7b2aab6efec2c4ae768ecd9b5944afc2c8d",
+    "metaHash": "02768ea9808cfdac71c921b5d45b142fcfe23502b0329fcfce1282b04945e3fa"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-20.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_20.png",
+    "guid": "d3a1b0bb16b87fc4a9a9d63c3a489910",
+    "assetHash": "9c78bdc93afcc965b4ca1bf360e78ee79fdfc6939f0226a44027ede93660bc35",
+    "metaHash": "572ad00cff95b6ed37c8375fc7e20de2d692c1bdce813f90ebe7e473b69b8d43"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-21.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_21.png",
+    "guid": "9f3f84ab4a1697f41873ae16006053ff",
+    "assetHash": "9c78bdc93afcc965b4ca1bf360e78ee79fdfc6939f0226a44027ede93660bc35",
+    "metaHash": "83005f1b4bb9b8f27964031e2288f09fa6bf0052d163a3953a96e95ae2e4b430"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-22.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_22.png",
+    "guid": "8b9471fee87d211498ce02faa482467f",
+    "assetHash": "a9c861f2e17c4788ecc0d6246057b0012757015a634a84ae172c4366422a331a",
+    "metaHash": "e9b3a72b9ad2ac272a02b4c92fbad5e969b1bf2350a7035d0b3025d1daf05864"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-23.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_23.png",
+    "guid": "51df01c4842e4284ba82898f4fb63252",
+    "assetHash": "737d5a74847205f5aa9cb4606d3979733a8b5fb4191d783494ecc82c4c3c82eb",
+    "metaHash": "42b46cbd084ecb379d23a223587188873277791d9becfad96214f7bcedc63954"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-24.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_24.png",
+    "guid": "dc434a377fbbbc247a6d78260ac656f6",
+    "assetHash": "df113db4c35e266979a181ffc6dba0fde508a57e64804221b29abc0ffa41efe9",
+    "metaHash": "854ea7b0588299d0b8a40ee0f3ba6af9394d0b05533d9aca8a94ef23af2fa24e"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-3.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_03.png",
+    "guid": "2dc8a48bdeb9e5741a9f2e30fb460825",
+    "assetHash": "f76aae71de259f4d88f4b2f4e78672249cfaf1493a9ee78f9bbd0ef7d138d507",
+    "metaHash": "ebb0d2a40e2bce1eb85b71fe2f023bf5d1a90ca48c6e0d348847da21a47d5873"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-4.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_04.png",
+    "guid": "46bf2c3087ce25b40806c90c3565909c",
+    "assetHash": "ec98e066a4948a168bde2abacef080078060f002b18ed6ef0fff3f1e09e8621f",
+    "metaHash": "df64f0ec6832543e023cc5bd523a0f623fbd76da9f5e522397eaf5df4f228d35"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-5.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_05.png",
+    "guid": "08b1ddf46892e354a946e2f7c9275e18",
+    "assetHash": "86a83746b7d810a5c287fc2de3dcc50394784dcfaa25b27810d38cc2f4cff1cd",
+    "metaHash": "eb168950049b0caf66243326178a1e75efb08978110389584b1fb1ff99a34f2f"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-6.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_06.png",
+    "guid": "a98277d56ec9e7a4d90969ed69e7138a",
+    "assetHash": "b178d5a44e6f9f3be61a492b8737f88c4b084d29c27e226c6a356106a1565f92",
+    "metaHash": "6883515949890d81968307f59dee3b43dcdd95da795917b9a295f452ec26a629"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-7.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_07.png",
+    "guid": "691cdad884123a24cbc580a498fa86ec",
+    "assetHash": "737d5a74847205f5aa9cb4606d3979733a8b5fb4191d783494ecc82c4c3c82eb",
+    "metaHash": "d3cba19079d041e59bac5736cd3149b987420592daaa94003f604e0c4d67d8f7"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-8.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_08.png",
+    "guid": "21f2522d238af9b4b9d580d3301f8a97",
+    "assetHash": "a9c861f2e17c4788ecc0d6246057b0012757015a634a84ae172c4366422a331a",
+    "metaHash": "4f0ce093638bb8c894bec57e7b7ba626758704d78dbd849d2094b71ea5b08536"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/pixil-frame-9.png",
+    "to": "Assets/Art/Animations/Aura/summon/summon_09.png",
+    "guid": "058ae11a5e5f4a94fad20af82c59b3b9",
+    "assetHash": "9c78bdc93afcc965b4ca1bf360e78ee79fdfc6939f0226a44027ede93660bc35",
+    "metaHash": "94c3dcedc91cd855a14a42b0d31be38a82862e487795d877d5b3a73e60c2c7a6"
+  },
+  {
+    "from": "Assets/Art/Animations/Aura/summon/summon_effect-20261103-171400.piskel",
+    "to": "Assets/Art/Animations/Aura/summon/summon_effect_source.piskel",
+    "guid": "23dff74184fdde24380ea06050707e46",
+    "assetHash": "6afaa1095e203395c5e29315fb7714607b153bde4de53081ec7cdcf542ddcbe8",
+    "metaHash": "5f808d21816cb90c4825176b0a5c23b82d1ac94e6593e2ec5a8b851784e0e139"
+  },
+  {
+    "from": "Assets/Art/Animations/Death/Source/death (1).gif",
+    "to": "Assets/Art/Animations/Death/Source/death_variant_1.gif",
+    "guid": "0a3c2c0353f032f43ab825f87486e15d",
+    "assetHash": "dbcd0e6af559bea7504538d6af6de1668b591fe64092e9b3c7f5bb0c5027c401",
+    "metaHash": "27652c2120585019d90f973906466b535811b254785a8ae7d39b36848ba7f105"
+  },
+  {
+    "from": "Assets/Art/Animations/Death/Source/death-20261105-215049.piskel",
+    "to": "Assets/Art/Animations/Death/Source/death_source.piskel",
+    "guid": "bcf8b1bd42b841140a7b85e5a1a18317",
+    "assetHash": "d2375e2bb92aa274884770cb4d3d7ab8d2f1d683bad258fcef82cb36300d2ce2",
+    "metaHash": "30e098bcd87bd196b8775ec4ee459c80a8a7faf8d48cc3046f686597e511228a"
+  },
+  {
+    "from": "Assets/Art/Animations/Spawn/Source/summon_effect-20261103-171400.piskel",
+    "to": "Assets/Art/Animations/Spawn/Source/summon_effect_source.piskel",
+    "guid": "bcc680f12673f7d44b6d217347dae4c4",
+    "assetHash": "6afaa1095e203395c5e29315fb7714607b153bde4de53081ec7cdcf542ddcbe8",
+    "metaHash": "743caed25ca396689723ca972219abb0de767c3420fba60cc84f0757e1f110da"
+  },
+  {
+    "from": "Assets/Art/Animations/World/Source/the_world-20261105-172230.piskel",
+    "to": "Assets/Art/Animations/World/Source/the_world_source.piskel",
+    "guid": "57c28e5d8f17a1b46a128264979cbc70",
+    "assetHash": "72fb4439b790552d61a5c7cadfbc0507baca4c263612652c7e6ad3a11bbdd50b",
+    "metaHash": "0b8e84d663341f27cb21b9687e70c8b93cf22f3c0e50e3d361a034d4bb7bc1bc"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-0.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_00.png",
+    "guid": "192eb42735b5e5d4d87854a2ccf68680",
+    "assetHash": "ac74fdc8b81d02fa00900bf7e4bc4e5b343c90781c34b908415cc8d962490d64",
+    "metaHash": "d48570334c097d1c603b0afbf2f3b2f695d6a1f3502d7c3dd43f289fbf6ced27"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-1.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_01.png",
+    "guid": "daf744607540ec949890b9e2d6139c23",
+    "assetHash": "5d209b4d656b5c77ff5b6624a6907121304773d61746405b24916d88e7dc5912",
+    "metaHash": "bde098220b3a431844b125ae09952edc93a37e16eab422ceac96536b22a33671"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-2.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_02.png",
+    "guid": "6cb00bc3bc0b3ef42889f691a91a71c6",
+    "assetHash": "ed4a5ace05deffe15b4e064d439ffdadd75b007564693279e7c8a8ded58f6828",
+    "metaHash": "9cbde637c34c8e21c9f0fd9f20fdf01a3822a32162c3adf7511f034e7bc3bf9f"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-3.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_03.png",
+    "guid": "1d6b8dc7009a7334e8f2ca5a37556797",
+    "assetHash": "7f42106c135c37b3df5fdc6600a53adceef8b054e811e645ca0e9b1a29c73394",
+    "metaHash": "92144c03c7b2d53f72805266bce630e653824e2e404ec45f763b4d63abf21c21"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-4.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_04.png",
+    "guid": "3a8c0d4898952f24aa3a61a8b554caad",
+    "assetHash": "405d48f57e74c70be70bcb51e9f634d58ee2e4f4cb6f01490b920c477f5bb90b",
+    "metaHash": "b6e4146974ebc52a533af0ea42c67c7e41f4e87c1a65895a3d106e46b86c70e1"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-5.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_05.png",
+    "guid": "e6a77fb29fc2c8e47bdb7db8d1e8e28e",
+    "assetHash": "0614796772b98c1dac7cab94df3a2345ad76a55397b0022dfafefcd58d84e9af",
+    "metaHash": "f21482f57bd1d9d0d109a7a468f2e4c58251d4e0d4539b925a61a345853b64c0"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-0.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_00.png",
+    "guid": "a5cf8b3a1d88ad64aa92d5f5a2a6bd19",
+    "assetHash": "d4a78a3888ab28c306d4eb1c6d3f38bb5503ca56ab184d40080641178c03597f",
+    "metaHash": "6c11f9d25a924fd09164bf3586e472c82538fbd17b6f035411549c71214b42e0"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-1.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_01.png",
+    "guid": "51460ee35d80fe44787f6c052627bfc4",
+    "assetHash": "c429fd9ad45813d2287d770ddfc2b60975c75dae0862633d173821198e221a82",
+    "metaHash": "62abbf33d30e7cb2a10f3d8ccab327abe2145d8d7441f6aa78cd987420bca06d"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-2.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_02.png",
+    "guid": "4de97cad0342b5549b4826759de69f18",
+    "assetHash": "374a4e58268b4200791c5878a3b36ea55396aa6755130114c43cf8be83a46786",
+    "metaHash": "29a7bd21348bca28feb8b524cfc369d304f8ae77c43857b4a2282ce28883c256"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-3.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_03.png",
+    "guid": "df8db9099712fbe428bfa89423161bc1",
+    "assetHash": "aedb9ed3c084ed2eafb29c8e96c1396062861db306accc91f5c27192d7b109fd",
+    "metaHash": "3e2341d1b0d9aeb6a16613d7617d4d6c535e13a467781ec5f9e117e4424f0533"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-4.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_04.png",
+    "guid": "459acfec1ca8bac448dc75ea7285aad5",
+    "assetHash": "a7b44034555f110cf948da161711c1949a5e1fab98a2df0e1e0c5e5f56b8dbe9",
+    "metaHash": "2d5e155ac8caff4d60c6969b9b2efc9963f8e5c0af0f9f4f4c2b5e5a25b10eec"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-5.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_05.png",
+    "guid": "7cf959aef78eb314088e3610d75271ac",
+    "assetHash": "d628099a86343a99eb30bcd0a556e4e2378c7a3dad1ef81989f11877c8a6360f",
+    "metaHash": "70993dbfae8f002ab1401a5cc14d3aa4d6e87f0d5330479be203af9795662baf"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-0.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_00.png",
+    "guid": "0641a2efaed57f34da17479263f68ea0",
+    "assetHash": "dda149b9297e7667beff553288eaf35ab0138a20daf840d23b5d94c119d4de4b",
+    "metaHash": "4a2e8be0757b0af7335643e7610d790f2852098ef644b2e25fbb07a7a90a106c"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-1.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_01.png",
+    "guid": "6fb3a5a6765dafc418b2322cb21996c8",
+    "assetHash": "55a8d5e724fbb6e72fbdf2f03ae84fc312788ac1b815e748ec85d6096a18962d",
+    "metaHash": "6dae9ee919e074043c0dcaa4960ad078277e51da6157d09ff3055a3a853975e1"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-2.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_02.png",
+    "guid": "b73d78b39af66a141a5298b72d4be4b0",
+    "assetHash": "c6d048f429a12c6e3dd03fe9fd95790e546140b8cb725cd7520f76ef99383ca3",
+    "metaHash": "9027553baaebeadcd0fceaa002d380ea22628d68f1348a3ef209cf860eb9b356"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-3.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_03.png",
+    "guid": "12ecd560a2ee5314ba26c28b05bf4661",
+    "assetHash": "12ecf7cc8a6d461ada28157bb9f96354b8037a4feabfd32e35e1342f91fe6c70",
+    "metaHash": "559a92d433c94ca0e763d853faacbfc8b72cef0418d02084ade774d4a2cb7955"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-4.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_04.png",
+    "guid": "6e5aefdbd45340d4c9e0c64ae81f62e6",
+    "assetHash": "64aacd19300dc423eea3db2d4dd3caa1b1e485ea2485e2cc67f3ee88228486a6",
+    "metaHash": "f894e9331a0694faae167590e2f6787772b538cb8046b8b650049e2ee272b253"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-5.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_05.png",
+    "guid": "3854eaf19cee2e64681b0881acc9066e",
+    "assetHash": "a4bd132051ca9f1a2a79df5b56d13d9fd9ab67296d80a5b85eb7aea3bda87bb5",
+    "metaHash": "a9336e503f718a8dfeaaca620141183d95efaa5d43bb2e05361853421a05d99e"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-6.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_06.png",
+    "guid": "7f7bb7cb158f6774cbf825f08775ad46",
+    "assetHash": "a4bd132051ca9f1a2a79df5b56d13d9fd9ab67296d80a5b85eb7aea3bda87bb5",
+    "metaHash": "1cb3f5c895772ce4d22e21bc347ab070acbfd1c346d0a8b6571e3f4d755564ae"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-0.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_00.png",
+    "guid": "5c8be3a5e1f153a44ae6b015fffbfb4d",
+    "assetHash": "049e09a2055d076c795ae50e3a8960d5ceadee54abb767ab1b62faa0d9f879c8",
+    "metaHash": "e9c0dbeaf48363599cb39377f53cc85a0a5a6e2fb986226cf84390b5164c5f6d"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-1.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_01.png",
+    "guid": "ee68a614bc16fcd48989a5b059ff09e0",
+    "assetHash": "a6944a360f46da858c39a2f566fdfdd26d3d96a558b25bf4ee3c85fdeafae2e1",
+    "metaHash": "91368eb8f8b71a53b58f55f17507835c9f65502a490b77438791a6679d4b6154"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-2.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_02.png",
+    "guid": "3f6f4007116a92844aa110a76db5715a",
+    "assetHash": "1268054ffd7d25c59f9f8d7df1b583a5e44959984e1569da5c38875cc9438275",
+    "metaHash": "db1f2539a043cedd1fc2156f080b2fea6214a47e2f5f1c23b1a847295bfe965c"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-3.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_03.png",
+    "guid": "c3307784616bc8d428fa57aa7bb27657",
+    "assetHash": "3c7713ef643c7a48af6a822dcd83f0995965f4d46b36acceed9d091fab009283",
+    "metaHash": "78e2fb2774e32701a02ffc19b75380d29083e3d15d149f1116fdade9abef731b"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-4.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_04.png",
+    "guid": "91164bd6a26e3ce4bad90dc36f2c67b2",
+    "assetHash": "bd6b0f8092e089a951e4ec4966fd85635b6d7bba3cd5d3e1283cb9b36b974b25",
+    "metaHash": "be7ae4cb194b0414377d05b55bb5ebef5c5fbd68e6f034e6e6d1c65e9a837451"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-5.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_05.png",
+    "guid": "f392009a135e90540bbab7f55041cf26",
+    "assetHash": "4506dee86ac539427ba1f75ee6e197059a1e5c8702e381a56d49f2f7b0e7c2dd",
+    "metaHash": "d71615c62a3daa452d2a0b3851864c88c18fef8798f2e4471d51a63cfc86966e"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-0.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_00.png",
+    "guid": "e3ca40d726495b74ea0dab11889ea05d",
+    "assetHash": "43f9cccae6c28bbf17ad21fdfd34f91bc9908896585e57cb406f5971bcf58011",
+    "metaHash": "9a928b9c67ff519c3f066d1f5e701ee57f7ea63202d2bd5d51ce4cd9204fa812"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-1.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_01.png",
+    "guid": "75623ce18334fc149b57caa71099f5aa",
+    "assetHash": "798c648c4fbba43f2c97261d5ad4f9a6c6f444be7ca7ece199268c410b6dc046",
+    "metaHash": "11db006f65dd27bccfbdfdb0e6370a7f26170549a88e07107be6d80a15359216"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-2.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_02.png",
+    "guid": "bd176970d4d23fe489adcb7e99659380",
+    "assetHash": "2b5961b6da5f55e90921cea7d31959ee2c97f1245088b8255df8952d392040fb",
+    "metaHash": "860f4a466b2dee572664054df5f1fcb0f2f5d492aef42a34a300e7aff52f5ac2"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-3.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_03.png",
+    "guid": "c36555aba76cf7e45ba90f3bf5cfd017",
+    "assetHash": "47750239724c52d6ca12313593194b9cedd754e5d173c452636dab66ad1d4041",
+    "metaHash": "5f3bffb2b4426d9d7870d5cb2a547b1c488ad2efc580f2a477bb526c382ab7f2"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-4.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_04.png",
+    "guid": "59ba4dafd3d27094fae6a6331c6412e5",
+    "assetHash": "ff08f875dd38b7efbf074f57bee068d86d60bd14149b57a36c789dff164dcd65",
+    "metaHash": "6f6515a077de1a96271f862b86ae3443f560e5f3b6620a2775b4a1d29c5164bf"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-5.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_05.png",
+    "guid": "8872bce128559674daca533226c34973",
+    "assetHash": "6f96045da206123c909c2317310c801058e2af6c8034bd65d0c326324e3ad300",
+    "metaHash": "2f4b100bf9239232625173b6d81eee07e91e7b3f94a387abd7929a17bc68e718"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-0.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_00.png",
+    "guid": "a5cfcd216d7b29143ba39605a2c971eb",
+    "assetHash": "c53a54c89551c04bd90b7ecc8fef075c3061ddd8c3ec63701066f7dc8647cd87",
+    "metaHash": "3c45228d7221d352f04ac692cbd0d56a2e7447276830dc5853ba09839453837a"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-1.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_01.png",
+    "guid": "84e443bf06cd61b4f8515e1daa078c7a",
+    "assetHash": "07870581a6300acfea998281cc0f1edead16c4f43242f3e83a4757b3139905c7",
+    "metaHash": "4cfd4bbb57796e589c966d54f7e96f88a855e7ba4f978f104974aab241ca394e"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-2.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_02.png",
+    "guid": "619d6054dd8fdd24da2ab2a74c86c0d7",
+    "assetHash": "a6e49986b10c67b6d40f585d0789617f25bb9458a7abe1cf9873b238b7ae40d7",
+    "metaHash": "c1df742475d073adfe41ea7f1be7a525115e10bafc2ea529a0176e80fd8a47a2"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-3.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_03.png",
+    "guid": "c931eba5a19898242af98076af1cdb7f",
+    "assetHash": "8c8dff14791c7862f385d4700af2a49e50a07e12b35496eb0ee5571d00fbc231",
+    "metaHash": "a6aabd77da7ac0cff2e1525dd993c980fa19f85a5cb7fccefb324ee683f5a46b"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-4.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_04.png",
+    "guid": "0ca97f871773c5649829b041397f7a76",
+    "assetHash": "44a2d97c19c190dec689738ae0dc63f134196f9a37e7a6d5ae411276ca014ef1",
+    "metaHash": "4949e730e6862a9a9f904bc7120842a62b75c069e58a33c0a8b6f29707316dd3"
+  },
+  {
+    "from": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-5.png",
+    "to": "Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_05.png",
+    "guid": "4abc7eb6b20f70645b31e3cd1d6c3983",
+    "assetHash": "9ac102f25e193706562ce8f9a6683584312612fe95ca3e90af66f290ac009e15",
+    "metaHash": "e6313e3d41eb605ec3f7687f0530e80f7b47a0586618d97b1660abd6cb67874f"
+  },
+  {
+    "from": "Assets/Art/Icon/SQUARE MUSTARD.png",
+    "to": "Assets/Art/Icon/mustard_square.png",
+    "guid": "91dba249d15eba94b9a2a339d1b597a4",
+    "assetHash": "6cbb93c1a39b845c3da95a2ecaea4b94f3420853926c7615e7f87b32410e204e",
+    "metaHash": "4fcf647c77c66b6f30daa1c3df2a97aa151bae73e17b1426779dfb7d6fea4577"
+  },
+  {
+    "from": "Assets/Art/Icon/SQUARE TRANSPARENT DAFOOL.png",
+    "to": "Assets/Art/Icon/fool_square_transparent.png",
+    "guid": "b69730d2a4cfd0e4ca9715856649d87f",
+    "assetHash": "12289b4743b1b26a8b860d1f291a576a85088c0ebf93d1f3f876cbe1517c9455",
+    "metaHash": "2e6ab746b0110206f2beaf3b5e7d01fce94f628f6b6288cfa9630fb23b93a102"
+  },
+  {
+    "from": "Assets/Art/Map/Map.png",
+    "to": "Assets/Art/Map/island_background.png",
+    "guid": "6e3cddf365fa4d8794fa4b6196f053b2",
+    "assetHash": "c369682bfd222a2a128c06edab93f8888478dca72d56ab66dee036e597acc72d",
+    "metaHash": "b4d770ff3f5ea3bec6b6d3271b1b3bcff5d6f2a3c5f2f4cc873d687b5fdcf900"
+  },
+  {
+    "from": "Assets/Art/Map/MapBoard.png",
+    "to": "Assets/Art/Map/island_board.png",
+    "guid": "781524bd8e7d39a4893c50d968a6a5c6",
+    "assetHash": "033493ec1ae2589ca25f8842b8e1bf3e1b0cb9a6186e09b2383f8447c2c35637",
+    "metaHash": "5345dc0db1d6645ee1f5395ee08bc7f8523ac4e7d626102e695584dff3b813f5"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Death-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/death.png",
+    "guid": "3f3332c17f1e1ea4cafbfbf190a360d5",
+    "assetHash": "130c0df3aca41e776c90f30cc180900147afd9ebaa2289717f5271e2af3e3721",
+    "metaHash": "1e262e4a3a0cbc68f2bb746561806c72dfa1153edc5e01f0674df9722a07464a"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Devil-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/devil.png",
+    "guid": "35b44f8080cb2a3458674f97bf70dcaf",
+    "assetHash": "d969902bb2b92ab442f456e0bb150c315d1cad937e29acd83a62aaba85402c3e",
+    "metaHash": "32e1558b3bfcead5dc2e142c739b370601fb8621580617fdc7cef3f204ce1d97"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Empress-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/empress.png",
+    "guid": "8c998fb3b28b47b4a8a99c66f29f131e",
+    "assetHash": "52577ee13302c4d352fc29d8ab52014126a160871fe15124387a3fc16327ca92",
+    "metaHash": "c878c72f66f3d55262034de02dfdeeff624017e49581aa0ac923b38bc09f8b06"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Hanged_Man-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/hanged_man.png",
+    "guid": "bd237a370b4264344a343e05215edc4e",
+    "assetHash": "e3b5c33d221f94655b7163433dc40963bc59a4b10c9eacae9bf3e68d48ff642e",
+    "metaHash": "2364ff5a1dcf3f47c96e25571b564a75f2fdae9214fb318830de7bafb27ba685"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Hermit-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/hermit.png",
+    "guid": "cee0a4ff4992fef4f88358c9f020b242",
+    "assetHash": "76611242f0973e151b01989d1ef42767ebd83fab1077faf3633f521af9252475",
+    "metaHash": "e72b8c09f2938bb0e9af9ed9ffeb6592c96700ab55a50b6eab07f50fe938870d"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/High Priestess-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/high_priestess.png",
+    "guid": "2ac35d00f722dd74892f65636dc42d0f",
+    "assetHash": "5b4ce07bc8df1e022113a08bda4b9d353c8528ff687d0f16af3d4444ac1c5eae",
+    "metaHash": "fe09e9ab31384cd10f2398bb5e769c2cced854a6faa0f14de9a414e7f5a6a066"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Judgement-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/judgement.png",
+    "guid": "e2026c568e395e94eb11ff44b0083523",
+    "assetHash": "b3ebc82de0abe65750964e30d13db4c3330a8283844455bcea90586eefa75631",
+    "metaHash": "ac551040b5f9b56278f973381c34c6ff07c0a538a4cd17acee4f490794f35d83"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Justice-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/justice.png",
+    "guid": "8669045bd82cf994b8da3a8139e33e82",
+    "assetHash": "cdf3f9ff211319b9288de99cf941b210df32597ea31bd24587276717baf111c8",
+    "metaHash": "ddbc1a101bb1ea76da1f83fbcf833ff4c398c4dcec9df84d44da6f38ccdbc090"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Moon-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/moon.png",
+    "guid": "7e4b09546bfcc4a4f83fc358a5e75db7",
+    "assetHash": "ed4ea2f62f77fda0c75d62773d0807b8d1bb39d3bcbb78e00eb081e218f8c3c8",
+    "metaHash": "2c75c3cd081e46ee49737726a0d9e215a513e5970d836cf13b4a6380488e145b"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Strength-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/strength.png",
+    "guid": "6e5e06991e9e0c946ba535a9a4d67a93",
+    "assetHash": "c710943b2b797b29e47e1fe38feaed4cdcbfd98cdd9604f55dea0cbba43b265d",
+    "metaHash": "3eb90adf3f8920af4ef5ba519bc47b2d4f5c0402b80167825394eb0230e1423b"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Temperance-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/temperance.png",
+    "guid": "2df28eee1cbf141459dbc7c66041789a",
+    "assetHash": "4067f048e0a9124d839e875af0d425ab541bd59071d533450e969066614df8db",
+    "metaHash": "e7222a82e23e5dc1b242bc9dc931195e25dc316f9fc3f572e612854efd5718b3"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/The Chariot-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/the_chariot.png",
+    "guid": "5e7fc95f6fa71d04fb7cc9c9a7b6b0a2",
+    "assetHash": "ba1fb19f2d79741f2b0425f855fad6db4af1c2a7acc6b2cfec51b403cc7b2e19",
+    "metaHash": "ca33617312f94c3e03c503003b5badf43a1fbd96593c3e6bff0a47c01a2653bd"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/The Emperor-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/the_emperor.png",
+    "guid": "825814040b65f914eb81a49e49f1a1ae",
+    "assetHash": "8bcbce6f7531eb7737277ac6634d5023ae78e10b18898b30cf28d5f42b6cc193",
+    "metaHash": "2b596cf558e45b9a075dd0d4a0c07c1fb5fc702443455fc58a8f4e3e7abbf080"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/The Fool-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/the_fool.png",
+    "guid": "0c3a26651a43c244aa27b47d153f6820",
+    "assetHash": "93c7baf6a5a23f34d481eeff08fb88bfc9e74047783ff045bf9c2e7c8266564b",
+    "metaHash": "af5afe989a280cf96b02235bf2f960279dc62a62315b22ef4a5bd95c3afcbf07"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/The Hierophant-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/the_hierophant.png",
+    "guid": "780e2ddfb109e9c498aac98dba3347de",
+    "assetHash": "bde6cafb980c2ae3d15f3d95764cbc6638a320eb9c725c622c3e087104d92099",
+    "metaHash": "cd7a3670990eff71cb6cbf3194e2efb918a96f55e23efb54c3b915eeff7d8ccc"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/The Lovers-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/the_lovers.png",
+    "guid": "151e3c2142ccb08478dfea5073d7c9b2",
+    "assetHash": "0985f3170ab1bd8c6f5e1115ff48ad476e78c3b0a34394bd0654484c2429d0f4",
+    "metaHash": "85cf55f46f20c60917d28289230a20429f261c75b084f291db45666ae8499179"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/The Magician-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/the_magician.png",
+    "guid": "8505d47f95ca0ed40bab05a7ac65c0c9",
+    "assetHash": "a4a8e2761040c9d0432879fe5c4dd63ecd1df0e4953f342338f2a07eaf7c956b",
+    "metaHash": "db14a5281cf2f8fdbaeb89ed9ea21bddd8c4ade778fea44d8300fcceea7e8b06"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/The Star-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/the_star.png",
+    "guid": "450104da7cee62a4cab9c752623f3a4a",
+    "assetHash": "90f75bcedbb6940cefcd72930dc690f87bb1b60e44897974b3e157bd676dc66d",
+    "metaHash": "89f064336e65c815533a771145d19b8e03ed1a3e328430199770fdc0fee6780e"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/The Sun-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/the_sun.png",
+    "guid": "3f66720ce28a27449af1a34e1e04bfee",
+    "assetHash": "77a6edef79f24daa60ec7a38c4c922d0ebfcbebfc27897f803da2576623a6ced",
+    "metaHash": "cdbc098f2f5594ebca21f234a1a2881e1095297125d44ea9a40eb5c926f0e5f9"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/The Tower-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/the_tower.png",
+    "guid": "1fcc1d87f9b634c4b8a6ad2c0e276820",
+    "assetHash": "214769307de4ebb5b53b9df9e58f29200a920331059bbec6edb3902bbae2b9b0",
+    "metaHash": "5b491a3d9d222a3aa9a1d987401d5c78f2a90f31295cdcb0047855a1c310a79b"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/The World-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/the_world.png",
+    "guid": "31480c16bf7fcc5489a2e3e7cd029ab7",
+    "assetHash": "f9bd9e11f4391c23ccafca04c02a0d5c13c0b2965012818e5ce81ae132c983be",
+    "metaHash": "cecc391a2c280bbec0de53a1c7d86da74e31fd10f4b378abdb3fd47f137b0b9c"
+  },
+  {
+    "from": "Assets/Art/Sprites/Cards/Fronts/Wheel of Fortune-1.png",
+    "to": "Assets/Art/Sprites/Cards/Fronts/wheel_of_fortune.png",
+    "guid": "4afed777611c6444e89f655313ba9a21",
+    "assetHash": "46e62a65cb941b01e28104ccde4327f1a65f6bfe93e910b8e3ead9b37eb1da0d",
+    "metaHash": "ff0f4179e1553dad9528f6114d9316180a9ff0683ab5fc6e16f0e6d6e56e22c2"
+  },
+  {
+    "from": "Assets/Art/UI/HUD/Corruption.png",
+    "to": "Assets/Art/UI/HUD/corruption_icon.png",
+    "guid": "c7305215de458f641b917a82fc7ae89e",
+    "assetHash": "170300e23059923ad296d879c8ae21c3473abd370242e9bb44a7a3c91fbb61b9",
+    "metaHash": "4802f95c0dfa0f455439f09b2fdd074f8fc006c7f2970ac7c93d6f6efebe0b17"
+  },
+  {
+    "from": "Assets/Art/UI/HUD/Defense.png",
+    "to": "Assets/Art/UI/HUD/defense_icon.png",
+    "guid": "d79c52edd91318745804e78f768ac580",
+    "assetHash": "a0b793f394fafaa5606b283c876dbdbd5c6dd4361b1ef8b94ca4f38fd99d806b",
+    "metaHash": "3b2b38fbff27ff0b0aac99ca55e1bde17b307b6df9caac9b13cf0fe4dbcec2d5"
+  },
+  {
+    "from": "Assets/Art/UI/HUD/pixil-layer-0.png",
+    "to": "Assets/Art/UI/HUD/apostle_hud_frame.png",
+    "guid": "e842446de31886a4f82b63d3247588eb",
+    "assetHash": "6af0747b5981c3d28bb5a73506123d19d73c1f180caf52354250b0a02e8888cd",
+    "metaHash": "273d17d61c67b3828b25da3b39ccfafcf5eaf13133c63217181411179e927909"
+  },
+  {
+    "from": "Assets/Art/UI/HUD/pixil-layer-1.png",
+    "to": "Assets/Art/UI/HUD/apostle_souls_bar.png",
+    "guid": "182e7f72745bda54badf02e36343e6b8",
+    "assetHash": "066f29318a3852bf49bdd960e3db9696895f597b65f811b3c5c2b387a65695f5",
+    "metaHash": "2368eb10dc7106bb94742626743509201f6a9bbf40a7f772b419bcb609443ccf"
+  },
+  {
+    "from": "Assets/Art/UI/HUD/pixil-layer-2.png",
+    "to": "Assets/Art/UI/HUD/apostle_corruption_bar.png",
+    "guid": "f4b5d97974d5f1b49be32e1614389425",
+    "assetHash": "b509420c05cbaa8fb23fb7e95e0b9b4f4abd1a4e255cda16a057a081d0775ba2",
+    "metaHash": "4a0ce1ccfde222cfa47761945f91c8103d1b5d7fd3310e771b85d6a0f6813072"
+  },
+  {
+    "from": "Assets/Art/UI/HUD/Soul Draft.png",
+    "to": "Assets/Art/UI/HUD/souls_icon.png",
+    "guid": "58d2c57bb4b0d7f478af693f3e152649",
+    "assetHash": "014388dca7a97a741cc8526f9c3060719978fc06daa93b8fc097b668e477dddf",
+    "metaHash": "33c755f280314ed07a195d46ef64b896d854f3a00efebf64747e0a50d8251c54"
+  },
+  {
+    "from": "Assets/Art/UI/HUD/Vessel.png",
+    "to": "Assets/Art/UI/HUD/vessel_heart_icon.png",
+    "guid": "a3de56b51da924d49857938560bf2bce",
+    "assetHash": "1c3a64958faa449fe2d551b4b8e3db79bbe5b5f48bdd52af40138c1129646470",
+    "metaHash": "44e5d16d083cc68512df732c6c6a653c74bb623b463336c1315f45da9946c55e"
+  },
+  {
+    "from": "Assets/Audio/Music/soulbind-battlemusic.wav",
+    "to": "Assets/Audio/Music/match_battle.wav",
+    "guid": "3acdafd854bc2634497f591ff2a8f905",
+    "assetHash": "6ad358442984e33296a125833126a51ff5d4b69e09c2e078ec54e1aec051d9af",
+    "metaHash": "223debe013f0e394736972f648e185233cf70c1d43c983b66629060e2689c053"
+  },
+  {
+    "from": "Assets/Audio/SFX/normal/awakened/awakened1 v1.m4a",
+    "to": "Assets/Audio/SFX/normal/awakened/awakened1_v1.m4a",
+    "guid": "c43200a7c92b3c24f8161d6d79070c25",
+    "assetHash": "9a50b31c4843b79a37f99b6ce8b34e2f922cf8037e3adcc4482c05120f553826",
+    "metaHash": "9004fe77807949e6bcf66980c501f37f87d9afe547723e34d3decd5795202a8b"
+  },
+  {
+    "from": "Assets/Audio/SFX/normal/awakened/awakened1 v2.m4a",
+    "to": "Assets/Audio/SFX/normal/awakened/awakened1_v2.m4a",
+    "guid": "0db2bfac344dc094c8e766a2bf2146fc",
+    "assetHash": "faa959b6ba5d37c2cb892f417a483996f12c454fadb6a19a370720fdff5c9f55",
+    "metaHash": "b09593ac666eb695775050e3484c5f794aaad5b2c0cbd32df02ab292342a908b"
+  },
+  {
+    "from": "Assets/Audio/SFX/normal/awakened/awakened2 v1.m4a",
+    "to": "Assets/Audio/SFX/normal/awakened/awakened2_v1.m4a",
+    "guid": "4a45e7b29e80b0f4eb84d6ec860e51c3",
+    "assetHash": "9d763d324d91fdc2180b6e0bc1c0278a34e323ed2e9f132462a433cd5303c2df",
+    "metaHash": "556c6cbc0974eaf2a416ec794fa85d6d42261a0261d7d0c05f3f7b7415538076"
+  },
+  {
+    "from": "Assets/Audio/SFX/normal/awakened/awakened2 v2.m4a",
+    "to": "Assets/Audio/SFX/normal/awakened/awakened2_v2.m4a",
+    "guid": "e48d8addb932cbf46b8369e62ef8d188",
+    "assetHash": "2e982b961d9f450242ab101cd25f931bdc7531016bb7dcd1266ca12d1b02b7b9",
+    "metaHash": "dd4241ab6a710611b6dbd23c73b9899cd6c77a2b85e93bc34d13985d0230a65e"
+  },
+  {
+    "from": "Assets/Audio/SFX/normal/elim victory/elim3 v1.m4a",
+    "to": "Assets/Audio/SFX/normal/elim victory/elim3_v1.m4a",
+    "guid": "77d2f06ec5b0c1e40b9a73272ec3fa99",
+    "assetHash": "0302e3ae821cb1149057cbb36ed65f2b026b9ca66be9b1ff23feaa3b93e66269",
+    "metaHash": "85255b07c22d2826c3b89f3eb8f63ba37d26772aecf628984935d8789129c400"
+  },
+  {
+    "from": "Assets/Audio/SFX/normal/elim victory/elim3 v2.m4a",
+    "to": "Assets/Audio/SFX/normal/elim victory/elim3_v2.m4a",
+    "guid": "037e181578cb62944afd97133e4c81d3",
+    "assetHash": "a4f0fd24e60da9b7207bb2834f02f38e2497903f2d03a0943af8aefa5cea51be",
+    "metaHash": "9f28c292ced55bc1be27344b249562cd7f8c94f272b62eecf6fd57f5012c5415"
+  },
+  {
+    "from": "Assets/Audio/SFX/normal/elim victory/victory v1.m4a",
+    "to": "Assets/Audio/SFX/normal/elim victory/victory_v1.m4a",
+    "guid": "31bff6907db85314aaed221043cc56ec",
+    "assetHash": "3121e788eb012604234365ceece919a112321b676da0332215e1cd2d1a3f9957",
+    "metaHash": "e529bdfc081bbbdf6621a678826e727ed52c24b50dd18153715b9054d0e258fc"
+  },
+  {
+    "from": "Assets/Audio/SFX/normal/elim victory/victory v2.m4a",
+    "to": "Assets/Audio/SFX/normal/elim victory/victory_v2.m4a",
+    "guid": "0329322013e3da84bb9327549e8d50be",
+    "assetHash": "53cd09eb115f85b27ac25eb8ddae1350e4b7ad569af3cbe50b5a1ff93fbe9847",
+    "metaHash": "d7f29dd6822fc26eca14071f6f2eae7ae53b4f6c3d18f9961665ac0dca83d3d2"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/ascension1 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/ascension1_v1.m4a",
+    "guid": "3fa5391e844c1fd4198ab252425f7bf2",
+    "assetHash": "755b8695a033a3665e37a90b1b8cf1a628bbfd385d10cb89dbf1db95e34a3db3",
+    "metaHash": "682c012c699aabcecf4f819a50a6279a327f8a979520c9d1f063c6d0cc5da1d4"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/ascension1 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/ascension1_v2.m4a",
+    "guid": "694558944130cb84a85da2f8e971b53d",
+    "assetHash": "d21a57dcbc5ad87f26d4be26d17610e55c430738241b3527bc55edbc16221c9a",
+    "metaHash": "c87e560b8ba11c9bb617d58411f960b49e9f3a3e770c23cab05ceeada96d3996"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/awakened 3 v3.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/awakened_3_v3.m4a",
+    "guid": "23193a0a794e9114095b8b10f0bc6d4b",
+    "assetHash": "ce454b577af86bdb3ccf592cd29689d051311c3bfa5221af7dc111c2adbd2cf6",
+    "metaHash": "d4420a8bb95020736973a03e55a65d92c02b6646346a3adec86e6872e975b0d9"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/awakened1 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/awakened1_v1.m4a",
+    "guid": "82187114f5e1b0e47bfde4076c4457b8",
+    "assetHash": "c489c1621f93a9bdd37c20b3e419eb51580fa6056b4aa53028518a6548e46386",
+    "metaHash": "c4d000257cd19716da415a0af92ff2ac2e719dfde48669ccc2e297c5efd447c2"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/awakened1 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/awakened1_v2.m4a",
+    "guid": "edd11716287167748af9dde3eb815732",
+    "assetHash": "5865b82832646e874f8b6001839b6c730efa4bcd9b263379e432731445d69d7c",
+    "metaHash": "d812ad6197832de5e2b02c501b04ae12a9118c619dde44c79cfc81c1b12b9802"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/awakened1 v3.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/awakened1_v3.m4a",
+    "guid": "d5fcf5c3b469df04cb3de36d33cff8b4",
+    "assetHash": "05b89b9db2d6ad764b68aadcc0b537ca4341305d1651828b3a0dd31b981d3cae",
+    "metaHash": "33f3235de68e18b047d0722a76884a8eb8cb77a742b41056372cc3758f86a676"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/awakened2 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/awakened2_v1.m4a",
+    "guid": "487257cf521b1964ea0b54d935920945",
+    "assetHash": "5e6c8be5e0a064b14e152d0ac07f398252050ada5f21cbd14aa8b87f6b9271d5",
+    "metaHash": "36efd58608073aa25c00a2c1985de50d174bba64875d62bc76286b65fa7c99d6"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/awakened2 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/awakened2_v2.m4a",
+    "guid": "f3f42b816e19cbc48a60402d5b38aaab",
+    "assetHash": "048d46c759a7682248389964a49a9e99061efa17667800f7284fa1f42446647d",
+    "metaHash": "b780685309e2c3e1a667408932791f5f429ebbdc8904036c3445356bbb611053"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/awakened3 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/awakened3_v1.m4a",
+    "guid": "b94ce5150cc57e84284fbc9b164ca4a6",
+    "assetHash": "a94137f0324b54915914dec10363eff4c94bfa38d954c43f9bbf9f018396dded",
+    "metaHash": "a28dc5d428027ed8e5927e39defc1bab8249b87344e73abd20eac87433722f3c"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/awakened3 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/awakened3_v2.m4a",
+    "guid": "ac7321d0575245e4db4faaecb0fd3a4a",
+    "assetHash": "2c8abb0e4460322ba8f4df46621663e79fa4862b49c9b2b3ba8c1e282ba85760",
+    "metaHash": "9f9cf992d0e4b6e7111c3abdaa1d06762df8b707c1e0ecb1e7984af7be691302"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/awakened/awakened3 v4.m4a",
+    "to": "Assets/Audio/SFX/raspy/awakened/awakened3_v4.m4a",
+    "guid": "4a3f124592f11dc4aa2f154a12eff64f",
+    "assetHash": "9f5b818c26263ab44da8a3d1eed4e374cfb2de276ec267b3a7d4a9ef06967adc",
+    "metaHash": "131551153879cb9b40e5ea8890cafb86ad34ef6ecd945966e1e4cbe6e14e906b"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption1 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption1_v1.m4a",
+    "guid": "5917c0f171a69ba4dae0a7ab6412c833",
+    "assetHash": "6f2b1a56f88f49f96c7e023d183d6ba807e48edd39fccf9caccf9ec6ef49a728",
+    "metaHash": "83ec38fa5bf5f56343398bd988a3fbf0fa52ac1f3014658daeb93b4ed8f7859f"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption1 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption1_v2.m4a",
+    "guid": "d2a4c55ed2a3fdd44b3af300a9a5cbcf",
+    "assetHash": "6fd2ad5b1b5d65489523bdaffc9676035d8eae535550c5187cdce497371d79fd",
+    "metaHash": "76e0d389298e5f6ee8f28b176b29ad08002ef08b2cdddf2fc1f2aa47a0729c71"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption1 v3.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption1_v3.m4a",
+    "guid": "0478d9d7a89b4524f90956cbb03c0e56",
+    "assetHash": "881e40d521ccdaad86bc7ea43c6470c3884ce6f057339b5e25bb9332b0d041fd",
+    "metaHash": "acec2ed5dec6554139c9f3e2d3642eecb1228aed80e8b79a81e8c3cc517c0a57"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption1 v4.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption1_v4.m4a",
+    "guid": "afa7b0ff4b4ca804f84df8fc005b7667",
+    "assetHash": "dca9edd1cf8b61a26c20b4f7c5a8004d91c3bff717d9bcfad047df1c42a7a219",
+    "metaHash": "f3f994bebd39b62d57db9eb9c0e49abf283c5d682a8c6f216d9297c922f7e0f7"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption2 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption2_v1.m4a",
+    "guid": "2bd056de82b88314e99ee340684a68f6",
+    "assetHash": "01860affe691421fe9edc17c9100fb0661494de34981deed4a2134c10823fadd",
+    "metaHash": "87bb2c5099ed87f47ec4af4940915650f03ae9f3ea624e302cd1bbb05ce7360f"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption2 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption2_v2.m4a",
+    "guid": "5b0dc3cb6c6b07a4184ec13f4a45cfd5",
+    "assetHash": "b1bf9d12e747af971087bcc0c78874306151a5f18b540c4407ce968c0bb6e53b",
+    "metaHash": "da3b39c9f7a8f4196ec54f1d2f795dd96c68a44d8bb52e17e922fe484057147b"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption2 v3.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption2_v3.m4a",
+    "guid": "afc825e9bdc5fbf4fb6e928efe56e6f2",
+    "assetHash": "5602f5dd8a09fb88909c7a35650f682da909f2e5fb3f389f07d8b90e7c65fe02",
+    "metaHash": "b61e789086f83878964381330276db9af93db580e4023cc12b354ba2da6a4713"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption3 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption3_v1.m4a",
+    "guid": "4481704195a485e4186841a5c7183a68",
+    "assetHash": "7c62acafcd6aec42b18b94d6fa285931a72e6d896759173e06ab533404df8448",
+    "metaHash": "947bc43da155f7150705a1811516cd4d8ff908678380adc0ac9679f34dad35a4"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption3 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption3_v2.m4a",
+    "guid": "08fea3cd2b037eb48b2fccd42d582bd4",
+    "assetHash": "cc05f9b77d42bddc26a4248c0b661b353c5193c06f99d6d0bcbdbeaec8d70ddf",
+    "metaHash": "039d0fd24ab74ebe42792b0538ba57e7a4d0506acdbd897a6f8b500c4c2eb8d2"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption3 v3.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption3_v3.m4a",
+    "guid": "f3b8b6874c3692f48ab9051eda4f54ff",
+    "assetHash": "5034a0effc190fc1f8514dd95a351c7e6c7a64731e54738e7822ae1ebe7d9c23",
+    "metaHash": "609a51beb3e16c37b7c3c15d8bf9da544bb0934f17254570747b5eda3edc51c9"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption4 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption4_v1.m4a",
+    "guid": "653582b2036166b4fb5494c42c52a372",
+    "assetHash": "682b5db55fa9987a3c859ca1b96b715b98609096de36102e60da41c454cd28c3",
+    "metaHash": "8dde77460faba1e5a8a35b36f0ed11a2d9eaf1e4d48837e35a27082ab28a5229"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption4 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption4_v2.m4a",
+    "guid": "5372d92b68c4f7945832bf3c0808a03f",
+    "assetHash": "3399a84e6d6f0dd45f0bea3fe4668653c6eecb446cdf0e878c4a29424e6980a1",
+    "metaHash": "b95566c8181f435f0d484dd3b932d41ff016835fe0a44c04aa3c9da42781dc8b"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption4 v3.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption4_v3.m4a",
+    "guid": "3ffbd301d0bac49498378613b9fba5b9",
+    "assetHash": "8a7194022e71bb1df55813f193d4ce008a3cae80d52c525410ff33258a3c4d2c",
+    "metaHash": "5b7ce84a448d3a8ff942dfbcdc340ec2de6d036234ecd25a76b47b1ee6a596a0"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption6 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption6_v1.m4a",
+    "guid": "f30cb0312ca75114e80563d7ead08821",
+    "assetHash": "230f5813f512f15e0be14ec7cad88f89e427b9bfbda5b3328be0df4047271f47",
+    "metaHash": "30e5e75ecfe4de976cdc39f9293575b2ec597855aa754efd05ceaac642641c7a"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/corruption/corruption6 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/corruption/corruption6_v2.m4a",
+    "guid": "d4e2012e7e5897448b0d2873b2a17a23",
+    "assetHash": "62c45ab9305cf1ec2c61abd546693aac8d8d9a8d5bb0d498d22cece7f2f152bc",
+    "metaHash": "8c0a1cf55816dfef52cc09b35aefe172d825d23244ec5b0de421ffb07b08453b"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/elim vic/elim1 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/elim vic/elim1_v1.m4a",
+    "guid": "ba72af36c4e7c5d4fb46a3d56c12bb21",
+    "assetHash": "ad7b3d0ebb8c275a9bd5f379a012e7cc3eff19c2e04aa9cf876636ca69d34873",
+    "metaHash": "604b412fa72a912ff910f6d6186c150985405ea6001a878b1ca30b4f05ef05d2"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/elim vic/elim1 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/elim vic/elim1_v2.m4a",
+    "guid": "bce8e167a442466479a25975c0183b1f",
+    "assetHash": "26e54b1904617e5ad059e010462a78b79366c1615cef11c3f3bd43bc354fae1a",
+    "metaHash": "9d24934e91d67ab351ea87b95fd66df04aae51c0725f1ad0fd0839741f11fb9f"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/elim vic/elim2 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/elim vic/elim2_v1.m4a",
+    "guid": "53857c54a0848234391231e9c3203c77",
+    "assetHash": "da0f6b16d5c90cb9fb9d0e6c5e4d8c0a018c24712d9ca721a38d67f01c43bebd",
+    "metaHash": "5ca8de113d67b3213b4e186e56cb41b7a6532abdd1eb6ed8c2d3ad7e2756c916"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/elim vic/elim2 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/elim vic/elim2_v2.m4a",
+    "guid": "01414defa5a942a4688d6ccd2f541114",
+    "assetHash": "7c157fe67671814ea3ed87864870bd36b9a1c28af9ac8780389e67a44ddcdd70",
+    "metaHash": "089bf3b3a87241193b8c3b8a790c1fa0371b96a003702ff0a012ce7df5e4f9de"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/elim vic/elim3 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/elim vic/elim3_v1.m4a",
+    "guid": "64117e11152522646927408b90db61f8",
+    "assetHash": "3c182c170c80ab8201e6bb5782009e6ad90564e321a884f462ae04b5777fc5b8",
+    "metaHash": "f5f44e7c616ffd0be96772ecca3d220ccdd868c63ef0031c7d21c9586c2351f1"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/elim vic/elim3 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/elim vic/elim3_v2.m4a",
+    "guid": "e2445c335a8b4bf47a9bf84bbeea27ed",
+    "assetHash": "e3329730036774347d9d0293e728ff1221c0bcaffd547b727f4f81c7087e9479",
+    "metaHash": "4ca1c25bf61b540a13ffd3713e4bf8c57c90561edd436e611b89726b5c9f8fd0"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/elim vic/victory1 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/elim vic/victory1_v1.m4a",
+    "guid": "1f7799fbbab78f4448370251a08ae0d4",
+    "assetHash": "048a47f06811282508233f76f6adc5b749e2c2ef94c903db5caf41b1c3e7bc7d",
+    "metaHash": "e9d77ae35f5c21fd3bde178b81dad08519e678361c27aedb6f9227cb9e56bf8f"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/elim vic/victory1 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/elim vic/victory1_v2.m4a",
+    "guid": "6a7e6319fa99d54488855f349df1e55a",
+    "assetHash": "3f6bb275a1ea2648c119436b8c5274d3b7b95efe4c10b0078819cc18c5c2a810",
+    "metaHash": "a3ca24812713d6cdd9f3cc1771106d76caeb4a4f982b2113aecd78cbe0e8af71"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/welcome/welcome1 v1.m4a",
+    "to": "Assets/Audio/SFX/raspy/welcome/welcome1_v1.m4a",
+    "guid": "a90f1aa5bfede3b4491968919c1c7cd5",
+    "assetHash": "14e234d8538e761195888dc2e71af3bc5e5dbcd8140663eb9051edd10835483c",
+    "metaHash": "40eda07141e666105296560f39682dc569d4a5ceb6e1fef547213494c194d919"
+  },
+  {
+    "from": "Assets/Audio/SFX/raspy/welcome/welcome1 v2.m4a",
+    "to": "Assets/Audio/SFX/raspy/welcome/welcome1_v2.m4a",
+    "guid": "16bfdcb650705524b856ca2fa7eeb05d",
+    "assetHash": "88079df856c54aa6c1f5957c88954d7acb50284133cdd09fec19c74de213fabd",
+    "metaHash": "b84f4e5c683a54f1270da73eb83cc636c50ab67e5cc1714ba7a7fb3690c9ac44"
+  }
+]

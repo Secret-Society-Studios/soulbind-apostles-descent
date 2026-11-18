@@ -35,6 +35,9 @@ namespace SoulBind.Entities
         private bool _holding;      // standing still on a walk clip's first frame
         private Vector3 _restScale; // the avatar's scale, before any breathing
         private bool _corrupted;    // shows the Corrupted frames
+        private bool _severe;
+        private bool _mirrorSevereDamage;
+        private bool? _verticalArtFacesRight;
         private bool _frozen;       // caught in The World's stopped time
         private Color _color;       // the renderer's colour outside stopped time
         private bool _looksRight = true; // which way a Corrupted idle faces: the side it last walked towards
@@ -80,23 +83,34 @@ namespace SoulBind.Entities
 
         // ---------- Called by ApostleView ----------
 
-        /// <summary>Swings towards a world direction, to that side of the screen.</summary>
-        public void PlayAttack(Vector3 direction)
+        internal void SetSeatColor(Color color)
         {
-            // No Corrupted attack art yet: its walk stands in, so it never turns back into the normal avatar.
+            _color = _skin.Tinted(color);
+            _renderer.color = _frozen ? _color * FrozenTint : _color;
+        }
+
+        /// <summary>Swings towards a world direction, to that side of the screen.</summary>
+        public float PlayAttack(Vector3 direction)
+        {
+            // The first Corrupted form still uses its walk; the severe form has its own attacks.
             _looksRight = IsToTheRight(direction);
             Sprite[] frames = _looksRight
-                ? Look(_skin.AttackRight, _skin.CorruptedWalkRight)
-                : Look(_skin.AttackLeft, _skin.CorruptedWalkLeft);
+                ? Look(_skin.AttackRight, _skin.CorruptedWalkRight, _skin.SevereAttackRight)
+                : Look(_skin.AttackLeft, _skin.CorruptedWalkLeft, _skin.SevereAttackLeft);
             Play(Clip.Attack, frames, _skin.AttackFps, false);
+            return frames != null && _fps > 0f ? frames.Length / _fps : 0f;
         }
 
         /// <summary>Flinches facing the attacker, given the world direction towards them.</summary>
         public void PlayDamaged(Vector3 towardAttacker)
         {
-            Sprite[] frames = IsToTheRight(towardAttacker)
-                ? Look(_skin.DamagedRight, _skin.CorruptedDamagedRight)
-                : Look(_skin.DamagedLeft, _skin.CorruptedDamagedLeft);
+            bool right = IsToTheRight(towardAttacker);
+            _mirrorSevereDamage = _severe && right && _skin.SevereDamagedRight.Length == 0
+                && _skin.SevereDamagedLeft.Length > 0;
+            Sprite[] severeRight = _mirrorSevereDamage ? _skin.SevereDamagedLeft : _skin.SevereDamagedRight;
+            Sprite[] frames = right
+                ? Look(_skin.DamagedRight, _skin.CorruptedDamagedRight, severeRight)
+                : Look(_skin.DamagedLeft, _skin.CorruptedDamagedLeft, _skin.SevereDamagedLeft);
             Play(Clip.Damaged, frames, _skin.DamagedFps, false);
         }
 
@@ -107,12 +121,15 @@ namespace SoulBind.Entities
             _renderer.color = frozen ? _color * FrozenTint : _color;
         }
 
-        /// <summary>Swaps between the normal and the Corrupted frames, in step with whatever it is doing.</summary>
-        public void SetCorrupted(bool corrupted)
+        /// <summary>Shows the normal, Corrupted or severe look from the rules' current Corruption.</summary>
+        public void SetCorruption(int corruption)
         {
-            if (_corrupted == corrupted)
+            bool corrupted = corruption >= SoulBind.Core.GameConstants.CorruptionThreshold;
+            bool severe = corruption >= SoulBind.Core.GameConstants.SevereCorruptionThreshold;
+            if (_corrupted == corrupted && _severe == severe)
                 return;
             _corrupted = corrupted;
+            _severe = severe;
 
             // An attack or a hit finishes first; PlayRest then picks up the new look.
             if (_clip == Clip.Attack || _clip == Clip.Damaged)
@@ -254,24 +271,35 @@ namespace SoulBind.Entities
         {
             Sprite[] frames = clip switch
             {
-                Clip.WalkUp => Look(_skin.WalkUp, _skin.CorruptedWalkUp),
-                Clip.WalkDown => Look(_skin.WalkDown, _skin.CorruptedWalkDown),
-                Clip.WalkLeft => Look(_skin.WalkLeft, _skin.CorruptedWalkLeft),
-                _ => Look(_skin.WalkRight, _skin.CorruptedWalkRight)
+                Clip.WalkUp => Look(_skin.WalkUp, _skin.CorruptedWalkUp, _skin.SevereWalkUp),
+                Clip.WalkDown => Look(_skin.WalkDown, _skin.CorruptedWalkDown, _skin.SevereWalkDown),
+                Clip.WalkLeft => Look(_skin.WalkLeft, _skin.CorruptedWalkLeft, _skin.SevereWalkLeft),
+                _ => Look(_skin.WalkRight, _skin.CorruptedWalkRight, _skin.SevereWalkRight)
             };
             Play(clip, frames, _skin.WalkFps, true);
+            // The severe vertical clips are drawn facing right; the earlier form faces left.
+            if (clip == Clip.WalkUp || clip == Clip.WalkDown)
+            {
+                Sprite[] severe = clip == Clip.WalkUp ? _skin.SevereWalkUp : _skin.SevereWalkDown;
+                Sprite[] corrupted = clip == Clip.WalkUp ? _skin.CorruptedWalkUp : _skin.CorruptedWalkDown;
+                _verticalArtFacesRight = ReferenceEquals(frames, severe) ? true
+                    : ReferenceEquals(frames, corrupted) ? false : null;
+                ShowFrame();
+            }
         }
 
         // Goes back to the looping idle clip.
         private void PlayIdle()
         {
             Sprite[] corrupted = _looksRight ? _skin.CorruptedIdleRight : _skin.CorruptedIdleLeft;
-            Play(Clip.Idle, Look(_skin.Idle, corrupted), _skin.IdleFps, true);
+            Sprite[] severe = _looksRight ? _skin.SevereIdleRight : _skin.SevereIdleLeft;
+            Play(Clip.Idle, Look(_skin.Idle, corrupted, severe), _skin.IdleFps, true);
         }
 
-        // The Corrupted frames while Corrupted, unless that clip has none.
-        private Sprite[] Look(Sprite[] normal, Sprite[] corrupted) =>
-            _corrupted && corrupted != null && corrupted.Length > 0 ? corrupted : normal;
+        // Missing art falls back through the lower Corruption forms.
+        private Sprite[] Look(Sprite[] normal, Sprite[] corrupted, Sprite[] severe) =>
+            _severe && severe != null && severe.Length > 0 ? severe
+                : (_corrupted && corrupted != null && corrupted.Length > 0 ? corrupted : normal);
 
         // True when a Corrupted avatar facing this way has its own idle to play.
         private bool HasCorruptedIdleFor(Clip walk)
@@ -279,8 +307,9 @@ namespace SoulBind.Entities
             if (!_corrupted)
                 return false;
             if (walk == Clip.WalkLeft)
-                return _skin.CorruptedIdleLeft.Length > 0;
-            return walk == Clip.WalkRight && _skin.CorruptedIdleRight.Length > 0;
+                return (_severe && _skin.SevereIdleLeft.Length > 0) || _skin.CorruptedIdleLeft.Length > 0;
+            return walk == Clip.WalkRight
+                && ((_severe && _skin.SevereIdleRight.Length > 0) || _skin.CorruptedIdleRight.Length > 0);
         }
 
         // An empty clip (art not in yet) falls back to idle, so nothing ever disappears.
@@ -294,6 +323,7 @@ namespace SoulBind.Entities
                 loop = true;
             }
             _clip = clip;
+            _verticalArtFacesRight = null;
             _frames = frames;
             _fps = fps;
             _loop = loop;
@@ -310,9 +340,8 @@ namespace SoulBind.Entities
             if (_renderer.sprite != sprite)
                 _renderer.sprite = sprite;
 
-            // The Corrupted up and down art leans left, so it is mirrored for going right. On a hex
-            // board most steps to the right are diagonal, and those use the up and down clips.
-            bool flip = _corrupted && _looksRight && (_clip == Clip.WalkUp || _clip == Clip.WalkDown);
+            bool flip = (_mirrorSevereDamage && _clip == Clip.Damaged)
+                || (_verticalArtFacesRight.HasValue && _verticalArtFacesRight.Value != _looksRight);
             if (_renderer.flipX != flip)
                 _renderer.flipX = flip;
         }

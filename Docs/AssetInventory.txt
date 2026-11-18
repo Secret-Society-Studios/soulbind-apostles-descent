@@ -1,0 +1,1635 @@
+SOULBIND — PROJECT ASSET INVENTORY
+
+Renamed files: 158. Asset bytes, .meta bytes, and GUIDs were verified unchanged during each rename.
+Referenced/bundled assets: 532 (scripts and assembly definitions excluded).
+
+Scope: enabled build scenes, every Assets/**/Resources file, ProjectSettings GUID references,
+and their transitive project-owned serialized GUID dependencies. Resources files are bundled,
+but their presence does not prove they are displayed/played during every match.
+Imported binary model internals, package assets and engine-generated assets are not enumerated.
+Files outside this graph are NOT proven unused; editor tools, source art and dynamic loaders may use them.
+
+REFERENCED / BUNDLED ASSETS
+
+
+[Assets/Art/Animations/Aura/Buff]
+  buff_effect.png
+    Via: Assets/Resources/FxLibrary.asset
+
+[Assets/Art/Animations/Aura/Corruption]
+  corrupt.png
+    Via: Assets/Resources/FxLibrary.asset
+
+[Assets/Art/Animations/Aura/Debuff]
+  debuff_effect.png
+    Via: Assets/Resources/FxLibrary.asset
+
+[Assets/Art/Animations/Aura/Heal]
+  vessel_regen_effect.png
+    Via: Assets/Resources/FxLibrary.asset
+
+[Assets/Art/Animations/Aura/Purify]
+  purify_effect.png
+    Via: Assets/Resources/FxLibrary.asset
+
+[Assets/Art/Animations/Aura/Soul]
+  soul_pick.png
+    Via: Assets/Resources/FxLibrary.asset
+
+[Assets/Art/Animations/Death]
+  death.png
+    Via: Assets/Resources/FxLibrary.asset
+
+[Assets/Art/Animations/Spawn]
+  spawn_00.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_01.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_02.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_03.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_04.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_05.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_06.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_07.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_08.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_09.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_10.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_11.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_12.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_13.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_14.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_15.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_16.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_17.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_18.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_19.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_20.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_21.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_22.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_23.png
+    Via: Assets/Resources/FxLibrary.asset
+  spawn_24.png
+    Via: Assets/Resources/FxLibrary.asset
+
+[Assets/Art/Animations/World]
+  clock.png
+    Via: Assets/Resources/FxLibrary.asset
+
+[Assets/Art]
+  ApostleArtLibrary.asset
+    Via: Assets/Prefabs/Entities/Apostle.prefab; Assets/Scenes/SampleScene.unity
+
+[Assets/Art/Avatar/AttackLeft]
+  AttackLeft_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  AttackLeft_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  AttackLeft_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  AttackLeft_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  AttackLeft_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  AttackLeft_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/AttackRight]
+  AttackRight_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  AttackRight_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  AttackRight_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  AttackRight_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  AttackRight_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  AttackRight_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/Corrupted/DamagedLeft]
+  DamagedLeft_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedLeft_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedLeft_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedLeft_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedLeft_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/Corrupted/DamagedRight]
+  DamagedRight_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedRight_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedRight_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedRight_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedRight_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/Corrupted/IdleLeft]
+  IdleLeft_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleLeft_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleLeft_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleLeft_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleLeft_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleLeft_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleLeft_06.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleLeft_07.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/Corrupted/IdleRight]
+  IdleRight_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleRight_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleRight_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleRight_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleRight_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleRight_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleRight_06.png
+    Via: Assets/Resources/AvatarSkin.asset
+  IdleRight_07.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/Corrupted/WalkDown]
+  WalkDown_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkDown_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkDown_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkDown_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkDown_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkDown_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/Corrupted/WalkLeft]
+  WalkLeft_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkLeft_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkLeft_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkLeft_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkLeft_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkLeft_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/Corrupted/WalkRight]
+  WalkRight_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkRight_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkRight_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkRight_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkRight_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkRight_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/Corrupted/WalkUp]
+  WalkUp_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkUp_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkUp_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkUp_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkUp_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkUp_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/DamagedLeft]
+  DamagedLeft_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedLeft_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedLeft_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedLeft_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedLeft_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/DamagedRight]
+  DamagedRight_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedRight_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedRight_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedRight_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  DamagedRight_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/Idle]
+  Idle_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_06.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_07.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_08.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_09.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_10.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_11.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_12.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_13.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_14.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_15.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_16.png
+    Via: Assets/Resources/AvatarSkin.asset
+  Idle_17.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left]
+  severe_corrupted_attack_left_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_attack_left_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_attack_left_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_attack_left_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_attack_left_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_attack_left_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right]
+  severe_corrupted_attack_right_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_attack_right_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_attack_right_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_attack_right_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_attack_right_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_attack_right_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left]
+  severe_corrupted_damaged_left_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_damaged_left_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_damaged_left_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_damaged_left_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_damaged_left_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_damaged_left_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_damaged_left_06.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down]
+  severe_corrupted_walk_down_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_down_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_down_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_down_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_down_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_down_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left]
+  severe_corrupted_walk_left_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_left_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_left_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_left_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_left_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_left_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/SevereCorrupted/10+corr_walk-right]
+  walk_right_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  walk_right_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  walk_right_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  walk_right_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  walk_right_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  walk_right_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up]
+  severe_corrupted_walk_up_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_up_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_up_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_up_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_up_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_corrupted_walk_up_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/SevereCorrupted/idle_left_no color]
+  idle_left_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_06.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_07.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_08.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_09.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_10.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_11.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_12.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_13.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_14.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_15.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_16.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_left_17.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/SevereCorrupted/idle_right_no color]
+  idle_right_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_06.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_07.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_08.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_09.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_10.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_11.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_12.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_13.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_14.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_15.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_16.png
+    Via: Assets/Resources/AvatarSkin.asset
+  idle_right_17.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/WalkDown]
+  WalkDown_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkDown_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkDown_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkDown_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkDown_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkDown_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/WalkLeft]
+  WalkLeft_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkLeft_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkLeft_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkLeft_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkLeft_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkLeft_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/WalkRight]
+  WalkRight_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkRight_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkRight_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkRight_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkRight_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkRight_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/WalkUp]
+  WalkUp_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkUp_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkUp_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkUp_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkUp_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  WalkUp_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Icon]
+  fool_square_transparent.png
+    Via: build/project settings or Resources root
+  mustard_square.png
+    Via: build/project settings or Resources root
+  soulbind-avatar.jpg
+    Via: build/project settings or Resources root
+
+[Assets/Art/Map/Edgeborder/Materials]
+  Rock_10_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_11_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_12_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_13_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_14_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_15_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_1_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_2_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_3_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_4_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_5_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_6_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_7_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_8_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+  Rock_9_SoulBind.mat
+    Via: Assets/Art/Map/Edgeborder/source/Desert Rocks.fbx
+
+[Assets/Art/Map/Edgeborder/source]
+  Desert Rocks.fbx
+    Via: Assets/Resources/MapSkin.asset
+
+[Assets/Art/Map/Edgeborder/textures]
+  Rock_10_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_10_SoulBind.mat
+  Rock_11_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_11_SoulBind.mat
+  Rock_12_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_12_SoulBind.mat
+  Rock_13_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_13_SoulBind.mat
+  Rock_14_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_14_SoulBind.mat
+  Rock_15_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_15_SoulBind.mat
+  Rock_1_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_1_SoulBind.mat
+  Rock_2_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_2_SoulBind.mat
+  Rock_3_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_3_SoulBind.mat
+  Rock_4_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_4_SoulBind.mat
+  Rock_5_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_5_SoulBind.mat
+  Rock_6_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_6_SoulBind.mat
+  Rock_7_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_7_SoulBind.mat
+  Rock_8_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_8_SoulBind.mat
+  Rock_9_pbr_pbr_diffuse.png
+    Via: Assets/Art/Map/Edgeborder/Materials/Rock_9_SoulBind.mat
+
+[Assets/Art/Map]
+  island_board.png
+    Via: Assets/Resources/MapSkin.asset
+  rock_formation.png
+    Via: Assets/Resources/MapSkin.asset
+
+[Assets/Art/Models/Board Piece/Materials]
+  Piece_BlueMage.mat
+    Via: Assets/Art/Models/Board Piece/playercard_mage_blue.fbx
+  Piece_Frame.mat
+    Via: Assets/Art/Models/Board Piece/playercard_barbarian_yellow.fbx; Assets/Art/Models/Board Piece/playercard_knight_red.fbx; Assets/Art/Models/Board Piece/playercard_mage_blue.fbx; Assets/Art/Models/Board Piece/playercard_rogue_green.fbx; Assets/Art/Models/Board Piece/playercard_skeleton_mage.fbx; Assets/Art/Models/Board Piece/playercard_skeleton_rogue.fbx
+  Piece_GreenRouge.mat
+    Via: Assets/Art/Models/Board Piece/playercard_rogue_green.fbx
+  Piece_RedKnight.mat
+    Via: Assets/Art/Models/Board Piece/playercard_knight_red.fbx
+  Piece_SkeletonMage.mat
+    Via: Assets/Art/Models/Board Piece/playercard_skeleton_mage.fbx
+  Piece_SkeletonRogue.mat
+    Via: Assets/Art/Models/Board Piece/playercard_skeleton_rogue.fbx
+  Piece_YellowBarbarian.mat
+    Via: Assets/Art/Models/Board Piece/playercard_barbarian_yellow.fbx
+
+[Assets/Art/Models/Board Piece]
+  boardgame_bits_texture.png
+    Via: Assets/Art/Models/Board Piece/Materials/Piece_Frame.mat
+  playercard_barbarian_yellow.fbx
+    Via: Assets/Art/ApostleArtLibrary.asset
+  playercard_knight_red.fbx
+    Via: Assets/Art/ApostleArtLibrary.asset
+  playercard_mage_blue.fbx
+    Via: Assets/Art/ApostleArtLibrary.asset
+  playercard_rogue_green.fbx
+    Via: Assets/Art/ApostleArtLibrary.asset
+  playercard_skeleton_mage.fbx
+    Via: Assets/Art/ApostleArtLibrary.asset
+  playercard_skeleton_rogue.fbx
+    Via: Assets/Art/ApostleArtLibrary.asset
+
+[Assets/Art/Shaders]
+  IslandUnlit.shader
+    Via: Assets/Resources/IslandMaterial.mat
+
+[Assets/Art/Sprites/Cards/Fronts]
+  death.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  devil.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  empress.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  hanged_man.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  hermit.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  high_priestess.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  judgement.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  justice.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  moon.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  strength.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  temperance.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  the_chariot.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  the_emperor.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  the_fool.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  the_hierophant.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  the_lovers.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  the_magician.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  the_star.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  the_sun.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  the_tower.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  the_world.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  wheel_of_fortune.png
+    Via: Assets/Resources/CardArtLibrary.asset
+
+[Assets/Art/Sprites/Cards]
+  card_back.png
+    Via: Assets/Resources/CardArtLibrary.asset; Assets/Scenes/SampleScene.unity
+
+[Assets/Art/Sprites/UI/Portraits]
+  Blue_Mage_Badge.png
+    Via: Assets/Art/ApostleArtLibrary.asset; Assets/Art/Models/Board Piece/Materials/Piece_BlueMage.mat
+  Green_Rogue_Badge.png
+    Via: Assets/Art/ApostleArtLibrary.asset; Assets/Art/Models/Board Piece/Materials/Piece_GreenRouge.mat
+  Red_Knight_Badge.png
+    Via: Assets/Art/ApostleArtLibrary.asset; Assets/Art/Models/Board Piece/Materials/Piece_RedKnight.mat
+  Skeleton_Mage.png
+    Via: Assets/Art/ApostleArtLibrary.asset; Assets/Art/Models/Board Piece/Materials/Piece_SkeletonMage.mat
+  Skeleton_Rogue.png
+    Via: Assets/Art/ApostleArtLibrary.asset; Assets/Art/Models/Board Piece/Materials/Piece_SkeletonRogue.mat
+  Yellow_Barbarian_Badge.png
+    Via: Assets/Art/ApostleArtLibrary.asset; Assets/Art/Models/Board Piece/Materials/Piece_YellowBarbarian.mat
+
+[Assets/Art/Tilesets]
+  heal_tile.png
+    Via: Assets/Scenes/SampleScene.unity
+  purify_tile.png
+    Via: Assets/Scenes/SampleScene.unity
+  soul_tile.png
+    Via: Assets/Scenes/SampleScene.unity
+
+[Assets/Art/UI/HUD]
+  apostle_corruption_bar.png
+    Via: Assets/Resources/UiSkin.asset
+  apostle_hud_frame.png
+    Via: Assets/Resources/UiSkin.asset
+  apostle_souls_bar.png
+    Via: Assets/Resources/UiSkin.asset
+  bar_back.png
+    Via: Assets/Resources/UiSkin.asset
+  bar_frame.png
+    Via: Assets/Resources/UiSkin.asset
+  capacity_frame.png
+    Via: Assets/Resources/UiSkin.asset
+  capacity_pip_lit.png
+    Via: Assets/Resources/UiSkin.asset
+  capacity_pip_spent.png
+    Via: Assets/Resources/UiSkin.asset
+  corruption_icon.png
+    Via: Assets/Resources/UiSkin.asset
+  defense_icon.png
+    Via: Assets/Resources/UiSkin.asset
+  souls_icon.png
+    Via: Assets/Resources/UiSkin.asset
+  vessel_heart_icon.png
+    Via: Assets/Resources/UiSkin.asset
+
+[Assets/Art/UI/InGame]
+  game_button.png
+    Via: Assets/Resources/UiSkin.asset
+  game_panel.png
+    Via: Assets/Resources/UiSkin.asset
+
+[Assets/Art/UI/MainMenu]
+  menu_background.png
+    Via: Assets/Resources/UiSkin.asset
+  menu_button.png
+    Via: Assets/Resources/UiSkin.asset
+  menu_frame.png
+    Via: Assets/Resources/UiSkin.asset
+  menu_logo.png
+    Via: Assets/Resources/UiSkin.asset
+  menu_panel.png
+    Via: Assets/Resources/UiSkin.asset
+
+[Assets/Art/UI/StudioIntro]
+  studio_logo.png
+    Via: Assets/Resources/UiSkin.asset
+
+[Assets/Audio/Music]
+  match_battle.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_main_menu.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_result.wav
+    Via: Assets/Resources/SoundLibrary.asset
+
+[Assets/Audio/Narrator/Normal]
+  apostle_fallen_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  ascension_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awakened_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awakened_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  board_set_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  choose_direction_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  choose_ground_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  choose_seat_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combo_celeste_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combo_crimson_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combo_nocturne_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combo_radiance_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  consumed_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  contract_awaits_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  contract_complete_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  contract_complete_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  contract_fulfilled_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  contract_fulfilled_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corrupted_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corruption_spreads_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  death_currency_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  descent_begins_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  healed_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hierophant_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  high_priestess_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  judgement_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  last_stands_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  last_stands_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  new_phase_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  no_souls_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  purified_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  soul_claimed_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  soul_taken_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  souls_currency_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  souls_held_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  stop_them_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  temperance_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tiles_return_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  time_stands_still_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  too_many_cards_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn_lost_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  vessel_broken_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  weakest_leads_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome_apostle_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome_soulbind_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  wheel_turns_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  your_turn_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy]
+  apostle_fallen_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  apostle_fallen_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  ascension_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  ascension_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awakened_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awakened_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awakened_3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  board_set_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  choose_direction_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  choose_ground_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  choose_seat_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combo_celeste_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combo_crimson_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combo_nocturne_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combo_radiance_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  consumed_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  consumed_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  consumed_3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  contract_awaits_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  contract_complete_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  contract_complete_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  contract_fulfilled_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  contract_fulfilled_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corrupted_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corrupted_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corrupted_3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corruption_spreads_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corruption_spreads_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corruption_spreads_3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corruption_spreads_4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  death_currency_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  descent_begins_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  healed_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hierophant_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  judgement_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  last_stands_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  last_stands_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  new_phase_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  no_souls_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  purified_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  soul_claimed_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  soul_taken_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  souls_currency_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  souls_held_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  souls_held_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  stop_them_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  stop_them_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  stop_them_3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  stop_them_4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  temperance_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tiles_return_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  time_stands_still_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  too_many_cards_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  too_many_cards_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  too_many_cards_3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn_lost_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  vessel_broken_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  vessel_broken_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  weakest_leads_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome_apostle_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome_soulbind_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome_soulbind_2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  wheel_turns_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  your_turn_1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/SFX/Cards]
+  placeholder_00_fool.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_01_magician.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_02_high_priestess.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_03_empress.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_05_hierophant.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_06_lovers.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_07_chariot.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_08_strength.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_09_hermit.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_10_wheel_of_fortune.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_11_justice.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_12_hanged_man.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_13_death.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_14_temperance.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_15_devil.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_16_tower.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_17_star.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_20_judgement.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_emperor.wav
+    Via: Assets/Resources/FxLibrary.asset
+  placeholder_moon.wav
+    Via: Assets/Resources/FxLibrary.asset
+  placeholder_sun.wav
+    Via: Assets/Resources/FxLibrary.asset
+  placeholder_time_resume.wav
+    Via: Assets/Resources/FxLibrary.asset
+  placeholder_time_stop.wav
+    Via: Assets/Resources/FxLibrary.asset
+
+[Assets/Audio/SFX/Game]
+  placeholder_attack_hit.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_awaken.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_buff.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_card_draw.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_card_play.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_corrupt.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_death.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_debuff.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_defeat.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_heal.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_move.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_purify.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_shield_break.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_soul_gained.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_spawn_land.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_turn_start.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  placeholder_victory.wav
+    Via: Assets/Resources/SoundLibrary.asset
+
+[Assets/Prefabs/Board]
+  HexTile.prefab
+    Via: Assets/Scenes/SampleScene.unity
+
+[Assets/Prefabs/Cards]
+  CardView.prefab
+    Via: Assets/Scenes/SampleScene.unity
+
+[Assets/Prefabs/Entities]
+  Apostle.prefab
+    Via: Assets/Scenes/SampleScene.unity
+
+[Assets/Prefabs/UI]
+  ApostlePanel.prefab
+    Via: Assets/Scenes/SampleScene.unity
+
+[Assets/Resources]
+  .gitkeep
+    Via: build/project settings or Resources root
+  AvatarSkin.asset
+    Via: build/project settings or Resources root
+  CardArtLibrary.asset
+    Via: build/project settings or Resources root
+  CardFaceUi.shader
+    Via: build/project settings or Resources root
+  CardGloss.shader
+    Via: build/project settings or Resources root
+  Credits.txt
+    Via: build/project settings or Resources root
+
+[Assets/Resources/Fonts]
+  Inter-Bold.ttf
+    Via: build/project settings or Resources root
+  Inter-OFL.txt
+    Via: build/project settings or Resources root
+  Inter-Regular.ttf
+    Via: build/project settings or Resources root
+  Inter-SemiBold.ttf
+    Via: build/project settings or Resources root
+  Montserrat-Bold.ttf
+    Via: build/project settings or Resources root
+  Montserrat-ExtraBold.ttf
+    Via: build/project settings or Resources root
+  Montserrat-OFL.txt
+    Via: build/project settings or Resources root
+
+[Assets/Resources]
+  FxLibrary.asset
+    Via: build/project settings or Resources root
+  IslandMaterial.mat
+    Via: build/project settings or Resources root
+  MapSkin.asset
+    Via: build/project settings or Resources root
+  NarratorLibrary.asset
+    Via: build/project settings or Resources root
+  SoundLibrary.asset
+    Via: build/project settings or Resources root
+  TimeStopWave.shader
+    Via: build/project settings or Resources root
+
+[Assets/Resources/TurnIcons]
+  azure.png
+    Via: build/project settings or Resources root
+  crimson.png
+    Via: build/project settings or Resources root
+  ember.png
+    Via: build/project settings or Resources root
+  emerald.png
+    Via: build/project settings or Resources root
+  gold.png
+    Via: build/project settings or Resources root
+  violet.png
+    Via: build/project settings or Resources root
+
+[Assets/Resources]
+  UiSkin.asset
+    Via: build/project settings or Resources root
+
+[Assets/Scenes]
+  MainMenu.unity
+    Via: build/project settings or Resources root
+  SampleScene.unity
+    Via: build/project settings or Resources root
+
+[Assets/Scenes/SampleScene]
+  Global Volume Profile.asset
+    Via: Assets/Scenes/SampleScene.unity
+
+[Assets/Settings]
+  DefaultVolumeProfile.asset
+    Via: Assets/Settings/UniversalRenderPipelineGlobalSettings.asset
+  InputSystem_Actions.inputactions
+    Via: build/project settings or Resources root
+  Renderer2D.asset
+    Via: Assets/Settings/UniversalRP.asset
+  UniversalRP.asset
+    Via: build/project settings or Resources root
+  UniversalRenderPipelineGlobalSettings.asset
+    Via: build/project settings or Resources root
+
+[Assets/TextMesh Pro/Fonts]
+  LiberationSans.ttf
+    Via: Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset; Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset
+
+[Assets/TextMesh Pro/Resources/Fonts & Materials]
+  LiberationSans SDF - Drop Shadow.mat
+    Via: build/project settings or Resources root
+  LiberationSans SDF - Fallback.asset
+    Via: build/project settings or Resources root
+  LiberationSans SDF - Outline.mat
+    Via: build/project settings or Resources root
+  LiberationSans SDF.asset
+    Via: build/project settings or Resources root
+
+[Assets/TextMesh Pro/Resources]
+  LineBreaking Following Characters.txt
+    Via: build/project settings or Resources root
+  LineBreaking Leading Characters.txt
+    Via: build/project settings or Resources root
+
+[Assets/TextMesh Pro/Resources/Style Sheets]
+  Default Style Sheet.asset
+    Via: build/project settings or Resources root
+
+[Assets/TextMesh Pro/Resources]
+  TMP Settings.asset
+    Via: build/project settings or Resources root
+
+[Assets/TextMesh Pro/Shaders]
+  TMP_SDF-Mobile.shader
+    Via: Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Drop Shadow.mat; Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset; Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Outline.mat; Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset
+
+OTHER FILES — NOT IN THE SCANNED RUNTIME GRAPH
+
+Assets/Art/Animations/Aura/Awakened/_README.txt
+Assets/Art/Animations/Aura/Shield/_README.txt
+Assets/Art/Animations/Aura/_README.txt
+Assets/Art/Animations/Cards/Celeste/_README.txt
+Assets/Art/Animations/Cards/Crimson/_README.txt
+Assets/Art/Animations/Cards/Nocturne/_README.txt
+Assets/Art/Animations/Cards/Radiance/_README.txt
+Assets/Art/Animations/Cards/_README.txt
+Assets/Art/Animations/Island/_README.txt
+Assets/Art/Animations/Lava/_README.txt
+Assets/Art/Animations/MainMenuBackground/_README.txt
+Assets/Art/Animations/UI/_README.txt
+Assets/Art/Animations/_README.txt
+Assets/Art/Credits/_README.txt
+Assets/Art/Map/Edgeborder/textures/Rock_10_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_11_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_12_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_13_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_14_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_15_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_1_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_2_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_3_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_4_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_5_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_6_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_7_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_8_pbr_pbr_normal.png
+Assets/Art/Map/Edgeborder/textures/Rock_9_pbr_pbr_normal.png
+Assets/Art/Sprites/Cards/.gitkeep
+Assets/Art/Sprites/Elements/.gitkeep
+Assets/Art/Sprites/UI/.gitkeep
+Assets/Art/Tilesets/.gitkeep
+Assets/Art/UI/InGame/_README.txt
+Assets/Art/UI/MainMenu/_README.txt
+Assets/Art/UI/StudioIntro/_README.txt
+Assets/Art/UI/_README.txt
+Assets/Audio/Music/_README.txt
+Assets/Audio/SFX/Cards/_README.txt
+Assets/Audio/SFX/Game/_README.txt
+Assets/Audio/SFX/UI/_README.txt
+Assets/Audio/SFX/_README.txt
+Assets/Audio/_README.txt
+Assets/DefaultNetworkPrefabs.asset
+Assets/Prefabs/Board/.gitkeep
+Assets/Prefabs/Cards/.gitkeep
+Assets/Prefabs/Cards/CardVisual.prefab
+Assets/Prefabs/Entities/.gitkeep
+Assets/Prefabs/UI/.gitkeep
+Assets/ScriptableObjects/.gitkeep
+Assets/Scripts/Data/.gitkeep
+Assets/Scripts/Effects/.gitkeep
+Assets/Scripts/Entities/.gitkeep
+Assets/Scripts/Managers/.gitkeep
+Assets/Scripts/UI/.gitkeep
+Assets/Scripts/Utility/.gitkeep
+Assets/Settings/Build Profiles/Android™.asset
+Assets/Settings/Lit2DSceneTemplate.scenetemplate
+Assets/Settings/Scenes/URP2DSceneTemplate.unity
+Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt
+Assets/TextMesh Pro/Shaders/SDFFunctions.hlsl
+Assets/TextMesh Pro/Shaders/TMP_Bitmap-Custom-Atlas.shader
+Assets/TextMesh Pro/Shaders/TMP_Bitmap-Mobile.shader
+Assets/TextMesh Pro/Shaders/TMP_Bitmap.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF Overlay.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF SSD SpaceWarp.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF SSD.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF SpaceWarp.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP LIT.shadergraph
+Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP UNLIT.shadergraph
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Masking.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Overlay.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SSD SpaceWarp.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SSD.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SpaceWarp.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile-2-Pass.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF-Surface-Mobile.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF-Surface.shader
+Assets/TextMesh Pro/Shaders/TMP_SDF-URP Lit.shadergraph
+Assets/TextMesh Pro/Shaders/TMP_SDF-URP Unlit.shadergraph
+Assets/TextMesh Pro/Shaders/TMP_SDF.shader
+Assets/TextMesh Pro/Shaders/TMP_Sprite.shader
+Assets/TextMesh Pro/Shaders/TMPro.cginc
+Assets/TextMesh Pro/Shaders/TMPro_Mobile.cginc
+Assets/TextMesh Pro/Shaders/TMPro_Properties.cginc
+Assets/TextMesh Pro/Shaders/TMPro_Surface.cginc
+
+RENAMES
+
+Assets/Art/Animations/Aura/Buff/Source/v2/buff_V2-20261105-211315.piskel
+  -> Assets/Art/Animations/Aura/Buff/Source/v2/buff_v2_source.piskel
+Assets/Art/Animations/Aura/Buff/Source/v3/pixilart-animation1793974627310.webp
+  -> Assets/Art/Animations/Aura/Buff/Source/v3/buff_preview.webp
+Assets/Art/Animations/Aura/deathAnimation/pixilart-animation1793983364310.webp
+  -> Assets/Art/Animations/Aura/deathAnimation/death_animation_preview.webp
+Assets/Art/Animations/Aura/Debuff/Source/debuff_v1-20261105-212643.piskel
+  -> Assets/Art/Animations/Aura/Debuff/Source/debuff_v1_source.piskel
+Assets/Art/Animations/Aura/Debuff/Source/v2/pixilart-animation1793975913867.webp
+  -> Assets/Art/Animations/Aura/Debuff/Source/v2/debuff_preview.webp
+Assets/Art/Animations/Aura/Heal/Source/v2/pixilart-animation1793976082437.webp
+  -> Assets/Art/Animations/Aura/Heal/Source/v2/heal_preview.webp
+Assets/Art/Animations/Aura/Heal/Source/v2/vessel_heal (1).pixil
+  -> Assets/Art/Animations/Aura/Heal/Source/v2/vessel_heal_variant_1.pixil
+Assets/Art/Animations/Aura/Heal/Source/vessel regen-20261105-184457.piskel
+  -> Assets/Art/Animations/Aura/Heal/Source/vessel_regen_source.piskel
+Assets/Art/Animations/Aura/Heal/Source/vessel regen.gif
+  -> Assets/Art/Animations/Aura/Heal/Source/vessel_regen.gif
+Assets/Art/Animations/Aura/Heal/Source/vessel regen.png
+  -> Assets/Art/Animations/Aura/Heal/Source/vessel_regen.png
+Assets/Art/Animations/Aura/Purify/Source/pixilart-animation1793975913867.webp
+  -> Assets/Art/Animations/Aura/Purify/Source/purify_preview.webp
+Assets/Art/Animations/Aura/Soul/Source/soulPick-20261103-153954.piskel
+  -> Assets/Art/Animations/Aura/Soul/Source/soul_pick_source.piskel
+Assets/Art/Animations/Aura/soulPick/pixilart-animation1793977766307.webp
+  -> Assets/Art/Animations/Aura/soulPick/soul_pick_preview.webp
+Assets/Art/Animations/Aura/summon/pixil-frame-0.png
+  -> Assets/Art/Animations/Aura/summon/summon_00.png
+Assets/Art/Animations/Aura/summon/pixil-frame-1.png
+  -> Assets/Art/Animations/Aura/summon/summon_01.png
+Assets/Art/Animations/Aura/summon/pixil-frame-10.png
+  -> Assets/Art/Animations/Aura/summon/summon_10.png
+Assets/Art/Animations/Aura/summon/pixil-frame-11.png
+  -> Assets/Art/Animations/Aura/summon/summon_11.png
+Assets/Art/Animations/Aura/summon/pixil-frame-12.png
+  -> Assets/Art/Animations/Aura/summon/summon_12.png
+Assets/Art/Animations/Aura/summon/pixil-frame-13.png
+  -> Assets/Art/Animations/Aura/summon/summon_13.png
+Assets/Art/Animations/Aura/summon/pixil-frame-14.png
+  -> Assets/Art/Animations/Aura/summon/summon_14.png
+Assets/Art/Animations/Aura/summon/pixil-frame-15.png
+  -> Assets/Art/Animations/Aura/summon/summon_15.png
+Assets/Art/Animations/Aura/summon/pixil-frame-16.png
+  -> Assets/Art/Animations/Aura/summon/summon_16.png
+Assets/Art/Animations/Aura/summon/pixil-frame-17.png
+  -> Assets/Art/Animations/Aura/summon/summon_17.png
+Assets/Art/Animations/Aura/summon/pixil-frame-18.png
+  -> Assets/Art/Animations/Aura/summon/summon_18.png
+Assets/Art/Animations/Aura/summon/pixil-frame-19.png
+  -> Assets/Art/Animations/Aura/summon/summon_19.png
+Assets/Art/Animations/Aura/summon/pixil-frame-2.png
+  -> Assets/Art/Animations/Aura/summon/summon_02.png
+Assets/Art/Animations/Aura/summon/pixil-frame-20.png
+  -> Assets/Art/Animations/Aura/summon/summon_20.png
+Assets/Art/Animations/Aura/summon/pixil-frame-21.png
+  -> Assets/Art/Animations/Aura/summon/summon_21.png
+Assets/Art/Animations/Aura/summon/pixil-frame-22.png
+  -> Assets/Art/Animations/Aura/summon/summon_22.png
+Assets/Art/Animations/Aura/summon/pixil-frame-23.png
+  -> Assets/Art/Animations/Aura/summon/summon_23.png
+Assets/Art/Animations/Aura/summon/pixil-frame-24.png
+  -> Assets/Art/Animations/Aura/summon/summon_24.png
+Assets/Art/Animations/Aura/summon/pixil-frame-3.png
+  -> Assets/Art/Animations/Aura/summon/summon_03.png
+Assets/Art/Animations/Aura/summon/pixil-frame-4.png
+  -> Assets/Art/Animations/Aura/summon/summon_04.png
+Assets/Art/Animations/Aura/summon/pixil-frame-5.png
+  -> Assets/Art/Animations/Aura/summon/summon_05.png
+Assets/Art/Animations/Aura/summon/pixil-frame-6.png
+  -> Assets/Art/Animations/Aura/summon/summon_06.png
+Assets/Art/Animations/Aura/summon/pixil-frame-7.png
+  -> Assets/Art/Animations/Aura/summon/summon_07.png
+Assets/Art/Animations/Aura/summon/pixil-frame-8.png
+  -> Assets/Art/Animations/Aura/summon/summon_08.png
+Assets/Art/Animations/Aura/summon/pixil-frame-9.png
+  -> Assets/Art/Animations/Aura/summon/summon_09.png
+Assets/Art/Animations/Aura/summon/summon_effect-20261103-171400.piskel
+  -> Assets/Art/Animations/Aura/summon/summon_effect_source.piskel
+Assets/Art/Animations/Death/Source/death (1).gif
+  -> Assets/Art/Animations/Death/Source/death_variant_1.gif
+Assets/Art/Animations/Death/Source/death-20261105-215049.piskel
+  -> Assets/Art/Animations/Death/Source/death_source.piskel
+Assets/Art/Animations/Spawn/Source/summon_effect-20261103-171400.piskel
+  -> Assets/Art/Animations/Spawn/Source/summon_effect_source.piskel
+Assets/Art/Animations/World/Source/the_world-20261105-172230.piskel
+  -> Assets/Art/Animations/World/Source/the_world_source.piskel
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-0.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-1.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-2.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-3.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-4.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/pixil-frame-5.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_05.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-0.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-1.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-2.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-3.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-4.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/pixil-frame-5.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_05.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-0.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-1.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-2.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-3.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-4.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-5.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_05.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/pixil-frame-6.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_06.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-0.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-1.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-2.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-3.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-4.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/pixil-frame-5.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_05.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-0.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-1.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-2.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-3.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-4.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/pixil-frame-5.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_05.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-0.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-1.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-2.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-3.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-4.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/pixil-frame-5.png
+  -> Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_05.png
+Assets/Art/Icon/SQUARE MUSTARD.png
+  -> Assets/Art/Icon/mustard_square.png
+Assets/Art/Icon/SQUARE TRANSPARENT DAFOOL.png
+  -> Assets/Art/Icon/fool_square_transparent.png
+Assets/Art/Map/Map.png
+  -> Assets/Art/Map/island_background.png
+Assets/Art/Map/MapBoard.png
+  -> Assets/Art/Map/island_board.png
+Assets/Art/Sprites/Cards/Fronts/Death-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/death.png
+Assets/Art/Sprites/Cards/Fronts/Devil-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/devil.png
+Assets/Art/Sprites/Cards/Fronts/Empress-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/empress.png
+Assets/Art/Sprites/Cards/Fronts/Hanged_Man-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/hanged_man.png
+Assets/Art/Sprites/Cards/Fronts/Hermit-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/hermit.png
+Assets/Art/Sprites/Cards/Fronts/High Priestess-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/high_priestess.png
+Assets/Art/Sprites/Cards/Fronts/Judgement-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/judgement.png
+Assets/Art/Sprites/Cards/Fronts/Justice-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/justice.png
+Assets/Art/Sprites/Cards/Fronts/Moon-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/moon.png
+Assets/Art/Sprites/Cards/Fronts/Strength-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/strength.png
+Assets/Art/Sprites/Cards/Fronts/Temperance-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/temperance.png
+Assets/Art/Sprites/Cards/Fronts/The Chariot-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/the_chariot.png
+Assets/Art/Sprites/Cards/Fronts/The Emperor-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/the_emperor.png
+Assets/Art/Sprites/Cards/Fronts/The Fool-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/the_fool.png
+Assets/Art/Sprites/Cards/Fronts/The Hierophant-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/the_hierophant.png
+Assets/Art/Sprites/Cards/Fronts/The Lovers-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/the_lovers.png
+Assets/Art/Sprites/Cards/Fronts/The Magician-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/the_magician.png
+Assets/Art/Sprites/Cards/Fronts/The Star-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/the_star.png
+Assets/Art/Sprites/Cards/Fronts/The Sun-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/the_sun.png
+Assets/Art/Sprites/Cards/Fronts/The Tower-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/the_tower.png
+Assets/Art/Sprites/Cards/Fronts/The World-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/the_world.png
+Assets/Art/Sprites/Cards/Fronts/Wheel of Fortune-1.png
+  -> Assets/Art/Sprites/Cards/Fronts/wheel_of_fortune.png
+Assets/Art/UI/HUD/Corruption.png
+  -> Assets/Art/UI/HUD/corruption_icon.png
+Assets/Art/UI/HUD/Defense.png
+  -> Assets/Art/UI/HUD/defense_icon.png
+Assets/Art/UI/HUD/pixil-layer-0.png
+  -> Assets/Art/UI/HUD/apostle_hud_frame.png
+Assets/Art/UI/HUD/pixil-layer-1.png
+  -> Assets/Art/UI/HUD/apostle_souls_bar.png
+Assets/Art/UI/HUD/pixil-layer-2.png
+  -> Assets/Art/UI/HUD/apostle_corruption_bar.png
+Assets/Art/UI/HUD/Soul Draft.png
+  -> Assets/Art/UI/HUD/souls_icon.png
+Assets/Art/UI/HUD/Vessel.png
+  -> Assets/Art/UI/HUD/vessel_heart_icon.png
+Assets/Audio/Music/soulbind-battlemusic.wav
+  -> Assets/Audio/Music/match_battle.wav
+Assets/Audio/SFX/normal/awakened/awakened1 v1.m4a
+  -> Assets/Audio/SFX/normal/awakened/awakened1_v1.m4a
+Assets/Audio/SFX/normal/awakened/awakened1 v2.m4a
+  -> Assets/Audio/SFX/normal/awakened/awakened1_v2.m4a
+Assets/Audio/SFX/normal/awakened/awakened2 v1.m4a
+  -> Assets/Audio/SFX/normal/awakened/awakened2_v1.m4a
+Assets/Audio/SFX/normal/awakened/awakened2 v2.m4a
+  -> Assets/Audio/SFX/normal/awakened/awakened2_v2.m4a
+Assets/Audio/SFX/normal/elim victory/elim3 v1.m4a
+  -> Assets/Audio/SFX/normal/elim victory/elim3_v1.m4a
+Assets/Audio/SFX/normal/elim victory/elim3 v2.m4a
+  -> Assets/Audio/SFX/normal/elim victory/elim3_v2.m4a
+Assets/Audio/SFX/normal/elim victory/victory v1.m4a
+  -> Assets/Audio/SFX/normal/elim victory/victory_v1.m4a
+Assets/Audio/SFX/normal/elim victory/victory v2.m4a
+  -> Assets/Audio/SFX/normal/elim victory/victory_v2.m4a
+Assets/Audio/SFX/raspy/awakened/ascension1 v1.m4a
+  -> Assets/Audio/SFX/raspy/awakened/ascension1_v1.m4a
+Assets/Audio/SFX/raspy/awakened/ascension1 v2.m4a
+  -> Assets/Audio/SFX/raspy/awakened/ascension1_v2.m4a
+Assets/Audio/SFX/raspy/awakened/awakened 3 v3.m4a
+  -> Assets/Audio/SFX/raspy/awakened/awakened_3_v3.m4a
+Assets/Audio/SFX/raspy/awakened/awakened1 v1.m4a
+  -> Assets/Audio/SFX/raspy/awakened/awakened1_v1.m4a
+Assets/Audio/SFX/raspy/awakened/awakened1 v2.m4a
+  -> Assets/Audio/SFX/raspy/awakened/awakened1_v2.m4a
+Assets/Audio/SFX/raspy/awakened/awakened1 v3.m4a
+  -> Assets/Audio/SFX/raspy/awakened/awakened1_v3.m4a
+Assets/Audio/SFX/raspy/awakened/awakened2 v1.m4a
+  -> Assets/Audio/SFX/raspy/awakened/awakened2_v1.m4a
+Assets/Audio/SFX/raspy/awakened/awakened2 v2.m4a
+  -> Assets/Audio/SFX/raspy/awakened/awakened2_v2.m4a
+Assets/Audio/SFX/raspy/awakened/awakened3 v1.m4a
+  -> Assets/Audio/SFX/raspy/awakened/awakened3_v1.m4a
+Assets/Audio/SFX/raspy/awakened/awakened3 v2.m4a
+  -> Assets/Audio/SFX/raspy/awakened/awakened3_v2.m4a
+Assets/Audio/SFX/raspy/awakened/awakened3 v4.m4a
+  -> Assets/Audio/SFX/raspy/awakened/awakened3_v4.m4a
+Assets/Audio/SFX/raspy/corruption/corruption1 v1.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption1_v1.m4a
+Assets/Audio/SFX/raspy/corruption/corruption1 v2.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption1_v2.m4a
+Assets/Audio/SFX/raspy/corruption/corruption1 v3.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption1_v3.m4a
+Assets/Audio/SFX/raspy/corruption/corruption1 v4.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption1_v4.m4a
+Assets/Audio/SFX/raspy/corruption/corruption2 v1.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption2_v1.m4a
+Assets/Audio/SFX/raspy/corruption/corruption2 v2.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption2_v2.m4a
+Assets/Audio/SFX/raspy/corruption/corruption2 v3.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption2_v3.m4a
+Assets/Audio/SFX/raspy/corruption/corruption3 v1.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption3_v1.m4a
+Assets/Audio/SFX/raspy/corruption/corruption3 v2.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption3_v2.m4a
+Assets/Audio/SFX/raspy/corruption/corruption3 v3.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption3_v3.m4a
+Assets/Audio/SFX/raspy/corruption/corruption4 v1.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption4_v1.m4a
+Assets/Audio/SFX/raspy/corruption/corruption4 v2.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption4_v2.m4a
+Assets/Audio/SFX/raspy/corruption/corruption4 v3.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption4_v3.m4a
+Assets/Audio/SFX/raspy/corruption/corruption6 v1.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption6_v1.m4a
+Assets/Audio/SFX/raspy/corruption/corruption6 v2.m4a
+  -> Assets/Audio/SFX/raspy/corruption/corruption6_v2.m4a
+Assets/Audio/SFX/raspy/elim vic/elim1 v1.m4a
+  -> Assets/Audio/SFX/raspy/elim vic/elim1_v1.m4a
+Assets/Audio/SFX/raspy/elim vic/elim1 v2.m4a
+  -> Assets/Audio/SFX/raspy/elim vic/elim1_v2.m4a
+Assets/Audio/SFX/raspy/elim vic/elim2 v1.m4a
+  -> Assets/Audio/SFX/raspy/elim vic/elim2_v1.m4a
+Assets/Audio/SFX/raspy/elim vic/elim2 v2.m4a
+  -> Assets/Audio/SFX/raspy/elim vic/elim2_v2.m4a
+Assets/Audio/SFX/raspy/elim vic/elim3 v1.m4a
+  -> Assets/Audio/SFX/raspy/elim vic/elim3_v1.m4a
+Assets/Audio/SFX/raspy/elim vic/elim3 v2.m4a
+  -> Assets/Audio/SFX/raspy/elim vic/elim3_v2.m4a
+Assets/Audio/SFX/raspy/elim vic/victory1 v1.m4a
+  -> Assets/Audio/SFX/raspy/elim vic/victory1_v1.m4a
+Assets/Audio/SFX/raspy/elim vic/victory1 v2.m4a
+  -> Assets/Audio/SFX/raspy/elim vic/victory1_v2.m4a
+Assets/Audio/SFX/raspy/welcome/welcome1 v1.m4a
+  -> Assets/Audio/SFX/raspy/welcome/welcome1_v1.m4a
+Assets/Audio/SFX/raspy/welcome/welcome1 v2.m4a
+  -> Assets/Audio/SFX/raspy/welcome/welcome1_v2.m4a

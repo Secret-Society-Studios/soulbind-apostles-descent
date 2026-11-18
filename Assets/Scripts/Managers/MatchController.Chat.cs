@@ -21,7 +21,7 @@ namespace SoulBind.Managers
         /// <summary>This screen's player says chat id (a line or an emote).</summary>
         public void SayChat(int chatId)
         {
-            if (CurrentMatch == null || !QuickChat.IsValid(chatId))
+            if (!SoulBind.Utility.ChatSettings.Enabled || CurrentMatch == null || !QuickChat.IsValid(chatId))
                 return;
             int seat = ViewerId;
             if (IsOnlineClient)

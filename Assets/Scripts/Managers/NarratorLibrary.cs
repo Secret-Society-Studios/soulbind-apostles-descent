@@ -49,7 +49,9 @@ namespace SoulBind.Managers
         ApostleFallen = 39,
         VesselBroken = 40,
         LastStands = 41,
-        ContractComplete = 42
+        ContractComplete = 42,
+        TimeLow = 43,
+        YouAreCorrupted = 44
     }
 
     /// <summary>Which recordings play. Mixed picks from both voices. Saved on the device.</summary>

@@ -38,6 +38,7 @@ namespace SoulBind.UI
         private TMP_Text _profileName;
         private TMP_Text _profileInitial;
         private Image _profileAvatar;
+        private RectTransform _mainUtilities;
 
         private GameObject _quitPopup;
         private GameObject _tutorialPopup;
@@ -57,6 +58,10 @@ namespace SoulBind.UI
             _players = Mathf.Clamp(defaultPlayers, 2, 6);
             _root = (RectTransform)transform;
             Build();
+            // Menu scenes made before the camera listener was added still need to play audio.
+            Camera menuCamera = Camera.main;
+            if (menuCamera != null && menuCamera.GetComponent<AudioListener>() == null)
+                menuCamera.gameObject.AddComponent<AudioListener>();
             GameAudio.PlayMusic(SoundLibrary.Current != null ? SoundLibrary.Current.MainMenuMusic : null);
 
             OnlineSession session = OnlineSession.Instance;
@@ -96,6 +101,23 @@ namespace SoulBind.UI
                 ShowLobby(session, false);
             else if (_screen == Screen.Online)
                 UpdateRoomList();
+        }
+
+        private void LateUpdate()
+        {
+            if (!Application.isMobilePlatform || _mainUtilities == null || UnityEngine.Screen.width <= 0 || UnityEngine.Screen.height <= 0)
+                return;
+            // Keep the profile and shortcuts together when an inset reaches into the design frame.
+            float scale = Mathf.Min(_root.rect.width / 1280f, _root.rect.height / 720f);
+            if (scale <= 0f)
+                return;
+            float extraWidth = (_root.rect.width / scale - 1280f) * 0.5f;
+            float extraHeight = (_root.rect.height / scale - 720f) * 0.5f;
+            Rect safeArea = UnityEngine.Screen.safeArea;
+            float safeRight = (UnityEngine.Screen.width - safeArea.xMax) / UnityEngine.Screen.width * _root.rect.width / scale;
+            float safeBottom = safeArea.yMin / UnityEngine.Screen.height * _root.rect.height / scale;
+            _mainUtilities.anchoredPosition = new Vector2(944f - Mathf.Max(0f, safeRight - extraWidth),
+                -506f + Mathf.Max(0f, safeBottom - extraHeight));
         }
 
         // Shows one menu screen and hides the rest.
@@ -239,27 +261,28 @@ namespace SoulBind.UI
         {
             RectTransform frame = Kit.CreateFrame(_root, "MainScreen");
             _mainScreen = frame.gameObject;
-            BuildProfileCard(frame);
 
             BuildTitle(frame);
 
-            // The column, top to bottom. Each opens its own screen, except Tutorial and Quit.
-            RectTransform column = Kit.At(Kit.CreateRect("Column", frame), 430f, 268f, 420f, 350f);
+            RectTransform column = Kit.At(Kit.CreateRect("Column", frame), 56f, 314f, 420f, 230f);
             AddMenuButton(column, 0, "Singleplayer", Kit.ButtonStyle.Primary, () => ShowScreen(Screen.Singleplayer));
-            AddMenuButton(column, 1, "Multiplayer", Kit.ButtonStyle.Outline, () => ShowScreen(Screen.Online));
+            AddMenuButton(column, 1, "Multiplayer", Kit.ButtonStyle.Primary, () => ShowScreen(Screen.Online));
             // A practice match against one bot, with a coach, before playing for real.
             AddMenuButton(column, 2, "Tutorial", Kit.ButtonStyle.Secondary, PlayTutorial);
-            AddMenuPair(column, 3, "Collections", () => ShowScreen(Screen.Collections),
-                "Avatar", () => ShowScreen(Screen.Avatar));
-            AddMenuButton(column, 4, "Settings", Kit.ButtonStyle.Secondary, () => ShowScreen(Screen.Settings));
-            AddMenuButton(column, 5, "Quit", Kit.ButtonStyle.Ghost, AskToQuit);
+            AddMenuButton(column, 3, "Quit", Kit.ButtonStyle.Ghost, AskToQuit);
+            UiSkin skin = UiSkin.Current;
+            _mainUtilities = Kit.At(Kit.CreateRect("Utilities", frame), 944f, 506f, 280f, 156f);
+            BuildProfileCard(_mainUtilities);
+            AddFooterButton(_mainUtilities, 0, "Collections", skin != null ? skin.MenuCollectionIcon : null, () => ShowScreen(Screen.Collections));
+            AddFooterButton(_mainUtilities, 1, "Avatar", skin != null ? skin.MenuAvatarIcon : null, () => ShowScreen(Screen.Avatar));
+            AddFooterButton(_mainUtilities, 2, "Settings", skin != null ? skin.MenuSettingsIcon : null, () => ShowScreen(Screen.Settings));
 
             _mainStatus = Kit.Label(frame, "Status", "", 14f, Kit.Inter, Kit.Gold);
-            Kit.At(_mainStatus.rectTransform, 330f, 630f, 620f, 24f);
+            Kit.At(_mainStatus.rectTransform, 56f, 674f, 620f, 24f);
 
             TMP_Text version = Kit.Label(frame, "Version", "v" + Application.version, 13f, Kit.Inter, Kit.Muted,
                 TextAlignmentOptions.Right);
-            Kit.At(version.rectTransform, 724f, 662f, 500f, 20f);
+            Kit.At(version.rectTransform, 724f, 28f, 500f, 20f);
         }
 
         // The logo art above the column, or the drawn emblem and text when UiSkin has none.
@@ -268,7 +291,7 @@ namespace SoulBind.UI
             Sprite logo = UiSkin.Current != null ? UiSkin.Current.MenuLogo : null;
             if (logo != null)
             {
-                RectTransform area = Kit.At(Kit.CreateRect("Logo", frame), 340f, 56f, 600f, 176f);
+                RectTransform area = Kit.At(Kit.CreateRect("Logo", frame), 36f, 126f, 460f, 166f);
                 Image image = area.gameObject.AddComponent<Image>();
                 image.sprite = logo;
                 image.preserveAspect = true;
@@ -278,16 +301,16 @@ namespace SoulBind.UI
 
             // Emblem: two rings, then the title and subtitle.
             RectTransform ring = Kit.Circle(frame, "Emblem", 56f, Color.clear, Kit.Gold, 2f);
-            Kit.At(ring, 612f, 52f, 56f, 56f);
+            Kit.At(ring, 238f, 126f, 56f, 56f);
             RectTransform inner = Kit.Circle(ring, "Inner", 32f, Color.clear, Kit.GoldLine, 2f);
             Kit.At(inner, 12f, 12f, 32f, 32f);
 
             TMP_Text title = Kit.Label(frame, "Title", "SoulBind", 84f, Kit.DisplayHeavy, Kit.Title);
-            Kit.At(title.rectTransform, 0f, 112f, 1280f, 92f);
+            Kit.At(title.rectTransform, 36f, 184f, 460f, 92f);
             title.characterSpacing = 4f;
             TMP_Text subtitle = Kit.Label(frame, "Subtitle", "APOSTLE'S DESCENT", 22f, Kit.Display, Kit.Soft);
-            Kit.At(subtitle.rectTransform, 0f, 206f, 1280f, 32f);
-            subtitle.characterSpacing = 33f;
+            Kit.At(subtitle.rectTransform, 36f, 272f, 460f, 32f);
+            subtitle.characterSpacing = 12f;
         }
 
         /// <summary>‹ count ›, the left button at x, y. Returns the count's text.</summary>
@@ -302,29 +325,25 @@ namespace SoulBind.UI
             return count;
         }
 
-        /// <summary>A round back button at the design's top-left spot.</summary>
+        /// <summary>A back button using the shared menu artwork.</summary>
         private static void BuildBackButton(RectTransform frame, UnityEngine.Events.UnityAction onClick)
         {
             TMP_Text back = Kit.Button(frame, "Back", "‹", Kit.ButtonStyle.Secondary, onClick, 34f, 26f);
             var rect = (RectTransform)back.transform.parent;
             Kit.At(rect, 56f, 44f, 52f, 52f);
-            // The shared menu button sprite is rectangular; keep Back circular instead.
-            Image background = rect.GetComponent<Image>();
-            Kit.Round(background, 26f);
-            background.color = Kit.Panel;
-            Image border = rect.Find("Border").GetComponent<Image>();
-            border.enabled = false;
-            Kit.AddBorder(rect, Kit.GoldLine, 26f, 1f);
-            back.color = Kit.Gold;
+            if (UiSkin.Current != null)
+                Kit.AddButtonIcon(back, UiSkin.Current.MenuBackButton, true);
         }
 
         // ---------- Profile ----------
 
-        // Top-left: your avatar and name. Tap it to change the name.
-        private void BuildProfileCard(RectTransform frame)
+        // Above the shortcuts: your avatar and name. Tap it to change the name.
+        private void BuildProfileCard(RectTransform utilities)
         {
-            RectTransform card = Kit.Box(frame, "Profile", Kit.Panel, Kit.GoldLine, 36f);
-            Kit.At(card, 56f, 44f, 280f, 72f);
+            RectTransform card = Kit.Box(utilities, "Profile", Kit.Panel, Kit.GoldLine, 36f);
+            bool phone = Application.isMobilePlatform;
+            float width = phone ? 240f : 280f;
+            Kit.At(card, (utilities.rect.width - width) * 0.5f, 0f, width, 72f);
             card.gameObject.AddComponent<Button>().onClick.AddListener(OpenProfile);
 
             RectTransform avatar = Kit.Circle(card, "Avatar", 52f, Kit.Gold, Kit.GoldBright, 2f);
@@ -335,12 +354,12 @@ namespace SoulBind.UI
             Kit.Stretch(_profileInitial.rectTransform);
 
             _profileName = Kit.Label(card, "Name", "", 18f, Kit.InterBold, Kit.Text, TextAlignmentOptions.Left);
-            Kit.At(_profileName.rectTransform, 76f, 12f, 190f, 26f);
+            Kit.At(_profileName.rectTransform, 76f, 12f, phone ? 150f : 190f, 26f);
             _profileName.textWrappingMode = TextWrappingModes.NoWrap;
             _profileName.overflowMode = TextOverflowModes.Ellipsis;
-            TMP_Text hint = Kit.Label(card, "Hint", "Tap for your profile and stats", 12f, Kit.Inter, Kit.Muted,
+            TMP_Text hint = Kit.Label(card, "Hint", phone ? "Profile & stats" : "Tap for your profile and stats", 12f, Kit.Inter, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(hint.rectTransform, 76f, 40f, 190f, 18f);
+            Kit.At(hint.rectTransform, 76f, 40f, phone ? 150f : 190f, 18f);
         }
 
         // The profile page: your name (type to change it) and your stats. Tapping outside cancels.
@@ -348,7 +367,7 @@ namespace SoulBind.UI
         {
             RectTransform cover = Kit.Stretch(Kit.CreateRect("ProfilePopup", _root));
             Image dim = cover.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.7f);
+            dim.color = Kit.Scrim;
             Button outside = cover.gameObject.AddComponent<Button>();
             outside.transition = Selectable.Transition.None;
             outside.onClick.AddListener(CloseProfile);
@@ -425,7 +444,7 @@ namespace SoulBind.UI
         {
             RectTransform cover = Kit.Stretch(Kit.CreateRect("QuitPopup", _root));
             Image dim = cover.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.7f);
+            dim.color = Kit.Scrim;
             Button outside = cover.gameObject.AddComponent<Button>();
             outside.transition = Selectable.Transition.None;
             outside.onClick.AddListener(CancelQuit);
@@ -455,7 +474,7 @@ namespace SoulBind.UI
         {
             RectTransform cover = Kit.Stretch(Kit.CreateRect("TutorialPopup", _root));
             Image dim = cover.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.7f);
+            dim.color = Kit.Scrim;
             Button outside = cover.gameObject.AddComponent<Button>();
             outside.transition = Selectable.Transition.None;
             outside.onClick.AddListener(CancelTutorial);
@@ -488,6 +507,7 @@ namespace SoulBind.UI
             float fontSize, TMP_FontAsset font, float spacing)
         {
             RectTransform box = Kit.Box(parent, name, Kit.Field, Kit.GoldLine, 10f, 2f);
+            Kit.UseFrame(box);
             box.gameObject.SetActive(false); // set up completely before the field wakes up
             Image image = box.GetComponent<Image>();
             image.raycastTarget = true;
@@ -498,9 +518,8 @@ namespace SoulBind.UI
             area.gameObject.AddComponent<RectMask2D>();
 
             TMP_Text placeholder = Kit.Label(area, "Placeholder", placeholderText, fontSize * 0.8f, Kit.Inter,
-                new Color(1f, 1f, 1f, 0.3f));
+                Kit.Muted);
             Kit.Stretch(placeholder.rectTransform);
-            placeholder.fontStyle = FontStyles.Italic;
             TMP_Text text = Kit.Label(area, "Text", "", fontSize, font, Kit.Text);
             Kit.Stretch(text.rectTransform);
             text.characterSpacing = spacing;
@@ -521,37 +540,33 @@ namespace SoulBind.UI
         }
 
         /// <summary>
-        /// Two choices side by side in a dark track; the picked one is gold.
+        /// Two choices side by side; the picked one uses the ember button.
         /// Returns both labels so the caller can repaint them with ShowSegment.
         /// </summary>
         private static TMP_Text[] BuildSegmented(RectTransform parent, float x, float y, float width,
             string left, string right, System.Action<bool> pick)
         {
-            RectTransform track = Kit.Box(parent, "Segmented", Kit.Inset, Kit.Line, 10f);
-            Kit.At(track, x, y, width, 52f);
+            RectTransform track = Kit.At(Kit.CreateRect("Segmented", parent), x, y, width, 52f);
             float half = (width - 8f) / 2f;
-            TMP_Text a = Kit.Button(track, "Left", left, Kit.ButtonStyle.Ghost, () => pick(false), 15f, 7f);
+            TMP_Text a = Kit.Button(track, "Left", left, Kit.ButtonStyle.Secondary, () => pick(false), 15f, 7f,
+                distinguishMenuStyles: true);
             Kit.At((RectTransform)a.transform.parent, 4f, 4f, half, 44f);
-            TMP_Text b = Kit.Button(track, "Right", right, Kit.ButtonStyle.Ghost, () => pick(true), 15f, 7f);
+            TMP_Text b = Kit.Button(track, "Right", right, Kit.ButtonStyle.Secondary, () => pick(true), 15f, 7f,
+                distinguishMenuStyles: true);
             Kit.At((RectTransform)b.transform.parent, 4f + half, 4f, half, 44f);
             return new[] { a, b };
         }
 
-        // Paints a segmented control: the picked half gold with dark text, the other one plain.
+        // The selected option uses the same ember art as the main menu's primary actions.
         private static void ShowSegment(TMP_Text[] halves, bool rightPicked)
         {
             for (int i = 0; i < halves.Length; i++)
             {
                 bool picked = (i == 1) == rightPicked;
-                var rect = (RectTransform)halves[i].transform.parent;
-                rect.GetComponent<Image>().color = picked ? Kit.Gold : Color.clear;
-                Transform border = rect.Find("Border");
-                if (border != null)
-                    border.gameObject.SetActive(false);
-                halves[i].color = picked ? Kit.PlayText : Kit.Soft;
-                TMP_FontAsset font = picked ? Kit.InterBold : Kit.InterSemiBold;
-                if (font != null)
-                    halves[i].font = font;
+                UnityEngine.UI.Button button = halves[i].transform.parent.GetComponent<UnityEngine.UI.Button>();
+                Kit.StyleButton(button, picked ? Kit.ButtonStyle.Primary : Kit.ButtonStyle.Secondary,
+                    7f, distinguishMenuStyles: true);
+                halves[i].color = picked ? Kit.GoldBright : Kit.Text;
             }
         }
     }

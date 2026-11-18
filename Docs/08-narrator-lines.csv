@@ -43,3 +43,5 @@ G14_ascend_01,G14_Ascension,"{name} ascends.",6,0
 G14_complete_01,G14,"The contract is complete.",6,0
 G17_bot_01,G17,"A bot takes the seat.",2,0
 G17_left_01,G17,"An Apostle has left.",2,0
+TimerLow_01,TimeLow,"Time is running out.",5,0
+PlayerCorrupted_01,YouAreCorrupted,"You are corrupted.",5,0

@@ -1,4 +1,5 @@
 using SoulBind.Core;
+using SoulBind.Managers;
 using SoulBind.Utility;
 using TMPro;
 using UnityEngine;
@@ -23,6 +24,10 @@ namespace SoulBind.UI
         private Image _avatarPreview;
         private TMP_Text _avatarColorName;
         private readonly GameObject[] _swatchMarks = new GameObject[SeatColors.Count];
+        private readonly RectTransform[] _swatchDiscs = new RectTransform[SeatColors.Count];
+        private int _animatedAvatarColor = -1;
+        private float _colorPickedAt;
+        private Color _previewTint;
 
         // The preview on the left, the colours on the right.
         private void BuildAvatar()
@@ -34,11 +39,13 @@ namespace SoulBind.UI
             Kit.UseFrame(stage);
             Kit.At(stage, 240f, 170f, 330f, 400f);
             RectTransform art = Kit.CreateRect("Art", stage);
-            Kit.At(art, 25f, 20f, 280f, 300f);
+            art.anchorMin = art.anchorMax = art.pivot = new Vector2(0.5f, 0.5f);
+            art.anchoredPosition = Vector2.zero;
+            art.sizeDelta = new Vector2(280f, 300f);
             _avatarPreview = art.gameObject.AddComponent<Image>();
             _avatarPreview.preserveAspect = true;
             _avatarPreview.raycastTarget = false;
-            _avatarColorName = Kit.Label(stage, "ColorName", "", 26f, Kit.Display, Kit.Title);
+            _avatarColorName = Kit.Label(stage, "ColorName", "", 26f, Kit.Display, Kit.Title, TextAlignmentOptions.Center);
             Kit.At(_avatarColorName.rectTransform, 0f, 336f, 330f, 40f);
 
             for (int i = 0; i < SeatColors.Count; i++)
@@ -69,7 +76,10 @@ namespace SoulBind.UI
             button.onClick.AddListener(() => PickAvatarColor(color));
 
             RectTransform disc = Kit.Circle(card, "Disc", 76f, ApostleColors.Palette(color), Kit.GoldLine, 2f);
-            Kit.At(disc, (SwatchWidth - 76f) / 2f, 22f, 76f, 76f);
+            disc.anchorMin = disc.anchorMax = new Vector2(0.5f, 1f);
+            disc.pivot = new Vector2(0.5f, 0.5f);
+            disc.anchoredPosition = new Vector2(0f, -60f);
+            _swatchDiscs[color] = disc;
             disc.GetComponent<Image>().raycastTarget = false;
             TMP_Text name = Kit.Label(card, "Name", ApostleColors.PaletteName(color), 16f, Kit.InterSemiBold, Kit.Soft);
             _avatarColorLabels[color] = name;
@@ -100,7 +110,18 @@ namespace SoulBind.UI
             bool hasFrames = skin != null && skin.HasFrames;
             _avatarPreview.enabled = hasFrames; // without frames the name and cards still show the pick
             if (hasFrames)
-                _avatarPreview.color = skin.Tinted(ApostleColors.Palette(picked));
+            {
+                _previewTint = skin.Tinted(ApostleColors.Palette(picked));
+                if (_animatedAvatarColor < 0 || !GraphicsQuality.AnimateUi)
+                    _avatarPreview.color = _previewTint;
+            }
+            if (_animatedAvatarColor != picked)
+            {
+                if (_animatedAvatarColor >= 0)
+                    _swatchDiscs[_animatedAvatarColor].localScale = Vector3.one;
+                _animatedAvatarColor = picked;
+                _colorPickedAt = Time.unscaledTime;
+            }
             _avatarColorName.text = ApostleColors.PaletteName(picked);
             SoulBind.Online.OnlineSession session = SoulBind.Online.OnlineSession.Instance;
             for (int i = 0; i < _swatchMarks.Length; i++)
@@ -123,6 +144,15 @@ namespace SoulBind.UI
                 if (session != null)
                     session.GetRoomPlayers(_roomPlayers);
                 ShowAvatarColor();
+            }
+            if (_animatedAvatarColor >= 0)
+            {
+                float t = Mathf.Clamp01((Time.unscaledTime - _colorPickedAt) / 0.32f);
+                float pulse = GraphicsQuality.AnimateUi ? Mathf.Sin(t * Mathf.PI) * 0.15f : 0f;
+                _swatchDiscs[_animatedAvatarColor].localScale = Vector3.one * (1f + pulse);
+                _avatarPreview.color = GraphicsQuality.AnimateUi
+                    ? Color.Lerp(_avatarPreview.color, _previewTint, 1f - Mathf.Exp(-16f * Time.unscaledDeltaTime))
+                    : _previewTint;
             }
             AvatarSkin skin = AvatarSkin.Current;
             if (skin == null || !skin.HasFrames)

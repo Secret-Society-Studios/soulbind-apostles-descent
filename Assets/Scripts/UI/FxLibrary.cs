@@ -81,9 +81,9 @@ namespace SoulBind.UI
         [Tooltip("How tall a frame of the clock is, in world units (the avatar is about 1.1).")]
         [SerializeField, Min(0.1f)] private float worldClockHeight = 3f;
         [Tooltip("The tint of the map's negative while time is stopped.")]
-        [SerializeField] private Color timeStopColor = new Color(0.95f, 0.85f, 0.3f);
+        [SerializeField] private Color timeStopColor = new Color(0.65f, 0.65f, 0.65f);
         [Tooltip("Added over the negative, to colour its dark parts.")]
-        [SerializeField] private Color timeStopShadows = new Color(0.2f, 0.04f, 0.32f);
+        [SerializeField] private Color timeStopShadows = new Color(0.08f, 0.08f, 0.08f);
         [Tooltip("Plays as time stops.")]
         [SerializeField] private AudioClip timeStopSound;
         [Tooltip("Plays as time starts again.")]

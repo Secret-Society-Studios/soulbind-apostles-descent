@@ -21,6 +21,7 @@ namespace SoulBind.Core
 
         public const int CorruptionThreshold = 5;        // Corrupted and Soullocked at this value or higher
         public const int SevereCorruptionThreshold = 10; // heavier recurring damage at this value or higher
+        public const int MaxCorruption = 15;
         public const int CorruptedDamage = 2;
         public const int SevereCorruptionDamage = 4;
         public const int ZeroSoulCorruption = 5;         // gained the moment Souls reach 0

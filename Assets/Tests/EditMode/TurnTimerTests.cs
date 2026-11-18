@@ -9,7 +9,7 @@ namespace SoulBind.Tests.EditMode
         [TestCase(10f, TurnTimer.MinSeconds)]
         [TestCase(38f, 38f)]
         [TestCase(90f, TurnTimer.MaxSeconds)]
-        public void Limit_IsKeptBetween30And45(float asked, float expected)
+        public void Limit_IsKeptBetween30And60(float asked, float expected)
         {
             Assert.AreEqual(expected, new TurnTimer(asked).Limit);
         }

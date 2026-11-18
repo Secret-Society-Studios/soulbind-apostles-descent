@@ -34,6 +34,7 @@ namespace SoulBind.UI
         private Match _openingDealMatch;
         private Coroutine _openingDeal;
         private MatchHud _matchHud;
+        private PlayQueue CardQueue => _matchHud != null ? _matchHud.CardQueue : null;
         public bool IsDealingOpeningHand { get; private set; }
 
         [SerializeField] private MatchController matchController;
@@ -46,7 +47,7 @@ namespace SoulBind.UI
         [Tooltip("Shown under the preview when the hovered card can't be played.")]
         [SerializeField] private TMP_Text previewReason;
         [Tooltip("On phones and tablets the card preview is this size compared with PC (1 = same size).")]
-        [SerializeField, Range(0.3f, 1f)] private float mobilePreviewScale = 0.6f;
+        [SerializeField, Range(0.3f, 1f)] private float mobilePreviewScale = 0.85f;
         [Tooltip("Tick to see the phone preview size while testing in the Editor.")]
         [SerializeField] private bool previewMobileInEditor;
         [Tooltip("How far above the middle of the screen the card preview sits.")]
@@ -178,6 +179,7 @@ namespace SoulBind.UI
         private readonly int[] _cardCounts = new int[ArcanaSlots];
         private readonly int[] _newDiscards = new int[ArcanaSlots];
         private readonly Queue<ArcanaId> _playOrder = new Queue<ArcanaId>(8); // queued cards still to be shown
+        private int _cardSoundStep;
         private bool _playingCard;
         private readonly Vector3[] _corners = new Vector3[4];
         private RectTransform _rect;
@@ -201,10 +203,11 @@ namespace SoulBind.UI
         private Camera _previewCamera;
         // Your Capacity, like an XP bar just above your hand: one pip per point, lit while unspent.
         private const int MaxCapacityPips = 16;
+        private const float CapacityBarWidth = 600f;
         private const float CapacityBarHeight = 22f;
         private const float CapacityGap = 16f; // between the tray and the bar
-        private static readonly Color CapacityLit = new Color(0.45f, 0.85f, 0.35f, 1f);
-        private static readonly Color CapacitySpent = new Color(0.10f, 0.08f, 0.13f, 0.9f);
+        private static readonly Color CapacityLit = UiKit.GoldBright;
+        private static readonly Color CapacitySpent = new Color(0.10f, 0.09f, 0.08f, 0.9f);
         private readonly List<UnityEngine.UI.Image> _capacityPips = new List<UnityEngine.UI.Image>(MaxCapacityPips);
         private RectTransform _capacityBar;
         private TMP_Text _capacityText;
@@ -223,6 +226,15 @@ namespace SoulBind.UI
                 group.blocksRaycasts = false;
                 group.interactable = false;
                 _previewGroup = group;
+                RectTransform foreground = UiKit.CreateRect("CardInspection", preview.Rect.parent);
+                UiKit.Stretch(foreground);
+                UiKit.OnTop(foreground.gameObject, 105);
+                preview.Rect.SetParent(foreground, false);
+                if (previewReason != null)
+                {
+                    previewReason.rectTransform.SetParent(foreground, false);
+                    previewReason.raycastTarget = false;
+                }
                 CenterPreview();
                 _previewBlocker = CreatePreviewBlocker();
                 preview.gameObject.SetActive(false);
@@ -327,6 +339,7 @@ namespace SoulBind.UI
 
         private void OnDisable()
         {
+            EndDrag();
             if (matchController != null)
                 matchController.StateChanged -= Refresh;
             if (_openingDeal != null)
@@ -531,7 +544,7 @@ namespace SoulBind.UI
                         Quaternion.Euler(0f, 0f, -rotation);
 
                     Image plate = tagRect.gameObject.AddComponent<Image>();
-                    plate.color = new Color(0.05f, 0.04f, 0.08f, 0.85f);
+                    plate.color = new Color(0.07f, 0.06f, 0.05f, 0.85f);
                     plate.raycastTarget = false;
                     GothicTheme.AddThemeFrame(tagRect, seatColor, 2f);
 
@@ -548,6 +561,7 @@ namespace SoulBind.UI
                     label.fontSizeMin = 18f;
                     label.fontSizeMax = labelFontSize;
                     label.fontStyle = FontStyles.Bold;
+                    UiKit.ApplyTypography(label, emphasized: true);
                     label.color = seatColor;
                     label.raycastTarget = false;
                     seat.Label = label;
@@ -598,11 +612,11 @@ namespace SoulBind.UI
                     FlyToSeat(seat, match, Mathf.Min(card, seat.SlotCount(maxCardsShown) - 1), card);
                     if (SoundLibrary.Current != null)
                         GameAudio.PlaySfx(SoundLibrary.Current.CardDraw);
-                    yield return new WaitForSecondsRealtime(gap);
+                    yield return new WaitForSeconds(gap);
                 }
             }
-            float deadline = Time.unscaledTime + Mathf.Max(2f, MotionStyle.Seconds(drawFlightTime * 1.15f) + 0.5f);
-            while (_flights != null && _flights.ActiveCount > 0 && Time.unscaledTime < deadline)
+            float deadline = Time.time + Mathf.Max(2f, MotionStyle.Seconds(drawFlightTime * 1.15f) + 0.5f);
+            while (_flights != null && _flights.ActiveCount > 0 && Time.time < deadline)
                 yield return null;
             foreach (Seat seat in _seats)
             {
@@ -622,6 +636,8 @@ namespace SoulBind.UI
             // Cards that reached the discard pile in this action: its newest entries.
             System.Array.Clear(_newDiscards, 0, ArcanaSlots);
             int discardGrowth = deck.DiscardCount - _lastDiscardCount;
+            if (discardGrowth > 0 && !IsPlayingCards)
+                _cardSoundStep = 0;
             IReadOnlyList<ArcanaId> discards = deck.DiscardPile;
             for (int i = Mathf.Max(0, discards.Count - discardGrowth); i < discards.Count; i++)
                 _newDiscards[(int)discards[i]]++;
@@ -1044,6 +1060,8 @@ namespace SoulBind.UI
 
             RectTransform textRect = CreateRect("Text", _capacityBar);
             var text = (TextMeshProUGUI)textRect.gameObject.AddComponent(typeof(TextMeshProUGUI));
+            if (UiKit.InterSemiBold != null)
+                text.font = UiKit.InterSemiBold;
             text.fontSize = 30f;
             text.fontStyle = FontStyles.Bold;
             text.alignment = TextAlignmentOptions.Bottom;
@@ -1075,8 +1093,8 @@ namespace SoulBind.UI
             Sprite spentSprite = skin != null ? skin.CapacityPipSpent : null;
             Color dim = yourTurn ? Color.white : new Color(0.6f, 0.6f, 0.6f, 1f);
 
-            // Just above the tray, as wide as it.
-            float width = seat.Tray.sizeDelta.x;
+            // Use the space reserved for the hand so adding or removing cards cannot resize the bar.
+            float width = Mathf.Min(CapacityBarWidth, seat.Root.rect.width);
             float top = seat.Tray.anchoredPosition.y + seat.Tray.sizeDelta.y / 2f;
             _capacityBar.sizeDelta = new Vector2(width, CapacityBarHeight);
             _capacityBar.anchoredPosition = new Vector2(0f, top + CapacityGap + CapacityBarHeight / 2f);
@@ -1116,6 +1134,11 @@ namespace SoulBind.UI
 
         private void Update()
         {
+            if (_dragged != null && matchController.GetUnplayableReason(_dragged.CardId) != null)
+                EndDrag();
+            if (matchController != null && matchController.IsPaused) return;
+            if (!_playingCard && _playOrder.Count > 0)
+                PlayNextCard();
             TickSwapMarks(Time.unscaledDeltaTime);
 
             if (_pendingRebuild && (_flights == null || _flights.ActiveCount == 0))
@@ -1450,6 +1473,7 @@ namespace SoulBind.UI
                 return;
 
             _dragged = card;
+            matchController.SetDraggedAttackCard(card.CardId);
             _hasPinned = false; // the board should be clear while dragging
             EndHover();
             card.transform.SetAsLastSibling();
@@ -1469,7 +1493,15 @@ namespace SoulBind.UI
         {
             if (card != _dragged)
                 return;
+            PlayQueue queue = CardQueue;
+            bool overQueue = queue != null && queue.ContainsDrop(eventData.position);
             EndDrag();
+
+            if (overQueue)
+            {
+                matchController.DropCardOnQueue(card.CardId);
+                return;
+            }
 
             // Dropped back on the hand: nothing happens, the card slides back.
             Vector2 point = eventData.position;
@@ -1500,6 +1532,9 @@ namespace SoulBind.UI
 
             if (discardPile != null)
                 discardPile.SetDragging(true, discardPile.ContainsScreenPoint(eventData.position));
+            PlayQueue queue = CardQueue;
+            if (queue != null)
+                queue.ShowDropGuide(true, queue.ContainsDrop(eventData.position));
         }
 
         // Ends the drag so the card catches taps again.
@@ -1511,6 +1546,11 @@ namespace SoulBind.UI
             if (group != null)
                 group.blocksRaycasts = true;
             _dragged = null;
+            if (matchController != null)
+                matchController.SetDraggedAttackCard(null);
+            PlayQueue queue = CardQueue;
+            if (queue != null)
+                queue.ShowDropGuide(false);
             if (discardPile != null)
                 discardPile.SetDragging(false, false);
         }
@@ -1518,7 +1558,7 @@ namespace SoulBind.UI
         // ---------- Flying cards ----------
 
         /// <summary>True while cards from the play queue are still being shown.</summary>
-        public bool IsPlayingCards => _playingCard;
+        public bool IsPlayingCards => _playingCard || _playOrder.Count > 0;
 
         /// <summary>About how long until the last queued card has landed.</summary>
         public float PlaySecondsLeft =>
@@ -1529,6 +1569,8 @@ namespace SoulBind.UI
         {
             while (_playOrder.Count > 0)
             {
+                if (matchController.IsFinishingStrikeCard)
+                    return;
                 ArcanaId card = _playOrder.Dequeue();
                 if (discardPile.TryGetScreenSpot(out Vector2 to, out float toPixels))
                 {
@@ -1541,6 +1583,8 @@ namespace SoulBind.UI
                     return;
                 }
                 discardPile.ReleaseOne();
+                GameAudio.PlayCardStackNote(_cardSoundStep++);
+                matchController.NoteCardLanded();
             }
             _playingCard = false;
         }
@@ -1559,6 +1603,8 @@ namespace SoulBind.UI
         private void OnCardPlayed()
         {
             discardPile.ReleaseOne();
+            GameAudio.PlayCardStackNote(_cardSoundStep++);
+            _playingCard = false;
             matchController.NoteCardLanded();
             PlayNextCard();
         }
@@ -1604,8 +1650,13 @@ namespace SoulBind.UI
                 return false;
 
             PlayCardSound(card);
+            int soundStep = _cardSoundStep++;
             _flights.Fly(card, start, startAngle, _flights.ScaleForPixels(startPixels), to, 0f,
-                _flights.ScaleForPixels(toPixels), !seat.IsYours, false, playFlightTime, discardPile.ReleaseOne, true);
+                _flights.ScaleForPixels(toPixels), !seat.IsYours, false, playFlightTime, () =>
+                {
+                    discardPile.ReleaseOne();
+                    GameAudio.PlayCardStackNote(soundStep);
+                }, true);
             return true;
         }
 
@@ -1700,6 +1751,8 @@ namespace SoulBind.UI
             tagRect.anchoredPosition = new Vector2(0f, -10f);
             tagRect.sizeDelta = new Vector2(CardWidth * 1.4f, 44f);
             TextMeshProUGUI tag = tagRect.gameObject.AddComponent<TextMeshProUGUI>();
+            if (UiKit.InterSemiBold != null)
+                tag.font = UiKit.InterSemiBold;
             tag.text = "SWAPPED";
             tag.alignment = TextAlignmentOptions.Center;
             tag.fontSize = 34f;
@@ -1814,7 +1867,7 @@ namespace SoulBind.UI
                 ApostleState apostle = FindApostle(match, seat.ApostleId);
                 bool alive = apostle != null && !apostle.IsEliminated && !match.IsOver;
                 seat.IsTurn = alive && match.CurrentApostle != null && match.CurrentApostle.Id == seat.ApostleId;
-                seat.HasDefense = alive && apostle.Defense > 0;
+                seat.HasDefense = alive && StrikeDisplay.ShownDefense(apostle) > 0;
                 if (seat.TurnGlow != null)
                     seat.TurnGlow.gameObject.SetActive(seat.IsTurn);
                 if (seat.DefenseGlow != null)

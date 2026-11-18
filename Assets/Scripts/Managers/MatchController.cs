@@ -5,8 +5,12 @@ using SoulBind.Entities;
 using SoulBind.UI;
 using SoulBind.Utility;
 using UnityEngine;
+using Unity.Netcode;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace SoulBind.Managers
 {
@@ -81,6 +85,7 @@ namespace SoulBind.Managers
         private HexCoord _moveTarget;  // the tile a first tap marked
         private bool _hasMoveTarget;
         private readonly List<ApostleState> _attackTargets = new List<ApostleState>(6);
+        private ArcanaId? _draggedAttackCard;
         private readonly List<HexCoord> _pickTiles = new List<HexCoord>(64);
         private readonly List<HexCoord> _attackTiles = new List<HexCoord>(6);
 
@@ -137,15 +142,54 @@ namespace SoulBind.Managers
         // ---------- Turn timer (read by the HUD) ----------
 
         private TurnTimer _turnTimer;
+        private int _hostTimerKey;
+        private float _hostTimerLimit;
+        private float _hostTimerRemaining;
+        private double _hostTimerSample = double.NegativeInfinity;
+        private bool _hostTimerAdvancing;
+        internal bool IsTimerAdvancing => !IsPaused && !StrikeDisplay.Active
+            && !MatchCamera.IsIntroPlaying && !OpeningHandsDealing;
+        internal bool CanPlayTimerCues => IsTimerAdvancing && (_online != OnlineRole.Client || _hostTimerAdvancing);
 
         /// <summary>True while the turn timer counts down for whoever acts now.</summary>
-        public bool IsTurnTimerRunning => _turnTimer != null && _turnTimer.IsRunning;
+        public bool IsTurnTimerRunning
+        {
+            get
+            {
+                int key = TurnTimer.GetTurnKey(CurrentMatch);
+                return key != TurnTimer.NoTurn && (_online == OnlineRole.Client
+                    ? _hostTimerKey == key : _turnTimer != null && _turnTimer.IsRunning && _turnTimer.TurnKey == key);
+            }
+        }
 
         /// <summary>Seconds left for whoever acts now (online players see their own copy of the count).</summary>
-        public float TurnSecondsLeft => _turnTimer != null ? _turnTimer.Remaining : 0f;
+        public float TurnSecondsLeft
+        {
+            get
+            {
+                if (_online != OnlineRole.Client)
+                    return _turnTimer != null ? _turnTimer.Remaining : 0f;
+                NetworkManager network = NetworkManager.Singleton;
+                double elapsed = _hostTimerAdvancing && network != null
+                    ? System.Math.Max(0d, network.ServerTime.Time - _hostTimerSample) : 0d;
+                return Mathf.Max(0f, _hostTimerRemaining - (float)elapsed);
+            }
+        }
 
         /// <summary>The seconds each turn gets.</summary>
-        public float TurnSecondsLimit => _turnTimer != null ? _turnTimer.Limit : 0f;
+        public float TurnSecondsLimit => _online == OnlineRole.Client
+            ? _hostTimerLimit : _turnTimer != null ? _turnTimer.Limit : 0f;
+
+        internal void ReceiveHostTimer(int key, float limit, float remaining, double sampledAt, bool advancing)
+        {
+            if (sampledAt < _hostTimerSample)
+                return;
+            _hostTimerKey = key;
+            _hostTimerLimit = limit;
+            _hostTimerRemaining = remaining;
+            _hostTimerSample = sampledAt;
+            _hostTimerAdvancing = advancing;
+        }
 
         /// <summary>True in the tutorial: one guided match, a bot that only passes, no turn timer.</summary>
         public bool IsTutorial => MatchSettings.IsSet && MatchSettings.IsTutorial;
@@ -183,6 +227,8 @@ namespace SoulBind.Managers
         private int _walkIndex;      // the next step to send
         private int _walkTurnKey;    // the turn the walk belongs to
         private float _walkWait;
+        private HexCoord? _pendingOnlineMove;
+        private float _pendingOnlineMoveUntil;
 
         /// <summary>True while the piece walks, one tile at a time, toward a tile further away.</summary>
         public bool IsWalking => _walkPath.Count > 0;
@@ -260,6 +306,7 @@ namespace SoulBind.Managers
         private CardCinematic _cinematic;
         private int _seenLegendaryPlays;
         private int _seenEffects;
+        private MatchHud _matchHud;
         private const int MaxEffectBacklog = 8; // more than this behind (joining late): skip them
         private const float AvatarFramePixels = 64f; // one avatar frame's height, the scale of the effect art
         private int _auraIndex = -1;
@@ -268,9 +315,9 @@ namespace SoulBind.Managers
         private readonly bool[] _defended = new bool[GameConstants.MaxPlayers];
 
         // A Strike, as shares of its time: wind-up (pull back), strike (impact at the end), recovery.
-        private const float WindUpEnd = 0.4f;
-        private const float ImpactAt = 0.55f;
-        private float StrikeDesignedSeconds => Mathf.Max(0.15f, lungeTime) * 3.2f;
+        private const float WindUpEnd = 0.22f;
+        private const float ImpactAt = 0.42f;
+        private float StrikeDesignedSeconds => Mathf.Max(0.15f, lungeTime) * 2.4f;
         private bool _wasEngaged;
         private int _engagedAttackerId;
 
@@ -310,11 +357,48 @@ namespace SoulBind.Managers
 
         /// <summary>True when this screen's player must choose the turn direction for the next Phase.</summary>
         public bool IsLocalPhaseChooser =>
-            CurrentMatch != null && !CurrentMatch.IsOver && CurrentMatch.IsAwaitingPhaseStart
+            !IsPaused && CurrentMatch != null && !CurrentMatch.IsOver && CurrentMatch.IsAwaitingPhaseStart
             && !StrikeDisplay.Active && (!botsPlayOthers || CurrentMatch.GetNextPhaseChooserId() == localApostleId);
 
         // True while someone's turn is active and the match is still running.
-        private bool CanAct => CurrentMatch != null && !CurrentMatch.IsOver && CurrentMatch.CurrentApostle != null;
+        private bool CanAct => !IsPaused && CurrentMatch != null && !CurrentMatch.IsOver && CurrentMatch.CurrentApostle != null;
+
+        public bool IsPaused { get; private set; }
+        public bool IsMenuOpen { get; private set; }
+        private float _timeScaleBeforePause = 1f;
+        private float _pauseStartedAt;
+
+        /// <summary>The local menu can pause offline play; a network match always keeps running.</summary>
+        public void SetMenuPaused(bool paused)
+        {
+            if (IsMenuOpen != paused)
+                CancelBoardPress();
+            IsMenuOpen = paused;
+            if (paused && IsOnline) return;
+            if (IsPaused == paused) return;
+            IsPaused = paused;
+            if (paused)
+            {
+                _timeScaleBeforePause = Time.timeScale;
+                _pauseStartedAt = Time.unscaledTime;
+                Time.timeScale = 0f;
+            }
+            else
+            {
+                // Strike playback uses a real-time watchdog, which must exclude time in the menu.
+                if (StrikeDisplay.Active) _strikeDeadline += Time.unscaledTime - _pauseStartedAt;
+                Time.timeScale = _timeScaleBeforePause;
+            }
+        }
+
+        private void OnEnable() => EnhancedTouchSupport.Enable();
+
+        private void OnDisable()
+        {
+            SetMenuPaused(false);
+            CancelBoardPress();
+            EnhancedTouchSupport.Disable();
+        }
 
         private void Start()
         {
@@ -338,11 +422,12 @@ namespace SoulBind.Managers
                 chooseSpawns = MatchSettings.ChooseSpawns;
             }
             bool online = MatchSettings.IsSet && MatchSettings.IsOnline;
-            GameAudio.PlayMusic(SoundLibrary.Current != null ? SoundLibrary.Current.MatchMusic : null);
+            Narrator.BeginMatch();
+            GameAudio.PlayMusic(SoundLibrary.Current != null ? SoundLibrary.Current.MatchMusic : null, 1.25f);
 
             // The tutorial is for learning, so nobody is rushed there.
-            if (useTurnTimer && !IsTutorial)
-                _turnTimer = new TurnTimer(turnSeconds);
+            if (!IsTutorial && (online || useTurnTimer))
+                _turnTimer = new TurnTimer(online ? MatchSettings.OnlineTurnSeconds : turnSeconds);
 
             localApostleId = Mathf.Clamp(localApostleId, 1, playerCount);
             _lastViewerId = localApostleId;
@@ -505,6 +590,7 @@ namespace SoulBind.Managers
                 return;
 
             _online = OnlineRole.Client;
+            _turnTimer = null;
             playerCount = Mathf.Clamp(seats, 2, GameConstants.MaxPlayers);
             localApostleId = Mathf.Clamp(seat, 1, playerCount);
             _lastViewerId = localApostleId;
@@ -673,6 +759,7 @@ namespace SoulBind.Managers
         /// </summary>
         private CommandResult Submit(MatchCommand command)
         {
+            if (IsPaused) return CommandResult.Refused;
             if (IsTutorial && !IsAllowedInTutorial(command))
             {
                 StopWalk();
@@ -707,43 +794,59 @@ namespace SoulBind.Managers
 
         private void Update()
         {
+            if (IsPaused) return;
             AnimateDiscs();
             if (_timeStop != null)
-                _timeStop.Hold = CardsPlaying; // the card lands first, then time stops
+                _timeStop.Hold = CardsPlaying && !(StrikeDisplay.Active && _strikeWorldLanded);
             if (_cinematic != null)
-                _cinematic.Hold = CardsPlaying;
+                _cinematic.Hold = CardsPlaying && !StrikeDisplay.Active;
             if (!CardsPlaying && !StrikeDisplay.Active)
                 PlayNewEffects(); // the card lands first, then its effect shows
             if (MatchCamera.IsIntroPlaying || OpeningHandsDealing)
+            {
+                CancelBoardPress();
                 return; // nobody acts, and no timer runs, until the opening sweep is done
+            }
             if (_draft != null)
             {
                 UpdateSpawnDraft();
                 return;
             }
             UpdateTurnTimer();
+            UpdatePendingOnlineMove();
             UpdateWalk();
             RunBots();
-            if (!IsLocalTurn)
+            if (!IsLocalTurn || IsMenuOpen || DiscardViewer.IsAnyOpen)
+            {
+                CancelBoardPress();
                 return;
+            }
 
             Keyboard keyboard = Keyboard.current;
             Mouse mouse = Mouse.current;
 
-            // Esc or right-click cancels a selected card or a pending combo target.
-            if (!DiscardViewer.IsAnyOpen && ((keyboard != null && keyboard.escapeKey.wasPressedThisFrame) || (mouse != null && mouse.rightButton.wasPressedThisFrame)))
+            // Right-click cancels card selection. Escape belongs to the pause menu.
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
             {
                 if (HasSelectedCard || IsChoosingComboTarget)
                     CancelSelection();
             }
 
-            if (!TryGetPress(out Vector2 screenPoint))
-                return;
-            if (hud != null && hud.ContainsScreenPoint(screenPoint))
-                return;
+            if (keyboard != null && !Application.isMobilePlatform && !HasSelectedCard && !IsChoosingComboTarget)
+                for (int direction = 0; direction < HexCoord.DirectionCount; direction++)
+                {
+                    if (!PcControls.Pressed(keyboard, (PcControls.Action)direction))
+                        continue;
+                    HexCoord neighbor = CurrentMatch.CurrentApostle.Position.Neighbor(direction);
+                    if (_legalDestinations.Contains(neighbor))
+                    {
+                        ClearMoveTarget();
+                        TryMove(neighbor);
+                    }
+                    return;
+                }
 
-            // Clicks on UI that can be clicked (cards, buttons, portraits) are not board clicks.
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            if (!TryGetPress(out Vector2 screenPoint))
                 return;
 
             if (!PickTile(screenPoint, out HexCoord tile))
@@ -774,6 +877,8 @@ namespace SoulBind.Managers
         // A tap anywhere else picks that tile instead, or (out of reach) clears the mark.
         private void TapTile(HexCoord tile)
         {
+            if (_pendingOnlineMove.HasValue)
+                return;
             bool inReach = _reachTiles.Contains(tile) || _legalDestinations.Contains(tile);
             if (!inReach)
             {
@@ -791,7 +896,8 @@ namespace SoulBind.Managers
             _hasMoveTarget = true;
             RedrawMoveMarks();
             if (_numbers != null)
-                _numbers.Show(boardView.GetWorldPosition(tile) + Vector3.up * 0.3f, "Tap again to move", Color.white);
+                _numbers.Show(boardView.GetWorldPosition(tile) + Vector3.up * 0.3f, "Tap again to move",
+                    new Color(1f, 1f, 1f, 0.6f), fontScale: 0.72f);
         }
 
         // Forgets the first tap of a two-tap move.
@@ -888,6 +994,18 @@ namespace SoulBind.Managers
             ClickCard(card);
         }
 
+        internal void DropCardOnQueue(ArcanaId card)
+        {
+            if (!IsChoosingComboTarget && GetUnplayableReason(card) == null)
+                PlayFromHand(card, 0, 0);
+        }
+
+        internal void SetDraggedAttackCard(ArcanaId? card) => _draggedAttackCard = card;
+
+        private bool CanDropCardOnEnemy(ArcanaId card) =>
+            !IsChoosingComboTarget && GetUnplayableReason(card) == null
+            && (CurrentMatch.Engagement == EngagementState.Engaged || CardAttack.Of(card) > 0);
+
         /// <summary>
         /// A card was dropped over the board. An ATK card dropped on a red-ringed Apostle attacks it
         /// (it becomes the primary target); while Engaged, any card dropped on a target joins the attack.
@@ -895,7 +1013,7 @@ namespace SoulBind.Managers
         /// </summary>
         public bool TryDropCardOnBoard(ArcanaId card, Vector2 screenPoint)
         {
-            if (!IsLocalTurn || IsChoosingComboTarget || GetUnplayableReason(card) != null)
+            if (!CanDropCardOnEnemy(card))
                 return false;
             CurrentMatch.GetAttackTargets(_attackTargets);
             _pickTiles.Clear();
@@ -913,9 +1031,6 @@ namespace SoulBind.Managers
                 PlayFromHand(card, 0, 0);
                 return true;
             }
-
-            if (CardAttack.Of(card) == 0)
-                return false;
 
             PlayFromHand(card, apostle.Id, 0);
             return true;
@@ -1028,7 +1143,7 @@ namespace SoulBind.Managers
         // Walks the local Apostle to a tile on its turn.
         public void TryMove(HexCoord destination)
         {
-            if (!IsLocalTurn)
+            if (!IsLocalTurn || _pendingOnlineMove.HasValue)
                 return;
 
             // A new tap replaces a walk in progress.
@@ -1044,6 +1159,28 @@ namespace SoulBind.Managers
             CommandResult result = Submit(MatchCommand.Move(destination));
             if (result != CommandResult.Applied)
                 Debug.Log($"MatchController: move to {destination} rejected ({result}).");
+            else
+                MarkOnlineMovePending(destination);
+        }
+
+        private void MarkOnlineMovePending(HexCoord tile)
+        {
+            if (!IsOnlineClient)
+                return;
+            _pendingOnlineMove = tile;
+            _pendingOnlineMoveUntil = Time.unscaledTime + WalkStepTimeout;
+            boardView.SetMoveTarget(tile, pending: true);
+        }
+
+        private void UpdatePendingOnlineMove()
+        {
+            if (!_pendingOnlineMove.HasValue)
+                return;
+            if (IsLocalTurn && CurrentMatch.CurrentApostle.Position != _pendingOnlineMove.Value
+                && CurrentMatch.Engagement != EngagementState.Engaged && Time.unscaledTime < _pendingOnlineMoveUntil)
+                return;
+            _pendingOnlineMove = null;
+            RedrawMoveMarks();
         }
 
         // ---------- Walking ----------
@@ -1073,6 +1210,7 @@ namespace SoulBind.Managers
             }
             _walkIndex++;
             _walkWait = WalkStepTimeout;
+            MarkOnlineMovePending(next);
         }
 
         // Takes the next step once the piece has arrived on the last one. The walk stops if the
@@ -1218,6 +1356,13 @@ namespace SoulBind.Managers
         }
 
         /// <summary>Takes queued card number index back into the hand (a tap on the play queue).</summary>
+        public void ReorderQueuedCard(int from, int to)
+        {
+            if (!IsLocalTurn) return;
+            Submit(MatchCommand.ReorderQueue(from, to));
+            if (IsOnlineClient) AfterStateChange();
+        }
+
         public void ReturnQueuedCard(int index)
         {
             if (!IsLocalTurn)
@@ -1228,7 +1373,7 @@ namespace SoulBind.Managers
                 AfterStateChange();
         }
 
-        /// <summary>Resolves the cards waiting in the queue outside an attack (the queue's PLAY button).</summary>
+        /// <summary>Resolves the cards waiting in the queue outside an attack.</summary>
         public void PlayQueued()
         {
             if (!IsLocalTurn)
@@ -1301,6 +1446,8 @@ namespace SoulBind.Managers
         // Whoever picks now: a person clicks a highlighted edge tile; a bot picks a random one after a pause.
         private void UpdateSpawnDraft()
         {
+            if (GameAudio.MusicFadingIn)
+                return;
             int picker = _draft.CurrentPickerId;
             if (picker == 0)
                 return;
@@ -1318,11 +1465,7 @@ namespace SoulBind.Managers
                 return;
             }
 
-            if (!TryGetPress(out Vector2 screenPoint))
-                return;
-            if (hud != null && hud.ContainsScreenPoint(screenPoint))
-                return;
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            if (IsMenuOpen || !TryGetPress(out Vector2 screenPoint))
                 return;
             if (!boardView.TryPickTile(screenPoint, _legalDestinations, out HexCoord tile))
                 return;
@@ -1334,14 +1477,33 @@ namespace SoulBind.Managers
                 PickSpawn(tile);
         }
 
-        // A left-click or a finger tap this frame (Pointer covers mouse, touchscreen and pen).
-        private static Vector2 _tapStart; // where the finger or mouse went down
-        private static bool _tapArmed;    // pressed, and has not swiped since
+        private Vector2 _tapStart;
+        private bool _tapArmed;
+        private Finger _boardFinger;
+        private int _boardTouchId;
+        private double _boardTouchStarted;
+        private PointerEventData _boardPointerEvent;
+        private EventSystem _boardEventSystem;
+        private readonly List<RaycastResult> _boardUiHits = new List<RaycastResult>();
+
+        private void CancelBoardPress()
+        {
+            _tapArmed = false;
+            _boardFinger = null;
+        }
 
         // A board tap fires when the finger lifts without having swiped, so swiping to pan or turn
         // the camera never picks a tile by accident.
-        private static bool TryGetPress(out Vector2 screenPoint)
+        private bool TryGetPress(out Vector2 screenPoint)
         {
+            var touches = Touch.activeTouches;
+            if (touches.Count != 0 || Application.isMobilePlatform)
+            {
+                _tapArmed = false;
+                return TryGetTouchPress(touches, out screenPoint);
+            }
+
+            _boardFinger = null;
             screenPoint = default;
             Pointer pointer = Pointer.current;
             if (pointer == null)
@@ -1359,7 +1521,80 @@ namespace SoulBind.Managers
             _tapArmed = false;
             screenPoint = pointer.position.ReadValue();
             float slop = MatchCamera.TapSlop();
-            return (screenPoint - _tapStart).sqrMagnitude <= slop * slop;
+            return (screenPoint - _tapStart).sqrMagnitude <= slop * slop
+                && (hud == null || !hud.ContainsScreenPoint(screenPoint))
+                && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject());
+        }
+
+        private bool TryGetTouchPress(UnityEngine.InputSystem.Utilities.ReadOnlyArray<Touch> touches, out Vector2 screenPoint)
+        {
+            screenPoint = default;
+            bool tapped = false;
+            bool tracking = false;
+            float slop = MatchCamera.TapSlop();
+            for (int i = 0; i < touches.Count; i++)
+            {
+                Touch touch = touches[i];
+                if (touch.finger != _boardFinger || touch.touchId != _boardTouchId || touch.startTime != _boardTouchStarted)
+                    continue;
+                tracking = true;
+                if (touch.phase == TouchPhase.Canceled || OverlapsAnotherTouch(touch, touches)
+                    || (touch.screenPosition - touch.startScreenPosition).sqrMagnitude > slop * slop)
+                    _boardFinger = null;
+                else if (touch.phase == TouchPhase.Ended)
+                {
+                    _boardFinger = null;
+                    screenPoint = touch.screenPosition;
+                    tapped = !IsTouchOverUi(screenPoint);
+                }
+                break;
+            }
+            if (!tracking)
+                _boardFinger = null;
+            if (_boardFinger != null)
+                return tapped;
+
+            foreach (Touch touch in touches)
+            {
+                if (!touch.began || OverlapsAnotherTouch(touch, touches) || IsTouchOverUi(touch.startScreenPosition))
+                    continue;
+                _boardFinger = touch.finger;
+                _boardTouchId = touch.touchId;
+                _boardTouchStarted = touch.startTime;
+                break;
+            }
+            return tapped;
+        }
+
+        private static bool OverlapsAnotherTouch(Touch touch, UnityEngine.InputSystem.Utilities.ReadOnlyArray<Touch> touches)
+        {
+            double end = touch.inProgress ? double.PositiveInfinity : touch.time;
+            foreach (Touch other in touches)
+                if ((other.finger != touch.finger || other.touchId != touch.touchId || other.startTime != touch.startTime)
+                    && other.startTime < end && touch.startTime < (other.inProgress ? double.PositiveInfinity : other.time))
+                    return true;
+            return false;
+        }
+
+        // A cached pointer-over flag can belong to an earlier touch or to a mouse. Test this point directly.
+        internal bool IsTouchOverUi(Vector2 point)
+        {
+            if (hud != null && hud.ContainsScreenPoint(point))
+                return true;
+            EventSystem events = EventSystem.current;
+            if (events == null)
+                return false;
+            if (_boardPointerEvent == null || _boardEventSystem != events)
+            {
+                _boardPointerEvent = new PointerEventData(events);
+                _boardEventSystem = events;
+            }
+            _boardPointerEvent.position = point;
+            events.RaycastAll(_boardPointerEvent, _boardUiHits);
+            foreach (RaycastResult hit in _boardUiHits)
+                if (hit.module is UnityEngine.UI.GraphicRaycaster)
+                    return true;
+            return false;
         }
 
         // Takes a spawn pick during the draft and moves on to the next picker.
@@ -1421,7 +1656,6 @@ namespace SoulBind.Managers
 
             if (person)
             {
-                Narrator.Say(NarratorLine.ChooseGround);
                 _draft.GetLegalTiles(_legalDestinations);
                 boardView.SetHighlights(_legalDestinations);
                 Hint = botsPlayOthers
@@ -1443,13 +1677,11 @@ namespace SoulBind.Managers
         // decides, and its next snapshot shows the new turn.
         private void UpdateTurnTimer()
         {
-            if (_turnTimer == null || CurrentMatch == null || StrikeDisplay.Active)
+            if (_online == OnlineRole.Client || _turnTimer == null || CurrentMatch == null || StrikeDisplay.Active)
                 return;
 
             int key = TurnTimer.GetTurnKey(CurrentMatch);
             if (!_turnTimer.Tick(key, Time.deltaTime))
-                return;
-            if (_online == OnlineRole.Client)
                 return;
 
             int actorId = MatchCommands.GetActorId(CurrentMatch);
@@ -1599,19 +1831,15 @@ namespace SoulBind.Managers
             {
                 _lungeElapsed += delta;
                 float t = _lungeElapsed / _lungeDuration;
+                if (!_impactDone && t >= ImpactAt)
+                {
+                    _impactDone = true;
+                    Impact();
+                }
                 if (t >= 1f)
-                {
                     EndSwing();
-                }
                 else
-                {
                     lunge = StrikeOffset(t);
-                    if (!_impactDone && t >= ImpactAt)
-                    {
-                        _impactDone = true;
-                        Impact();
-                    }
-                }
             }
 
             for (int i = 0; i < _views.Count; i++)
@@ -1626,7 +1854,7 @@ namespace SoulBind.Managers
                     _moveDuration[i] = distance < 0.001f ? 0f
                         : MotionStyle.Seconds(Mathf.Clamp(distance / Mathf.Max(0.1f, discMoveSpeed) * 1.6f, 0.35f, 1.1f));
                     if (distance >= 0.001f)
-                        GameAudio.PlaySfx(Sounds != null ? Sounds.Move : null);
+                        GameAudio.PlaySfx(Sounds != null ? Sounds.Move : null, 0.45f);
                     _smokeTimer[i] = 0f;
                 }
 
@@ -1655,17 +1883,29 @@ namespace SoulBind.Managers
 
             if (_effects != null)
             {
+                bool showDragTargets = _draggedAttackCard.HasValue && CanDropCardOnEnemy(_draggedAttackCard.Value);
+                bool showStrikeTargets = IsLocalTurn && CurrentMatch.Engagement == EngagementState.Engaged;
+                if (showDragTargets || showStrikeTargets)
+                    CurrentMatch.GetAttackTargets(_attackTargets);
                 for (int i = 0; i < _views.Count; i++)
                 {
                     bool glow = _defended[i] && _views[i].gameObject.activeSelf;
-                    _effects.SetDefenseGlow(i, glow, _views[i].transform.position, defenseGlowColor, apostleDiameter * 2.4f);
+                    _effects.SetDefenseGlow(i, glow, _views[i].transform.position, BoardView.DefenseRingColor(defenseGlowColor), apostleDiameter * 2.4f);
 
                     // While picking an opponent, everyone who can be picked gets a pulsing ring:
                     // violet for the Nocturne combo, gold for Wheel of Fortune.
                     bool pickable = IsChoosingComboTarget && IsLocalTurn && _views[i].gameObject.activeSelf
                                     && CurrentMatch.CurrentApostle != null && CurrentMatch.CurrentApostle.Id != i + 1;
                     Color pickColor = _comboCard == ArcanaId.WheelOfFortune ? new Color(1f, 0.82f, 0.4f) : new Color(0.72f, 0.4f, 1f);
-                    _effects.SetPickRing(i, pickable, _views[i].transform.position, pickColor, apostleDiameter * 2.2f);
+                    bool attackTarget = (showDragTargets || showStrikeTargets) && _views[i].gameObject.activeSelf
+                        && _attackTargets.Contains(CurrentMatch.Battlefield.Apostles[i]);
+                    bool primaryTarget = showStrikeTargets && CurrentMatch.EngagedTargetId == CurrentMatch.Battlefield.Apostles[i].Id;
+                    if (attackTarget && !pickable)
+                        pickColor = BoardView.AttackRingColor(new Color(1f, 0.32f, 0.24f));
+                    else if (pickable && _comboCard != ArcanaId.WheelOfFortune)
+                        pickColor = BoardView.ComboRingColor(pickColor);
+                    _effects.SetPickRing(i, pickable || attackTarget, _views[i].transform.position, pickColor,
+                        apostleDiameter * (primaryTarget && !pickable ? 3.05f : attackTarget ? 2.65f : 2.2f));
                 }
 
                 bool aura = _auraIndex >= 0 && _auraIndex < _views.Count && _views[_auraIndex].gameObject.activeSelf;
@@ -1790,7 +2030,8 @@ namespace SoulBind.Managers
             DetectStrike(); // first: a Strike holds its eliminations back from SyncViews
             SyncViews();
             boardView.ShowSpecialTiles(CurrentMatch.Battlefield.Specials.Active);
-            boardView.ShowAscensionTile(CurrentMatch.Ascension.HasAwakened, CurrentMatch.Ascension.Tile);
+            if (!StrikeDisplay.Active)
+                boardView.ShowAscensionTile(CurrentMatch.Ascension.HasAwakened, CurrentMatch.Ascension.Tile);
             RefreshHighlights();
             RefreshAttackMarks();
             SaveProfileIfOver();
@@ -1840,12 +2081,12 @@ namespace SoulBind.Managers
                     ? "Wheel of Fortune: choose any opponent to swap a random card with (click their portrait or piece). Right-click to cancel."
                     : "Nocturne combo! Choose an opponent to gain +1 Corruption (click their portrait or piece). Right-click to cancel.";
             if (HasSelectedCard)
-                return "Click a red-ringed Apostle to attack (everyone adjacent is hit), or play it without attacking.";
+                return "Click a marked Apostle to attack (everyone adjacent is hit), or play it without attacking.";
             if (match.Engagement == EngagementState.Engaged)
                 return "Engaged: add cards, or Strike. The ATK is divided between everyone adjacent.";
             if (match.Engagement == EngagementState.Disengaged)
                 return "Attack done: you can still move, or end your turn.";
-            return "Drag a card to the discard pile to play it, or onto a red-ringed enemy to attack.";
+            return "Drag a card to the discard pile to play it, or onto a marked enemy to attack.";
         }
 
         // Copies the match state onto the pieces, panels and marks on screen.
@@ -1880,8 +2121,9 @@ namespace SoulBind.Managers
                 }
                 if (i < _defended.Length)
                 {
-                    bool defended = !apostle.IsEliminated && !CurrentMatch.IsOver && apostle.Defense > 0;
-                    if (_defended[i] && !defended && !apostle.IsEliminated && !CurrentMatch.IsOver)
+                    bool defended = !gone && StrikeDisplay.ShownDefense(apostle) > 0
+                        && (!CurrentMatch.IsOver || StrikeDisplay.Active);
+                    if (!StrikeDisplay.Active && _defended[i] && !defended && !apostle.IsEliminated && !CurrentMatch.IsOver)
                         GameAudio.PlaySfx(Sounds != null ? Sounds.ShieldBreak : null);
                     _defended[i] = defended;
                 }
@@ -1889,7 +2131,7 @@ namespace SoulBind.Managers
                 // No size pop for the Apostle whose turn it is: a slow aura under its piece instead.
                 view.SetActiveTurn(false);
                 view.SetHoldsPosture(apostle == CurrentMatch.CurrentApostle && !CurrentMatch.IsOver);
-                view.SetCorrupted(apostle.IsCorrupted);
+                view.SetCorruption(apostle.Corruption);
                 view.SetFrozen(timeStopper != 0 && apostle.Id != timeStopper);
                 if (apostle.Id == timeStopper)
                     timeStopCenter = _discTargets[i];
@@ -1936,12 +2178,29 @@ namespace SoulBind.Managers
                 MatchEffect effect = recent[i];
                 int index = IndexOfApostle(effect.ApostleId);
                 if (index >= 0 && index < _views.Count)
+                {
                     PlayOnBoard(ClipFor(effect.Kind), _views[index].transform.position, _views[index].transform, Color.white);
+                    switch (effect.Kind)
+                    {
+                        case MatchEffectKind.HealTile: FlyStat(index, effect.ApostleId, SpecialTileType.Heal, effect.Amount); break;
+                        case MatchEffectKind.SoulTile: FlyStat(index, effect.ApostleId, SpecialTileType.Soul, effect.Amount); break;
+                        case MatchEffectKind.PurifyTile: FlyStat(index, effect.ApostleId, SpecialTileType.Purify, effect.Amount); break;
+                    }
+                }
                 GameAudio.PlaySfx(SoundFor(effect.Kind));
                 if (effect.ApostleId == ViewerId)
                     MatchNarration.TileUsed(effect.Kind);
             }
             _seenEffects += played;
+        }
+
+        private void FlyStat(int sourceIndex, int recipientId, SpecialTileType type, int amount,
+            int firstChip = 0, float delay = 0f)
+        {
+            if (_matchHud == null)
+                _matchHud = FindAnyObjectByType<MatchHud>();
+            if (_matchHud != null)
+                _matchHud.FlyStat(_discTargets[sourceIndex] + Vector3.back * 0.45f, recipientId, type, amount, firstChip, delay);
         }
 
         private static FrameClip ClipFor(MatchEffectKind kind)
@@ -1998,7 +2257,8 @@ namespace SoulBind.Managers
         private void PlayNewLegendary(IReadOnlyList<ApostleState> apostles)
         {
             int plays = CurrentMatch.LegendaryPlayCount;
-            if (plays > _seenLegendaryPlays && _cinematic != null)
+            if (plays > _seenLegendaryPlays && _cinematic != null
+                && !(StrikeDisplay.Active && _engagedCards.Contains(CurrentMatch.LastLegendaryCard)))
             {
                 for (int i = 0; i < apostles.Count; i++)
                 {
@@ -2035,6 +2295,9 @@ namespace SoulBind.Managers
                 _hasMoveTarget = false;
             if (_hasMoveTarget)
                 boardView.SetMoveTarget(_moveTarget);
+            else if (IsLocalTurn && _pendingOnlineMove.HasValue
+                && CurrentMatch.CurrentApostle.Position != _pendingOnlineMove.Value)
+                boardView.SetMoveTarget(_pendingOnlineMove.Value, pending: true);
         }
 
         // Redraws the red marks under Apostles the local player can attack.

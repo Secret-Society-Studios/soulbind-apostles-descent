@@ -1,0 +1,704 @@
+fileFormatVersion: 2
+guid: 30b17a2f917a5d54aaeabd413fda39bd
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7087650578785843929
+    second: SSS WHITE TRANSPARENT_0
+  - first:
+      213: -6871720839239012763
+    second: SSS WHITE TRANSPARENT_1
+  - first:
+      213: 9160988720081075829
+    second: SSS WHITE TRANSPARENT_2
+  - first:
+      213: 8433984709339868104
+    second: SSS WHITE TRANSPARENT_3
+  - first:
+      213: -6042886808206841825
+    second: SSS WHITE TRANSPARENT_4
+  - first:
+      213: 4059510239874856659
+    second: SSS WHITE TRANSPARENT_5
+  - first:
+      213: 9091073314424210754
+    second: SSS WHITE TRANSPARENT_6
+  - first:
+      213: -3432833289975482343
+    second: SSS WHITE TRANSPARENT_7
+  - first:
+      213: 4047577371636089245
+    second: SSS WHITE TRANSPARENT_8
+  - first:
+      213: -301650734206996251
+    second: SSS WHITE TRANSPARENT_9
+  - first:
+      213: -6385528747912312850
+    second: SSS WHITE TRANSPARENT_10
+  - first:
+      213: 2003090963256715387
+    second: SSS WHITE TRANSPARENT_11
+  - first:
+      213: 3526067385915021470
+    second: SSS WHITE TRANSPARENT_12
+  - first:
+      213: -5069173562235501154
+    second: SSS WHITE TRANSPARENT_13
+  - first:
+      213: -4966211295862138527
+    second: SSS WHITE TRANSPARENT_14
+  - first:
+      213: -4803257286824864569
+    second: SSS WHITE TRANSPARENT_15
+  - first:
+      213: 2868872350491059125
+    second: SSS WHITE TRANSPARENT_16
+  - first:
+      213: 14833691554616556
+    second: SSS WHITE TRANSPARENT_17
+  - first:
+      213: 2393921316206287438
+    second: SSS WHITE TRANSPARENT_18
+  - first:
+      213: -6769080232818624826
+    second: SSS WHITE TRANSPARENT_19
+  - first:
+      213: -5847922774054087574
+    second: SSS WHITE TRANSPARENT_20
+  - first:
+      213: 3840664295115087494
+    second: SSS WHITE TRANSPARENT_21
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_0
+      rect:
+        serializedVersion: 2
+        x: 162
+        y: 1368
+        width: 274
+        height: 382
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 725c06fb95b93ad90800000000000000
+      internalID: -7087650578785843929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_1
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 1368
+        width: 248
+        height: 266
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56e628dfd4eb2a0a0800000000000000
+      internalID: -6871720839239012763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_2
+      rect:
+        serializedVersion: 2
+        x: 751
+        y: 1368
+        width: 241
+        height: 266
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57efac334be522f70800000000000000
+      internalID: 9160988720081075829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_3
+      rect:
+        serializedVersion: 2
+        x: 1012
+        y: 1373
+        width: 230
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cb674178688b0570800000000000000
+      internalID: 8433984709339868104
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_4
+      rect:
+        serializedVersion: 2
+        x: 1255
+        y: 1368
+        width: 248
+        height: 266
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f18efeae67a532ca0800000000000000
+      internalID: -6042886808206841825
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_5
+      rect:
+        serializedVersion: 2
+        x: 1526
+        y: 1368
+        width: 173
+        height: 320
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d63dc11e07465830800000000000000
+      internalID: 4059510239874856659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_6
+      rect:
+        serializedVersion: 2
+        x: 162
+        y: 902
+        width: 274
+        height: 381
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 245c94d430bf92e70800000000000000
+      internalID: 9091073314424210754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_7
+      rect:
+        serializedVersion: 2
+        x: 1089
+        y: 1228
+        width: 79
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91830e98f402c50d0800000000000000
+      internalID: -3432833289975482343
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_8
+      rect:
+        serializedVersion: 2
+        x: 461
+        y: 887
+        width: 295
+        height: 294
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d91474dac22eb2830800000000000000
+      internalID: 4047577371636089245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_9
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 902
+        width: 241
+        height: 266
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e03b55614250dbf0800000000000000
+      internalID: -301650734206996251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_10
+      rect:
+        serializedVersion: 2
+        x: 1048
+        y: 907
+        width: 158
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee744ad8f6b0267a0800000000000000
+      internalID: -6385528747912312850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_11
+      rect:
+        serializedVersion: 2
+        x: 1228
+        y: 902
+        width: 248
+        height: 266
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7826b54e986ccb10800000000000000
+      internalID: 2003090963256715387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_12
+      rect:
+        serializedVersion: 2
+        x: 1499
+        y: 902
+        width: 173
+        height: 320
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e981e870b9b1fe030800000000000000
+      internalID: 3526067385915021470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_13
+      rect:
+        serializedVersion: 2
+        x: 1674
+        y: 783
+        width: 313
+        height: 382
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e95c626b08da6a9b0800000000000000
+      internalID: -5069173562235501154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_14
+      rect:
+        serializedVersion: 2
+        x: 162
+        y: 436
+        width: 274
+        height: 381
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 169da967329741bb0800000000000000
+      internalID: -4966211295862138527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_15
+      rect:
+        serializedVersion: 2
+        x: 988
+        y: 436
+        width: 306
+        height: 405
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c45ff542f6675db0800000000000000
+      internalID: -4803257286824864569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_16
+      rect:
+        serializedVersion: 2
+        x: 1354
+        y: 761
+        width: 79
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b3a5fce33840d720800000000000000
+      internalID: 2868872350491059125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_17
+      rect:
+        serializedVersion: 2
+        x: 461
+        y: 436
+        width: 173
+        height: 320
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce412d3f923b43000800000000000000
+      internalID: 14833691554616556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_18
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 436
+        width: 331
+        height: 262
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4a16b8e0cae83120800000000000000
+      internalID: 2393921316206287438
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_19
+      rect:
+        serializedVersion: 2
+        x: 1312
+        y: 441
+        width: 159
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c63ab274656f02a0800000000000000
+      internalID: -6769080232818624826
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_20
+      rect:
+        serializedVersion: 2
+        x: 1490
+        y: 436
+        width: 285
+        height: 266
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a64d69a783108dea0800000000000000
+      internalID: -5847922774054087574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SSS WHITE TRANSPARENT_21
+      rect:
+        serializedVersion: 2
+        x: 1814
+        y: 436
+        width: 184
+        height: 268
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68e5cd3e3d7cc4530800000000000000
+      internalID: 3840664295115087494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      SSS WHITE TRANSPARENT_0: -7087650578785843929
+      SSS WHITE TRANSPARENT_1: -6871720839239012763
+      SSS WHITE TRANSPARENT_10: -6385528747912312850
+      SSS WHITE TRANSPARENT_11: 2003090963256715387
+      SSS WHITE TRANSPARENT_12: 3526067385915021470
+      SSS WHITE TRANSPARENT_13: -5069173562235501154
+      SSS WHITE TRANSPARENT_14: -4966211295862138527
+      SSS WHITE TRANSPARENT_15: -4803257286824864569
+      SSS WHITE TRANSPARENT_16: 2868872350491059125
+      SSS WHITE TRANSPARENT_17: 14833691554616556
+      SSS WHITE TRANSPARENT_18: 2393921316206287438
+      SSS WHITE TRANSPARENT_19: -6769080232818624826
+      SSS WHITE TRANSPARENT_2: 9160988720081075829
+      SSS WHITE TRANSPARENT_20: -5847922774054087574
+      SSS WHITE TRANSPARENT_21: 3840664295115087494
+      SSS WHITE TRANSPARENT_3: 8433984709339868104
+      SSS WHITE TRANSPARENT_4: -6042886808206841825
+      SSS WHITE TRANSPARENT_5: 4059510239874856659
+      SSS WHITE TRANSPARENT_6: 9091073314424210754
+      SSS WHITE TRANSPARENT_7: -3432833289975482343
+      SSS WHITE TRANSPARENT_8: 4047577371636089245
+      SSS WHITE TRANSPARENT_9: -301650734206996251
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

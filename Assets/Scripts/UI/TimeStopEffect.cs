@@ -5,8 +5,8 @@ using UnityEngine.Rendering;
 namespace SoulBind.UI
 {
     /// <summary>
-    /// The World's stopped time: a wave spreads from the Apostle who played it, cycling through colours,
-    /// and leaves the map a tinted negative that holds still until their extra turn ends, when a second
+    /// The World's stopped time: a silver wave spreads from the Apostle who played it,
+    /// and leaves the map a gray-tinted negative that holds still until their extra turn ends, when a second
     /// wave brings it back. It draws in the scene just above the map, so the tiles, pieces, table cards and
     /// HUD all stay in their own colours. On Low graphics the colour simply fades in, with no wave.
     /// MatchController creates it at runtime and tells it who stopped time.
@@ -22,8 +22,8 @@ namespace SoulBind.UI
         private const float QuadOverscan = 1.2f;   // a little past the screen's edges
 
         // The colours the wave flashes through before it settles on the skin's colour.
-        private static readonly Color FlashMagenta = new Color(1f, 0.15f, 0.75f);
-        private static readonly Color FlashGreen = new Color(0.25f, 1f, 0.55f);
+        private static readonly Color FlashSilver = new Color(0.95f, 0.95f, 0.95f);
+        private static readonly Color FlashGray = new Color(0.55f, 0.55f, 0.55f);
 
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int CenterId = Shader.PropertyToID("_Center");
@@ -188,8 +188,8 @@ namespace SoulBind.UI
                 return;
 
             FxLibrary fx = FxLibrary.Current;
-            Color settled = fx != null ? fx.TimeStopColor : Color.white;
-            Color shadows = fx != null ? fx.TimeStopShadows : Color.black;
+            Color settled = fx != null ? Gray(fx.TimeStopColor) : new Color(0.65f, 0.65f, 0.65f);
+            Color shadows = fx != null ? Gray(fx.TimeStopShadows) : Color.black;
 
             bool wave = GraphicsQuality.AnimateUi;
             Camera cam = Camera.main;
@@ -214,13 +214,15 @@ namespace SoulBind.UI
             ApplyTo(_shadowMaterial, shadows, point, radius, 0f, strength, aspect);
         }
 
-        // The colour at this point of the stopping wave: magenta, green, then settling.
+        // The stopping wave flashes silver, then settles into gray.
         private static Color FlashColor(float progress, Color settled)
         {
             if (progress < 0.35f)
-                return Color.Lerp(FlashMagenta, FlashGreen, progress / 0.35f);
-            return Color.Lerp(FlashGreen, settled, Mathf.InverseLerp(0.35f, 0.85f, progress));
+                return Color.Lerp(FlashSilver, FlashGray, progress / 0.35f);
+            return Color.Lerp(FlashGray, settled, Mathf.InverseLerp(0.35f, 0.85f, progress));
         }
+
+        private static Color Gray(Color color) => new Color(color.grayscale, color.grayscale, color.grayscale, color.a);
 
         private static void ApplyTo(Material material, Color color, Vector3 point, float radius, float ring,
             float strength, float aspect)

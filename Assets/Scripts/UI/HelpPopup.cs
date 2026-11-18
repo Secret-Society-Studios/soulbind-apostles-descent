@@ -10,7 +10,7 @@ namespace SoulBind.UI
     using Element = SoulBind.Core.Element;
 
     /// <summary>
-    /// The How to Play popup, opened from the main menu's ? button and the match's Menu.
+    /// The How to Play popup, opened from main-menu Settings or the match's Menu.
     /// Tabs across the top (Goal, Turn, Cards, Combos, Corruption, Tiles); each has a small
     /// demo to tap, a Reset button, a short rules paragraph, and Back / Close / Next.
     /// Built at runtime under the canvas it is opened on, once, and reused.
@@ -29,16 +29,16 @@ namespace SoulBind.UI
         private const float QueueRowY = -52f; // the queue's row, under it
         private const int ChipCount = 4;
 
-        private static readonly Color DimColor = new Color(0f, 0f, 0f, 0.7f);
-        private static readonly Color DemoColor = new Color(0.05f, 0.04f, 0.07f, 0.95f);
-        private static readonly Color ChipColor = new Color(0.17f, 0.12f, 0.22f, 1f);
-        private static readonly Color SubText = new Color(0.81f, 0.76f, 0.68f, 1f);
-        private static readonly Color SoulsColor = new Color(0.95f, 0.78f, 0.35f);
-        private static readonly Color CorruptionColor = new Color(0.55f, 0.30f, 0.70f);
-        private static readonly Color CorruptedColor = new Color(0.85f, 0.15f, 0.30f);
-        private static readonly Color VesselColor = new Color(0.90f, 0.40f, 0.45f);
+        private static readonly Color DimColor = UiKit.Scrim;
+        private static readonly Color DemoColor = UiKit.Inset;
+        private static readonly Color ChipColor = UiKit.Raised;
+        private static readonly Color SubText = UiKit.Soft;
+        private static readonly Color SoulsColor = UiKit.Gold;
+        private static readonly Color CorruptionColor = UiKit.Corruption;
+        private static readonly Color CorruptedColor = UiKit.SevereCorruption;
+        private static readonly Color VesselColor = UiKit.Vessel;
         private static readonly Color PurifyColor = new Color(0.50f, 0.75f, 0.95f);
-        private static readonly Color FactColor = new Color(0.10f, 0.08f, 0.14f, 1f);
+        private static readonly Color FactColor = UiKit.Raised;
         private const int MaxFacts = 4;
         private const float FactsTop = 165f + DemoHeight + 22f; // below the demo, from the box's top
         private const float FactHeight = 150f;
@@ -223,7 +223,8 @@ namespace SoulBind.UI
             _tab = Mathf.Clamp(index, 0, _tabs.Length - 1);
             Tab tab = _tabs[_tab];
             for (int i = 0; i < _tabImages.Length; i++)
-                _tabImages[i].color = i == _tab ? GothicTheme.StrikeButtonColor : GothicTheme.ButtonColor;
+                UiKit.StyleButton(_tabImages[i].GetComponent<Button>(),
+                    i == _tab ? UiKit.ButtonStyle.Outline : UiKit.ButtonStyle.Secondary);
             _instruction.text = tab.Instruction;
             ShowFacts(tab.Facts);
             _back.SetActive(_tab > 0);
@@ -407,7 +408,8 @@ namespace SoulBind.UI
         {
             int corruption = _step;
             bool corrupted = corruption >= GameConstants.CorruptionThreshold;
-            ShowBar($"Corruption {corruption}", corruption / 15f, corrupted ? CorruptedColor : CorruptionColor, 0f, 55f);
+            ShowBar($"Corruption {corruption}", (float)corruption / GameConstants.MaxCorruption,
+                corrupted ? CorruptedColor : CorruptionColor, 0f, 55f);
             ShowChip(0, "Break a DEF\n+1", ChipColor, -150f, -50f, false);
             ShowChip(1, "Celeste combo\n-1", CardView.GetElementColor(Element.Celeste) * 0.75f, 150f, -50f, false);
             _info.text = corruption >= GameConstants.SevereCorruptionThreshold
@@ -660,10 +662,9 @@ namespace SoulBind.UI
             tmp.fontSize = size;
             tmp.fontStyle = style;
             tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = Color.white;
+            tmp.color = UiKit.Text;
             tmp.raycastTarget = false;
-            if (GothicTheme.TitleFont != null && style == FontStyles.Bold)
-                tmp.font = GothicTheme.TitleFont;
+            UiKit.ApplyTypography(tmp, name == "Title");
             return tmp;
         }
     }

@@ -40,6 +40,7 @@ namespace SoulBind.Online
         private bool _started;
         private float _waited;
         private int _sequence;
+        private float _nextTimerSync;
 
         public override void OnNetworkSpawn()
         {
@@ -86,7 +87,15 @@ namespace SoulBind.Online
         // Host: starts the match once every connected player is ready (or waiting took too long).
         private void Update()
         {
-            if (!IsSpawned || !IsServer || _started || controller == null || !controller.IsWaitingForOnlineStart)
+            if (!IsSpawned || !IsServer || controller == null)
+                return;
+            if (_started)
+            {
+                if (Time.unscaledTime >= _nextTimerSync)
+                    SendTimer();
+                return;
+            }
+            if (!controller.IsWaitingForOnlineStart)
                 return;
 
             _waited += Time.deltaTime;
@@ -176,6 +185,22 @@ namespace SoulBind.Online
         {
             byte[] bytes = controller.CurrentMatch.CaptureSnapshot(seat, _sequence).ToBytes();
             SnapshotRpc(bytes, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+        }
+
+        private void SendTimer()
+        {
+            _nextTimerSync = Time.unscaledTime + 0.25f;
+            int key = controller.IsTurnTimerRunning ? TurnTimer.GetTurnKey(controller.CurrentMatch) : TurnTimer.NoTurn;
+            foreach (ulong clientId in _seatByClient.Keys)
+                TimerRpc(key, controller.TurnSecondsLimit, controller.TurnSecondsLeft,
+                    NetworkManager.ServerTime.Time, controller.IsTimerAdvancing, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Server)]
+        private void TimerRpc(int key, float limit, float left, double sampledAt, bool advancing, RpcParams rpcParams)
+        {
+            if (rpcParams.Receive.SenderClientId == NetworkManager.ServerClientId)
+                controller.ReceiveHostTimer(key, limit, left, sampledAt, advancing);
         }
 
         // Host to one client: your seat, or 0 when the match is full or already started.

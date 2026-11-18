@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SoulBind.Managers;
 using SoulBind.Online;
 using TMPro;
 using UnityEngine;
@@ -30,6 +31,8 @@ namespace SoulBind.UI
         private TMP_Text _privacyHint;
         private TMP_InputField _codeField;
         private TMP_Text _onlineStatus;
+        private RectTransform _joiningIndicator;
+        private readonly Image[] _joiningDots = new Image[3];
         private TMP_Text _roomListInfo;
         private readonly RoomRow[] _roomRows = new RoomRow[MaxRoomRows];
         private readonly List<OnlineSession.RoomInfo> _rooms = new List<OnlineSession.RoomInfo>(16);
@@ -92,11 +95,13 @@ namespace SoulBind.UI
             if (_busy)
                 return;
             _busy = true;
+            _joiningIndicator.gameObject.SetActive(true);
             ShowOnlineStatus("Joining...");
             string error = await OnlineSession.GetOrCreate().JoinAsync(_codeField.text);
             _busy = false;
             if (this == null)
                 return;
+            _joiningIndicator.gameObject.SetActive(false);
             ShowOnlineStatus(error);
         }
 
@@ -106,11 +111,13 @@ namespace SoulBind.UI
             if (_busy || row >= _rooms.Count)
                 return;
             _busy = true;
+            _joiningIndicator.gameObject.SetActive(true);
             ShowOnlineStatus($"Joining {_rooms[row].Name}...");
             string error = await OnlineSession.GetOrCreate().JoinByIdAsync(_rooms[row].Id);
             _busy = false;
             if (this == null)
                 return;
+            _joiningIndicator.gameObject.SetActive(false);
             ShowOnlineStatus(error);
             if (error != null)
                 _nextRoomRefresh = 0f; // the room may be full or gone now
@@ -121,6 +128,12 @@ namespace SoulBind.UI
         // Called every frame on this screen; asks the server only every few seconds.
         private void UpdateRoomList()
         {
+            if (_joiningIndicator.gameObject.activeSelf)
+            {
+                int lit = Mathf.FloorToInt(Time.unscaledTime * 5f) % _joiningDots.Length;
+                for (int i = 0; i < _joiningDots.Length; i++)
+                    _joiningDots[i].color = !GraphicsQuality.AnimateUi || i == lit ? Kit.GoldBright : Kit.BronzeLine;
+            }
             if (_refreshing || _busy || Time.unscaledTime < _nextRoomRefresh)
                 return;
             RefreshRooms();
@@ -182,10 +195,9 @@ namespace SoulBind.UI
             _onlineScreen = frame.gameObject;
             BuildBackButton(frame, () => ShowScreen(Screen.Main));
 
-            TMP_Text title = Kit.Label(frame, "Title", "Play Online", 40f, Kit.Display, Kit.Title,
+            TMP_Text title = Kit.Label(frame, "Title", "Multiplayer", 44f, Kit.Display, Kit.Title,
                 TextAlignmentOptions.Left);
             Kit.At(title.rectTransform, 128f, 44f, 500f, 52f);
-            title.characterSpacing = 6f;
             _playingAs = Kit.Label(frame, "PlayingAs", "", 14f, Kit.Inter, Kit.Muted, TextAlignmentOptions.Right);
             Kit.At(_playingAs.rectTransform, 724f, 44f, 500f, 52f);
 
@@ -198,8 +210,8 @@ namespace SoulBind.UI
             string heading, string sub)
         {
             RectTransform card = Kit.Box(frame, name, Kit.Panel, Kit.GoldLine, 14f);
-            Kit.At(card, x, 140f, width, 470f);
-            TMP_Text title = Kit.Label(card, "Heading", heading, 26f, Kit.Display, Kit.Text,
+            Kit.At(card, x, 140f, width, 492f);
+            TMP_Text title = Kit.Label(card, "Heading", heading, 26f, Kit.Display, Kit.Title,
                 TextAlignmentOptions.Left);
             Kit.At(title.rectTransform, 32f, 28f, width - 64f, 36f);
             TMP_Text hint = Kit.Label(card, "Sub", sub, 14f, Kit.Inter, Kit.Muted, TextAlignmentOptions.TopLeft);
@@ -212,25 +224,36 @@ namespace SoulBind.UI
         {
             RectTransform card = BuildCard(frame, "RoomsCard", 56f, RoomsWidth, "Open Rooms",
                 "Pick a room to join, or type the code a friend shared.");
-            TMP_Text refresh = Kit.Button(card, "Refresh", "Refresh", Kit.ButtonStyle.Ghost,
-                () => _nextRoomRefresh = 0f, 13f, 8f);
-            Kit.At((RectTransform)refresh.transform.parent, RoomsWidth - 132f, 32f, 100f, 32f);
+            TMP_Text refresh = Kit.Button(card, "Refresh", "Refresh", Kit.ButtonStyle.Secondary,
+                () => _nextRoomRefresh = 0f, 15f, 8f, distinguishMenuStyles: true);
+            Kit.At((RectTransform)refresh.transform.parent, RoomsWidth - 144f, 27f, 112f, 42f);
 
             // Join with a code.
-            _codeField = CreateInputField(card, "Code", "ROOM CODE", 26f, Kit.Display, 16f);
+            _codeField = CreateInputField(card, "Code", "ROOM CODE", 26f, Kit.Display, 3f);
+            _codeField.lineType = TMP_InputField.LineType.SingleLine;
+            _codeField.textComponent.enableAutoSizing = true;
+            _codeField.textComponent.fontSizeMin = 16f;
+            _codeField.textComponent.fontSizeMax = 26f;
             Kit.At((RectTransform)_codeField.transform, 32f, 104f, 300f, 56f);
             _codeField.onSubmit.AddListener(_ => JoinOnline());
-            TMP_Text join = Kit.Button(card, "Join", "Join", Kit.ButtonStyle.Outline, JoinOnline, 19f);
+            TMP_Text join = Kit.Button(card, "Join", "Join", Kit.ButtonStyle.Primary, JoinOnline, 19f,
+                distinguishMenuStyles: true);
             Kit.At((RectTransform)join.transform.parent, 344f, 104f, 140f, 56f);
 
             // The connection line: what is happening, or what went wrong.
-            RectTransform statusRow = Kit.Box(card, "StatusRow", Kit.Inset, Kit.Line, 10f);
-            Kit.At(statusRow, 496f, 104f, RoomsWidth - 528f, 56f);
-            _onlineStatus = Kit.Label(statusRow, "Status", "Not connected yet", 13f, Kit.Inter, Kit.Soft,
+            _joiningIndicator = Kit.At(Kit.CreateRect("JoiningIndicator", card), 502f, 128f, 32f, 8f);
+            for (int i = 0; i < _joiningDots.Length; i++)
+            {
+                RectTransform dot = Kit.Circle(_joiningIndicator, "Dot" + i, 7f, Kit.GoldBright, Color.clear);
+                Kit.At(dot, i * 11f, 0f, 7f, 7f);
+                _joiningDots[i] = dot.GetComponent<Image>();
+                _joiningDots[i].raycastTarget = false;
+            }
+            _joiningIndicator.gameObject.SetActive(false);
+            _onlineStatus = Kit.Label(card, "Status", "Not connected yet", 13f, Kit.Inter, Kit.Soft,
                 TextAlignmentOptions.Left);
-            Kit.Stretch(_onlineStatus.rectTransform, 0f);
-            _onlineStatus.rectTransform.offsetMin = new Vector2(14f, 0f);
-            _onlineStatus.rectTransform.offsetMax = new Vector2(-14f, 0f);
+            Kit.At(_onlineStatus.rectTransform, 542f, 104f, RoomsWidth - 574f, 56f);
+            _onlineStatus.overflowMode = TextOverflowModes.Ellipsis;
 
             Kit.Divider(card, 32f, 178f, RoomsWidth - 64f);
             TMP_Text room = Kit.Label(card, "RoomHeader", "ROOM", 12f, Kit.InterBold, Kit.Muted,
@@ -253,24 +276,25 @@ namespace SoulBind.UI
         {
             const float width = 368f;
             RectTransform card = BuildCard(frame, "HostCard", 856f, width, "Host a Room",
-                "Get a code to share. Pick the number of Apostles in the lobby.");
+                "Share the room code, then set the seats and turn timer in the lobby.");
 
-            TMP_Text type = Kit.Label(card, "TypeLabel", "Room", 15f, Kit.InterSemiBold, Kit.Soft,
+            TMP_Text type = Kit.Label(card, "TypeLabel", "Room visibility", 15f, Kit.InterSemiBold, Kit.Soft,
                 TextAlignmentOptions.Left);
             Kit.At(type.rectTransform, 32f, 128f, 200f, 24f);
             _privacy = BuildSegmented(card, 32f, 160f, width - 64f, "Public", "Private", PickPrivacy);
             _privacyHint = Kit.Label(card, "TypeHint", "", 13f, Kit.Inter, Kit.Muted, TextAlignmentOptions.TopLeft);
             Kit.At(_privacyHint.rectTransform, 32f, 226f, width - 64f, 60f);
 
-            TMP_Text create = Kit.Button(card, "Create", "Create Room", Kit.ButtonStyle.Primary, HostOnline, 20f);
-            Kit.At((RectTransform)create.transform.parent, 32f, 378f, width - 64f, 60f);
+            TMP_Text create = Kit.Button(card, "Create", "Create Room", Kit.ButtonStyle.Primary, HostOnline, 20f,
+                distinguishMenuStyles: true);
+            Kit.At((RectTransform)create.transform.parent, 32f, 400f, width - 64f, 60f);
         }
 
         // One open room: its name, how full it is, and Join. The whole row is the button.
         private RoomRow CreateRoomRow(RectTransform card, int index, float y)
         {
             TMP_Text join = Kit.Button(card, "Room" + index, "Join", Kit.ButtonStyle.Secondary,
-                () => JoinListedRoom(index), 15f, 8f);
+                () => JoinListedRoom(index), 15f, 8f, distinguishMenuStyles: true);
             var rect = (RectTransform)join.transform.parent;
             Kit.At(rect, 32f, y, RoomsWidth - 64f, 46f);
             join.alignment = TextAlignmentOptions.Right;

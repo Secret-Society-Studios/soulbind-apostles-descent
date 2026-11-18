@@ -26,7 +26,7 @@ namespace SoulBind.UI
         private const float CardWidth = 1f, CardHeight = 1.4f, CardThickness = 0.02f, CornerRadius = 0.06f;
         private const int CornerSteps = 6;
         private const float FloorBelow = 0.8f;   // from the card's middle down to the floor
-        private const float CameraDistance = 4.2f, CameraDrop = 0.3f, CameraFieldOfView = 28f;
+        private const float CameraDistance = 4.2f, CameraDrop = 0.15f, CameraFieldOfView = 28f;
         private const int TextureScale = 2;      // texture pixels per design pixel
         private const int RigLayer = 31;         // nothing else uses it, so no other camera draws the card
         private static readonly Vector3 RigPosition = new Vector3(0f, 2000f, 0f);

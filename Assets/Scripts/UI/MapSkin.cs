@@ -39,7 +39,7 @@ namespace SoulBind.UI
         [SerializeField] private Sprite island;
         [Tooltip("Island size as a multiple of the board's radius (x = width, y = height). " + "Make it big enough that every tile sits on the island's flat top.")]
         [SerializeField] private Vector2 islandSize = new Vector2(1.35f, 2.15f);
-        [Tooltip("Moves the island down by this share of its height. Leave at 0 when the island sprite's " + "pivot is already on the centre of its flat top (MapBoard.png's is).")]
+        [Tooltip("Moves the island down by this share of its height. Leave at 0 when the island sprite's " + "pivot is already on the centre of its flat top (island_board.png's is).")]
         [SerializeField, Range(0f, 0.5f)] private float islandTopShift = 0f;
 
         [Header("3D island (built in code from the island art)")]
@@ -59,21 +59,25 @@ namespace SoulBind.UI
         [SerializeField, Range(0f, 1f)] private float cliffShade = 0.45f;
 
         [Header("Edge rocks (big rocks standing on the 3D island's rim)")]
-        [Tooltip("On: an unbroken ring of solid 3D rocks around the whole island, built from the sprites below (plain stone if there are none). Off: the sprites stand flat, facing the camera.")]
+        [Tooltip("Optional imported rock model or prefab. Each child mesh supplies a border variant, using its assigned materials. Takes priority over the sprite rocks.")]
+        [SerializeField] private GameObject edgeRockModel;
+        [Tooltip("On: an unbroken ring of extruded 3D rocks. Off: overlapping painted rocks cover the whole rim and face the camera, matching the avatars.")]
         [SerializeField] private bool edgeRocks3D = true;
         [Tooltip("Plain stone rocks only: world units from one rock to the next. Smaller = a denser ring, and more rocks.")]
         [SerializeField, Min(0.2f)] private float edgeRockSpacing = 0.7f;
-        [Tooltip("With sprites: y is the height of the tallest one, and the others keep their size next to it, " + "so the pixels stay one size. Plain stone rocks pick a height from x to y. In world units.")]
-        [SerializeField] private Vector2 edgeRockHeight = new Vector2(0.7f, 1.6f);
+        [Tooltip("Imported border rocks use 85–100% of y as their height before vertical scaling. With sprites, y is the tallest rock's height. Plain stone rocks pick a height from x to y. In world units.")]
+        [SerializeField] private Vector2 edgeRockHeight = new Vector2(0.55f, 1.15f);
+        [Tooltip("Extra vertical scale for imported border rocks, without widening their footprint.")]
+        [SerializeField, Min(0.1f)] private float edgeRockVerticalScale = 1f;
         [Tooltip("How far in from the rim the rocks stand, as a share of the island's radius.")]
         [SerializeField, Range(0f, 0.3f)] private float edgeRockInset = 0.05f;
 
         [Header("Edge rock art")]
         [Tooltip("Your rock art: the tallest stand in the middle of a formation, the rest at its sides.")]
         [SerializeField] private Sprite[] edgeRocks = new Sprite[0];
-        [Tooltip("How many rocks when they stand flat. The 3D ring uses as many as it takes to close.")]
-        [SerializeField, Range(0, 40)] private int edgeRockCount = 14;
-        [Tooltip("How many rocks stand together in each formation. 1 = spaced out singly around the rim.")]
+        [Tooltip("Minimum number of painted edge rocks. More are added to cover the complete rim. 0 hides the painted border.")]
+        [SerializeField, Range(0, 40)] private int edgeRockCount = 24;
+        [Tooltip("How many rocks in each repeating formation: one tall rock followed by smaller ones.")]
         [SerializeField, Range(1, 8)] private int edgeRockFormationSize = 3;
         [Tooltip("Multiplied over your rock art, to match it to the island. White = the art as drawn.")]
         [SerializeField] private Color edgeRockTint = new Color(1f, 0.9f, 0.85f);
@@ -121,6 +125,7 @@ namespace SoulBind.UI
         public Rect IslandCliffArea => islandCliffArea;
         public float CliffShade => cliffShade;
         public bool HasEdgeRockArt => edgeRocks != null && edgeRocks.Length > 0;
+        public GameObject EdgeRockModel => edgeRockModel;
         public bool EdgeRocks3D => edgeRocks3D;
         public float EdgeRockSpacing => edgeRockSpacing;
         public int EdgeRockArtCount => edgeRocks != null ? edgeRocks.Length : 0;
@@ -128,6 +133,7 @@ namespace SoulBind.UI
         public int EdgeRockFormationSize => edgeRockFormationSize;
         public Color EdgeRockTint => edgeRockTint;
         public Vector2 EdgeRockHeight => edgeRockHeight;
+        public float EdgeRockVerticalScale => edgeRockVerticalScale;
         public float EdgeRockInset => edgeRockInset;
         public Sprite LavaGlow => lavaGlow;
         public Color GlowColor => glowColor;

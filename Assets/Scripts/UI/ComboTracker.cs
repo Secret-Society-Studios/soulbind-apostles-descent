@@ -174,7 +174,7 @@ namespace SoulBind.UI
         // Shows how many cards of an element were played, or ACTIVE once the combo fires.
         private void Show(Box box, int played, bool triggered)
         {
-            Color dim = Color.Lerp(new Color(0.05f, 0.04f, 0.07f), box.Color, played == 1 ? 0.3f : 0.12f);
+            Color dim = Color.Lerp(UiKit.Background, box.Color, played == 1 ? 0.3f : 0.12f);
             box.Background.color = triggered ? Color.Lerp(box.Color, Color.black, 0.25f) : dim;
             box.Count.text = triggered ? "ACTIVE" : $"{played}/{ElementCombo.CardsNeeded}";
             Color text = triggered ? Color.white : played == 1 ? new Color(1f, 1f, 1f, 0.9f) : new Color(1f, 1f, 1f, 0.45f);
@@ -251,10 +251,9 @@ namespace SoulBind.UI
             tmp.fontSize = size;
             tmp.fontStyle = style;
             tmp.alignment = TextAlignmentOptions.Left;
-            tmp.color = Color.white;
+            tmp.color = UiKit.Text;
             tmp.raycastTarget = false;
-            if (GothicTheme.TitleFont != null && style == FontStyles.Bold)
-                tmp.font = GothicTheme.TitleFont;
+            UiKit.ApplyTypography(tmp, name == "Title");
             return tmp;
         }
     }

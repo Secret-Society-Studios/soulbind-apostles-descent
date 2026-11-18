@@ -8,23 +8,47 @@ namespace SoulBind.UI
 {
     /// <summary>
     /// The look from the SoulBind UI Screens design canvas, in one place: the colours, the two
-    /// fonts (Montserrat for titles and big buttons, Inter for everything else), rounded panels with a
+    /// fonts (Silkscreen for main text, Playfair Display SC for buttons), rounded panels with a
     /// thin border, and the four button styles. Menus build themselves from these helpers.
     /// Positions are in design pixels on a 1280 x 720 frame (see CreateFrame), measured from the
     /// frame's top-left corner, so numbers can be copied straight from the design.
     /// </summary>
     public static class UiKit
     {
+        // Keep the shared button frame around the supplied icon artwork.
+        public static void AddButtonIcon(TMP_Text label, Sprite sprite, bool iconOnly = false)
+        {
+            if (label == null || sprite == null) return;
+            var parent = (RectTransform)label.transform.parent;
+            var rect = CreateRect("Icon", parent);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(10f, 0f);
+            rect.sizeDelta = new Vector2(32f, 32f);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            if (iconOnly)
+            {
+                label.gameObject.SetActive(false);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = new Vector2(14f, 14f);
+                rect.offsetMax = new Vector2(-14f, -14f);
+            }
+            else label.rectTransform.offsetMin = new Vector2(48f, label.rectTransform.offsetMin.y);
+        }
+
         // ---------- Colours (from the design) ----------
 
-        public static readonly Color Background = Hex(0x0F0B16);
-        public static readonly Color Panel = Hex(0x1A1325);
-        public static readonly Color Raised = Hex(0x2A1F38);   // buttons and steppers
-        public static readonly Color Inset = Hex(0x120D1A);    // segmented controls, info rows
-        public static readonly Color Field = Hex(0x0C0912);    // text boxes
+        public static readonly Color Background = Hex(0x100F0D);
+        public static readonly Color Panel = Hex(0x1C1B19);
+        public static readonly Color Raised = Hex(0x2D2B27);
+        public static readonly Color Inset = Hex(0x161513);
+        public static readonly Color Field = Hex(0x100F0E);
         public static readonly Color GoldLine = Hex(0x8A6D3B); // panel borders
         public static readonly Color BronzeLine = Hex(0x5A4628);
-        public static readonly Color Line = Hex(0x3D3048);     // quiet borders and dividers
+        public static readonly Color Line = Hex(0x46413A);     // quiet borders and dividers
         public static readonly Color Gold = Hex(0xDBB261);
         public static readonly Color GoldBright = Hex(0xFFDB80);
         public static readonly Color Title = Hex(0xF2C766);
@@ -34,16 +58,21 @@ namespace SoulBind.UI
         public static readonly Color Muted = Hex(0xB8AA92);
         public static readonly Color PlayFill = Hex(0xB8862E);
         public static readonly Color PlayText = Hex(0x1A1008);
+        internal static readonly Color32 ButtonTextOutline = new Color32(12, 6, 11, 255);
         public static readonly Color ReadyFill = Hex(0x1F3A2A);
         public static readonly Color ReadyText = Hex(0x8FE0A8);
-        public static readonly Color OpenFill = Hex(0x241B30);
+        public static readonly Color OpenFill = Hex(0x262420);
+        public static readonly Color Scrim = new Color(0f, 0f, 0f, 0.7f);
+        public static readonly Color Vessel = new Color(0.90f, 0.40f, 0.45f);
+        public static readonly Color Corruption = new Color(0.55f, 0.30f, 0.70f);
+        public static readonly Color SevereCorruption = new Color(0.85f, 0.15f, 0.30f);
 
         public enum ButtonStyle
         {
-            Primary,   // gold, Montserrat capitals: the main action on a screen
-            Secondary, // dark purple, gold border, Inter
+            Primary,   // dark fill with bright gold emphasis: the main action
+            Secondary, // dark fill with a quiet border
             Ghost,     // no fill, quiet border, Inter
-            Outline    // dark purple, bright gold border, Montserrat capitals
+            Outline    // dark fill with a gold border: selected choices or supporting actions
         }
 
         // A colour from a 0xRRGGBB number.
@@ -57,6 +86,7 @@ namespace SoulBind.UI
         private static TMP_FontAsset _inter;
         private static TMP_FontAsset _interSemiBold;
         private static TMP_FontAsset _interBold;
+        private static TMP_FontAsset _buttonFont;
         private static bool _fontsLoaded;
         private static readonly Dictionary<int, Sprite> Fills = new Dictionary<int, Sprite>();
         private static readonly Dictionary<int, Sprite> Rings = new Dictionary<int, Sprite>();
@@ -70,14 +100,15 @@ namespace SoulBind.UI
             Rings.Clear();
         }
 
-        /// <summary>Montserrat Bold: titles, names and the big buttons. Null if the font is missing.</summary>
+        /// <summary>Silkscreen Bold: titles and names. Null if the font is missing.</summary>
         public static TMP_FontAsset Display { get { LoadFonts(); return _display; } }
-        /// <summary>Montserrat ExtraBold: the biggest titles.</summary>
+        /// <summary>Silkscreen Bold: the biggest titles.</summary>
         public static TMP_FontAsset DisplayHeavy { get { LoadFonts(); return _displayHeavy; } }
-        /// <summary>Inter: body text. Null if the font is missing (TextMesh Pro's default is used).</summary>
+        /// <summary>Silkscreen Regular: body text. The legacy property name keeps existing views compatible.</summary>
         public static TMP_FontAsset Inter { get { LoadFonts(); return _inter; } }
         public static TMP_FontAsset InterSemiBold { get { LoadFonts(); return _interSemiBold; } }
         public static TMP_FontAsset InterBold { get { LoadFonts(); return _interBold; } }
+        public static TMP_FontAsset ButtonFont { get { LoadFonts(); return _buttonFont; } }
 
         // The .ttf files in Resources/Fonts become TextMesh Pro fonts at runtime, so no font asset
         // has to be made by hand.
@@ -86,11 +117,13 @@ namespace SoulBind.UI
             if (_fontsLoaded)
                 return;
             _fontsLoaded = true;
-            _display = Make("Fonts/Montserrat-Bold");
-            _displayHeavy = Make("Fonts/Montserrat-ExtraBold") ?? _display;
-            _inter = Make("Fonts/Inter-Regular");
-            _interSemiBold = Make("Fonts/Inter-SemiBold") ?? _inter;
-            _interBold = Make("Fonts/Inter-Bold") ?? _interSemiBold;
+            _inter = Make("Fonts/Silkscreen-Regular");
+            _interBold = Make("Fonts/Silkscreen-Bold") ?? _inter;
+            _interSemiBold = _interBold;
+            _display = _interBold;
+            _displayHeavy = _display;
+            _buttonFont = Make("Fonts/PlayfairDisplaySC-Bold")
+                ?? Make("Fonts/PlayfairDisplaySC-Regular") ?? _interSemiBold;
         }
 
         // Makes a TextMeshPro font from a font in Resources, or null when it is missing.
@@ -198,7 +231,7 @@ namespace SoulBind.UI
             image.color = fill;
             image.raycastTarget = fill.a > 0f;
             if (fill == Panel)
-                UseMenuArt(image, UiSkin.Current != null ? UiSkin.Current.MenuPanel : null);
+                UseSkinArt(image, PanelArt);
             if (border.a > 0f && borderWidth > 0f)
             {
                 Image ring = AddBorder(rect, border, radius, borderWidth);
@@ -212,6 +245,13 @@ namespace SoulBind.UI
         /// True while the main menu is up. Selects the menu button palette and frame skin.
         /// </summary>
         public static bool MenuFrames { get; set; }
+
+        public static Sprite PanelArt => UiSkin.Current != null
+            ? (MenuFrames ? UiSkin.Current.MenuPanel : UiSkin.Current.GamePanel) : null;
+        public static Sprite ButtonArt => UiSkin.Current != null
+            ? (MenuFrames ? UiSkin.Current.MenuButton : UiSkin.Current.GameButton) : null;
+        public static Sprite FrameArt => UiSkin.Current != null
+            ? (MenuFrames ? UiSkin.Current.MenuFrame : UiSkin.Current.GameFrame) : null;
 
         // Off on every Play, even with domain reload turned off.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -228,22 +268,23 @@ namespace SoulBind.UI
         // The frame is tinted by the border's colour. No art keeps the thin rounded line.
         private static void UseFrameArt(Image ring)
         {
-            UiSkin skin = UiSkin.Current;
-            Sprite art = skin != null ? (MenuFrames ? skin.MenuFrame : skin.GameFrame) : null;
+            Sprite art = FrameArt;
             if (art == null || ring == null)
                 return;
             ring.sprite = art;
+            ring.color = Color.white;
             // Frame art may include an opaque centre; it must never cover the panel's content.
             ring.fillCenter = false;
             ring.pixelsPerUnitMultiplier = 1f;
         }
 
         // UiSkin's art, tinted by the box's colour. Null keeps the drawn rounded box.
-        private static void UseMenuArt(Image image, Sprite art)
+        private static void UseSkinArt(Image image, Sprite art)
         {
             if (art == null)
                 return;
             image.sprite = art;
+            image.color = Color.white;
             image.pixelsPerUnitMultiplier = 1f;
         }
 
@@ -275,8 +316,9 @@ namespace SoulBind.UI
         {
             RectTransform rect = CreateRect(name, parent);
             TextMeshProUGUI tmp = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            if (font != null)
-                tmp.font = font;
+            TMP_FontAsset resolvedFont = font != null ? font : Inter;
+            if (resolvedFont != null)
+                tmp.font = resolvedFont;
             tmp.text = text;
             tmp.fontSize = size;
             tmp.color = color;
@@ -289,59 +331,107 @@ namespace SoulBind.UI
 
         /// <summary>A button in one of the design's styles. Returns its label; the Button is on its parent.</summary>
         public static TMP_Text Button(Transform parent, string name, string text, ButtonStyle style,
-            UnityAction onClick, float fontSize = 0f, float radius = 10f)
+            UnityAction onClick, float fontSize = 0f, float radius = 10f, bool distinguishMenuStyles = false)
         {
-            Color fill, border, ink;
-            TMP_FontAsset font;
-            float borderWidth = 1f;
-            switch (style)
-            {
-                case ButtonStyle.Primary:
-                    fill = PlayFill; border = GoldBright; ink = PlayText; font = Display; borderWidth = 2f;
-                    break;
-                case ButtonStyle.Outline:
-                    fill = Raised; border = Gold; ink = Link; font = Display; borderWidth = 2f;
-                    break;
-                case ButtonStyle.Ghost:
-                    fill = new Color(0f, 0f, 0f, 0f); border = Line; ink = Soft; font = Inter;
-                    break;
-                default:
-                    fill = Raised; border = GoldLine; ink = Link; font = InterSemiBold;
-                    break;
-            }
-
-            // Both menus and the match use the same muted control palette.
-            fill = Inset;
-            border = Line;
-            ink = Text;
-            borderWidth = 1f;
-
-            RectTransform rect = Box(parent, name, fill, border, radius, borderWidth);
+            RectTransform rect = Box(parent, name, Inset, Line, radius);
             Image image = rect.GetComponent<Image>();
             image.raycastTarget = true; // a ghost button is clear but still clickable
-            UseMenuArt(image, UiSkin.Current != null ? UiSkin.Current.MenuButton : null);
-            UseFrame(rect);
             UnityEngine.UI.Button button = rect.gameObject.AddComponent<UnityEngine.UI.Button>();
             button.targetGraphic = image;
-            ColorBlock colors = button.colors;
-            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
-            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-            colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
-            button.colors = colors;
             if (onClick != null)
                 button.onClick.AddListener(onClick);
 
-            bool capitals = style == ButtonStyle.Primary || style == ButtonStyle.Outline;
-            float size = fontSize > 0f ? fontSize : (capitals ? 21f : 16f);
-            TMP_Text label = Label(rect, "Label", text, size, font, ink);
+            float size = fontSize > 0f ? fontSize : (style == ButtonStyle.Primary ? 21f : 16f);
+            TMP_Text label = Label(rect, "Label", text, size, ButtonFont, Text);
             Stretch(label.rectTransform, 4f);
             label.textWrappingMode = TextWrappingModes.NoWrap;
-            if (capitals)
-            {
-                label.fontStyle = FontStyles.UpperCase;
-                label.characterSpacing = 8f;
-            }
+            StyleButton(button, style, radius, distinguishMenuStyles);
             return label;
+        }
+
+        /// <summary>Shared fonts for runtime labels, including widgets built outside UiKit.</summary>
+        public static void ApplyTypography(TMP_Text text, bool heading = false, bool emphasized = false)
+        {
+            if (text == null)
+                return;
+            bool strong = emphasized || (text.fontStyle & FontStyles.Bold) != 0
+                || text.font == InterSemiBold || text.font == InterBold;
+            TMP_FontAsset font = text.GetComponentInParent<UnityEngine.UI.Button>(true) != null
+                ? ButtonFont : (heading ? Display : (strong ? InterSemiBold : Inter));
+            if (font == null)
+                return;
+            text.font = font;
+            text.fontStyle &= ~FontStyles.Bold; // the font asset already supplies its weight
+            if (font == ButtonFont)
+            {
+                text.outlineColor = ButtonTextOutline;
+                text.outlineWidth = 0.36f;
+                text.UpdateMeshPadding();
+            }
+        }
+
+        /// <summary>One control style for menu-built and scene-built buttons; layout and actions stay intact.</summary>
+        public static void StyleButton(UnityEngine.UI.Button button, ButtonStyle style = ButtonStyle.Secondary,
+            float radius = 10f, bool distinguishMenuStyles = false, bool useMainMenuArt = false)
+        {
+            Image image = button.targetGraphic as Image;
+            if (image == null)
+                image = button.GetComponent<Image>();
+            if (image == null)
+                return;
+            button.targetGraphic = image;
+            UiSkin skin = UiSkin.Current;
+            bool primary = style == ButtonStyle.Primary || style == ButtonStyle.Outline;
+            // Menu controls share the ember set; Quit alone uses the gray set.
+            if (MenuFrames && !distinguishMenuStyles)
+                primary = button.name != "Quit";
+            Sprite baseArt = useMainMenuArt && skin != null && skin.MenuButton != null ? skin.MenuButton : ButtonArt;
+            Sprite art = !primary && skin != null && skin.SecondaryButton != null
+                ? skin.SecondaryButton : baseArt;
+            image.sprite = art != null ? art : RoundedFill(radius);
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = art != null ? 1f : 2f;
+            image.color = style == ButtonStyle.Ghost && !MenuFrames
+                ? Color.clear : (art != null ? Color.white : Inset);
+
+            Color border = style == ButtonStyle.Primary ? GoldBright
+                : (style == ButtonStyle.Outline ? GoldLine : Line);
+            Transform frame = button.transform.Find("Border");
+            if (frame == null)
+                frame = button.transform.Find("ThemeFrame");
+            Image ring = frame != null ? frame.GetComponent<Image>()
+                : AddBorder((RectTransform)button.transform, border, radius, 1f);
+            ring.color = border;
+            UseFrameArt(ring);
+            // The button artwork already contains its border.
+            ring.enabled = art == null;
+            bool useStates = art != null && skin != null && (MenuFrames || style != ButtonStyle.Ghost);
+            button.transition = useStates ? Selectable.Transition.SpriteSwap : Selectable.Transition.ColorTint;
+            Sprite hover = skin != null ? (primary ? skin.MenuButtonHighlighted : skin.SecondaryButtonHighlighted) : null;
+            Sprite pressed = skin != null ? (primary ? skin.MenuButtonPressed : skin.SecondaryButtonPressed) : null;
+            button.spriteState = useStates ? new SpriteState
+            {
+                highlightedSprite = hover != null ? hover : art,
+                selectedSprite = hover != null ? hover : art,
+                pressedSprite = pressed != null ? pressed : art,
+                disabledSprite = skin.SecondaryButton != null ? skin.SecondaryButton : art
+            } : default;
+
+            ColorBlock colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
+            colors.selectedColor = colors.highlightedColor;
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
+            colors.colorMultiplier = 1f;
+            colors.fadeDuration = 0.15f;
+            button.colors = colors;
+            foreach (TMP_Text label in button.GetComponentsInChildren<TMP_Text>(true))
+            {
+                ApplyTypography(label, emphasized: true);
+                label.color = art != null ? Text : (style == ButtonStyle.Primary ? GoldBright : Text);
+                label.characterSpacing = 0f;
+            }
         }
 
         /// <summary>A thin horizontal line.</summary>

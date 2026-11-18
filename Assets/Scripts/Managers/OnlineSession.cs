@@ -466,7 +466,7 @@ namespace SoulBind.Online
         }
 
         /// <summary>Host only: takes everyone in the room to the match scene. seats includes the bots.</summary>
-        public string StartMatch(string gameSceneName, int seats)
+        public string StartMatch(string gameSceneName, int seats, int turnSeconds)
         {
             NetworkManager network = NetworkManager.Singleton;
             if (!IsHost || network == null || !network.IsListening || network.SceneManager == null)
@@ -481,7 +481,7 @@ namespace SoulBind.Online
                     return "Wait for everyone’s avatar colour to be confirmed.";
             }
 
-            MatchSettings.SetOnline(Mathf.Max(seats, PlayerCount));
+            MatchSettings.SetOnline(Mathf.Max(seats, PlayerCount), turnSeconds);
             LockRoom();
             SceneEventProgressStatus status = network.SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
             if (status != SceneEventProgressStatus.Started)

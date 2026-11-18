@@ -22,9 +22,9 @@ namespace SoulBind.UI
         [Tooltip("On: the pile sits on the screen beside your hand. Off: it lies on the table by the board.")]
         [SerializeField] private bool onScreen = true;
         [Tooltip("Where it sits on the screen: pixels from the middle of a 1080-pixel-high screen.")]
-        [SerializeField] private Vector2 screenOffset = new Vector2(480f, -440f);
+        [SerializeField] private Vector2 screenOffset = new Vector2(480f, -410f);
         [Tooltip("The pile card's height on the screen, in pixels of a 1080-pixel-high screen.")]
-        [SerializeField] private float screenCardHeight = 150f;
+        [SerializeField] private float screenCardHeight = 190f;
         [SerializeField] private CardView cardPrefab;
         [Tooltip("The cards are created under this, oldest first, so the newest is drawn on top.")]
         [SerializeField] private RectTransform stack;
@@ -60,6 +60,19 @@ namespace SoulBind.UI
 
         private void Awake()
         {
+            if (emptyText != null)
+            {
+                emptyText.enableAutoSizing = false;
+                emptyText.fontSize = 26f;
+                emptyText.color = Color.white;
+            }
+            if (countText != null)
+            {
+                countText.enableAutoSizing = false;
+                countText.fontSize = 36f;
+                RectTransform rect = countText.rectTransform;
+                rect.sizeDelta = new Vector2(rect.sizeDelta.x, 46f);
+            }
             if (glow != null)
                 glow.enabled = false;
         }

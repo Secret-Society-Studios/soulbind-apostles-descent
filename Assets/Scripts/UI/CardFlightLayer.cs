@@ -237,11 +237,11 @@ namespace SoulBind.UI
 
         private void Update()
         {
-            UpdateEmbers(Time.unscaledDeltaTime);
+            UpdateEmbers(Time.deltaTime);
             if (ActiveCount == 0)
                 return;
 
-            float delta = Time.unscaledDeltaTime;
+            float delta = Time.deltaTime;
             for (int i = 0; i < _flights.Count; i++)
             {
                 Flight flight = _flights[i];

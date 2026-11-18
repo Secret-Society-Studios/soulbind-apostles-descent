@@ -111,11 +111,13 @@ namespace SoulBind.Core
             return lost;
         }
 
-        // Adds Corruption; there is no cap here, the match checks the limit.
-        public void AddCorruption(int amount)
+        // Adds Corruption up to the rules limit.
+        public int AddCorruption(int amount)
         {
             RequireNonNegative(amount, nameof(amount));
-            Corruption += amount;
+            int gained = Math.Min(amount, GameConstants.MaxCorruption - Corruption);
+            Corruption += gained;
+            return gained;
         }
 
         // Lowers Corruption, never below zero.
@@ -260,7 +262,7 @@ namespace SoulBind.Core
             Position = position;
             Vessel = vessel;
             Souls = souls;
-            Corruption = corruption;
+            Corruption = Math.Max(0, Math.Min(corruption, GameConstants.MaxCorruption));
             Shield = shield;
             TurnsStarted = turnsStarted;
             _timedEffects.Clear();

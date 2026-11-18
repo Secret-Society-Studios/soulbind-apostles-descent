@@ -20,10 +20,12 @@ namespace SoulBind.UI
     public sealed class DiscardViewer : MonoBehaviour
     {
         private const float CellHeight = 230f;
-        private static readonly Color DimColor = new Color(0f, 0f, 0f, 0.72f);
+        private static readonly Color DimColor = UiKit.Scrim;
 
-        /// <summary>True while any discard viewer is open (MatchController leaves Esc to it then).</summary>
+        /// <summary>True while any discard viewer is open.</summary>
         public static bool IsAnyOpen { get; private set; }
+        private static int _escapeFrame = -1;
+        internal static bool OwnsEscape => IsAnyOpen || _escapeFrame == Time.frameCount;
 
         private MatchController _controller;
         private CardView _cardPrefab;
@@ -38,7 +40,11 @@ namespace SoulBind.UI
 
         // Reset on every Play, even with domain reload turned off.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOnPlay() => IsAnyOpen = false;
+        private static void ResetOnPlay()
+        {
+            IsAnyOpen = false;
+            _escapeFrame = -1;
+        }
 
         // Creates the full discard list popup, hidden until opened.
         public static DiscardViewer Create(Canvas canvas, MatchController controller, CardView cardPrefab,
@@ -49,6 +55,7 @@ namespace SoulBind.UI
             var root = (RectTransform)go.transform;
             root.SetParent(canvas.transform, false);
             Stretch(root);
+            UiKit.OnTop(go, 530); // above match dialogs, including leave confirmation
 
             DiscardViewer viewer = go.AddComponent<DiscardViewer>();
             viewer._controller = controller;
@@ -90,7 +97,10 @@ namespace SoulBind.UI
         {
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                _escapeFrame = Time.frameCount;
                 Close();
+            }
         }
 
         /// <summary>Shows the pile as it is now. DiscardPileView also calls it as each flying card lands.</summary>
@@ -237,8 +247,7 @@ namespace SoulBind.UI
             text.color = color;
             text.alignment = TextAlignmentOptions.Center;
             text.raycastTarget = false;
-            if (title && GothicTheme.TitleFont != null)
-                text.font = GothicTheme.TitleFont;
+            UiKit.ApplyTypography(text, title);
             return text;
         }
 

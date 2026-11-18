@@ -4,40 +4,37 @@ using SoulBind.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace SoulBind.UI
 {
     /// <summary>
-    /// The play queue, top-left (the match layout mockup). While an attack builds, the cards played
-    /// into it line up in order: a number, the real card, its name and stats.
+    /// The play queue, bottom-left. Queued cards stack upward with their real artwork and stats.
     /// Cards whose element combo is active glow and carry a COMBO tag. Under the list sit the four
-    /// element counters (they replace the old combo panel), the total ATK and its target, and the
-    /// ATTACK button, which Strikes. MatchHud creates it at runtime, so it needs no setup.
+    /// element counters, the total ATK and its target. ActionBar handles executing the stack.
     /// </summary>
     public sealed class PlayQueue : MonoBehaviour
     {
         // Sizes in canvas pixels (the canvas is 1920 x 1080). Phones draw it at PhoneScale.
-        private const float Width = 330f;
+        private const float Width = 350f;
         private const float Left = 30f;
-        private const float Top = 150f;           // below the portraits / turn order
+        private const float Bottom = 280f;        // keep the footer and its drop guide clear of the hand
         private const float Pad = 14f;
         private const float HeaderHeight = 26f;
-        private const float RowHeight = 64f;
-        private const float RowGap = 8f;
-        private const float ThumbWidth = 44f;
-        private const float ThumbHeight = 62f;        // the card art's 5:7
+        private const float CardWidth = 200f;
+        private const float RowHeight = 280f;
+        private const float StackStep = 52f;
+        private const float MaxStackHeight = 480f;
         private const float ChipHeight = 26f;
         private const float TotalHeight = 30f;
-        private const float ButtonHeight = 62f;
-        private const float Scale = 1.25f;        // the whole panel, so it reads at a glance
-        private const float PhoneScale = 0.8f;    // on top of Scale
+        private const float Scale = 0.95f;
+        private const float PhoneScale = 0.88f;
         private const int MaxRows = 8;             // more cards than this are not listed
 
         private static readonly string[] ElementNames = { "RADIANCE", "CELESTE", "CRIMSON", "NOCTURNE" };
-        private static readonly Color RowColor = new Color(0.13f, 0.10f, 0.18f, 1f);
-        private static readonly Color RowEdge = new Color(0.23f, 0.17f, 0.28f, 1f);
-        private static readonly Color Parchment = new Color(0.92f, 0.86f, 0.71f, 1f);
-        private static readonly Color SubText = new Color(0.81f, 0.76f, 0.68f, 1f);
+        private static readonly Color RowColor = UiKit.Inset;
+        private static readonly Color RowEdge = UiKit.Line;
+        private static readonly Color SubText = UiKit.Soft;
         private static readonly Color TargetBlue = new Color(0.44f, 0.63f, 1f, 1f);
 
         private sealed class Row
@@ -45,9 +42,8 @@ namespace SoulBind.UI
             public RectTransform Rect;
             public Image Background;
             public Image Edge;
-            public Image ThumbFrame;
-            public Image ThumbBand;
-            public CardBody ThumbCard;
+            public Image ElementIcon;
+            public CardBody Card;
             public TMP_Text Number;
             public TMP_Text Name;
             public TMP_Text Stats;
@@ -62,20 +58,24 @@ namespace SoulBind.UI
             public Image Background;
             public Image Ring;
             public TMP_Text Label;
-            public Color Color;
+            public string Prefix;
         }
 
         private readonly Row[] _rows = new Row[MaxRows];
         private readonly Chip[] _chips = new Chip[ElementCombo.ElementCount];
         private MatchController _controller;
         private RectTransform _root;
+        private RectTransform _summary;
         private TMP_Text _title;
-        private TMP_Text _info;
-        private TMP_Text _empty;
         private TMP_Text _total;
         private TMP_Text _target;
-        private Button _attack;
-        private TMP_Text _attackLabel;
+        private RectTransform _dropGuide;
+        private MaskableGraphic _dropArrow;
+        private Match _shownMatch;
+        private int _shownOwner;
+        private int _shownCount;
+        private bool _shownEngaged;
+        private BoardView.ColorVisionMode _shownPalette;
 
         // Creates the play queue panel on the HUD.
         public static PlayQueue Create(RectTransform hudRoot, MatchController controller)
@@ -84,9 +84,8 @@ namespace SoulBind.UI
             go.layer = hudRoot.gameObject.layer;
             var rect = (RectTransform)go.transform;
             rect.SetParent(hudRoot, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(Left, -Top);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(Left, Bottom);
             float scale = Application.isMobilePlatform ? Scale * PhoneScale : Scale;
             rect.localScale = Vector3.one * scale;
 
@@ -112,23 +111,19 @@ namespace SoulBind.UI
         {
             Image panel = AddImage(root.gameObject);
             GothicTheme.StylePanel(panel, true);
+            panel.enabled = false;
+            Transform panelFrame = root.Find("ThemeFrame");
+            if (panelFrame != null) panelFrame.gameObject.SetActive(false);
 
-            float inner = Width - 2f * Pad;
             _title = NewText("Title", root, "PLAY QUEUE", 16f, FontStyles.Bold);
-            Place(_title.rectTransform, Pad, Pad, inner * 0.5f, HeaderHeight);
             _title.color = GothicTheme.Gold;
             _title.characterSpacing = 4f;
-            _info = NewText("Info", root, "", 15f, FontStyles.Normal);
-            Place(_info.rectTransform, Pad + inner * 0.4f, Pad, inner * 0.6f, HeaderHeight);
-            _info.alignment = TextAlignmentOptions.Right;
-            _info.color = SubText;
 
             for (int i = 0; i < _rows.Length; i++)
                 _rows[i] = BuildRow(root, i);
 
-            _empty = NewText("Empty", root, "", 15f, FontStyles.Normal);
-            _empty.alignment = TextAlignmentOptions.Center;
-            _empty.color = SubText;
+            _summary = UiKit.Box(root, "StackTotals", UiKit.Panel, UiKit.GoldLine, 10f);
+            _summary.GetComponent<Image>().raycastTarget = false;
 
             for (int e = 0; e < _chips.Length; e++)
                 _chips[e] = BuildChip(root, e);
@@ -138,87 +133,100 @@ namespace SoulBind.UI
             _target = NewText("Target", root, "", 18f, FontStyles.Bold);
             _target.alignment = TextAlignmentOptions.Right;
             _target.color = TargetBlue;
-
-            RectTransform button = NewRect("AttackButton", root);
-            Image buttonImage = AddImage(button.gameObject);
-            buttonImage.raycastTarget = true;
-            buttonImage.color = GothicTheme.StrikeButtonColor;
-            _attack = button.gameObject.AddComponent<Button>();
-            _attack.targetGraphic = buttonImage;
-            _attack.onClick.AddListener(OnButton);
-            GothicTheme.StyleButton(_attack);
-            _attackLabel = NewText("Label", button, "ATTACK", 26f, FontStyles.Bold);
-            Stretch(_attackLabel.rectTransform);
-            _attackLabel.alignment = TextAlignmentOptions.Center;
-            _attackLabel.color = GothicTheme.GoldBright;
-            _attackLabel.characterSpacing = 6f;
+            _dropGuide = NewRect("CardDropGuide", root);
+            Sprite arrow = UiSkin.Current != null ? UiSkin.Current.MenuBackButton : null;
+            if (arrow != null)
+            {
+                RectTransform icon = NewRect("Arrow", _dropGuide);
+                Place(icon, 0f, 18f, 106f, 80f);
+                Image image = AddImage(icon.gameObject);
+                image.sprite = arrow;
+                image.preserveAspect = true;
+                _dropArrow = image;
+            }
+            else
+            {
+                _dropArrow = _dropGuide.gameObject.AddComponent<QueueGuideArrow>();
+                _dropArrow.raycastTarget = false;
+                var outline = _dropGuide.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0.08f, 0.04f, 0.02f, 0.95f);
+                outline.effectDistance = new Vector2(4f, 4f);
+            }
+            TMP_Text label = NewText("DropLabel", _dropGuide, "QUEUE CARD", 22f, FontStyles.Bold);
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = arrow != null ? UiKit.GoldBright : UiKit.PlayText;
+            Place(label.rectTransform, arrow != null ? 106f : 85f, 33f, 142f, 50f);
+            _dropGuide.gameObject.SetActive(false);
         }
 
-        // ATTACK strikes in an attack; PLAY resolves cards played without one.
-        private void OnButton()
+        internal bool ContainsDrop(Vector2 point)
         {
-            Match match = _controller.CurrentMatch;
-            if (match == null)
-                return;
-            if (match.Engagement == EngagementState.Engaged)
-                _controller.Strike();
-            else
-                _controller.PlayQueued();
+            if (!_root.gameObject.activeInHierarchy)
+                return false;
+            Canvas canvas = _root.GetComponentInParent<Canvas>().rootCanvas;
+            Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            return RectTransformUtility.RectangleContainsScreenPoint(_root, point, camera)
+                || (_dropGuide.gameObject.activeSelf
+                    && RectTransformUtility.RectangleContainsScreenPoint(_dropGuide, point, camera));
+        }
+
+        internal void ShowDropGuide(bool dragging, bool overQueue = false)
+        {
+            _dropGuide.gameObject.SetActive(dragging);
+            _dropArrow.color = overQueue ? Color.white
+                : _dropArrow is Image ? new Color(1f, 1f, 1f, 0.8f) : UiKit.GoldBright;
         }
 
         // Builds one queued card row.
         private Row BuildRow(RectTransform root, int index)
         {
-            float inner = Width - 2f * Pad;
+            float inner = CardWidth;
             var row = new Row { Rect = NewRect("Row" + (index + 1), root) };
-            row.Rect.sizeDelta = new Vector2(inner, RowHeight);
+            row.Rect.sizeDelta = new Vector2(CardWidth, RowHeight);
             row.Background = AddImage(row.Rect.gameObject);
-            row.Edge = GothicTheme.AddThemeFrame(row.Rect, RowEdge, 2f);
+            UiKit.Round(row.Background, 16f);
+            row.Edge = UiKit.AddBorder(row.Rect, RowEdge, 16f, 1.5f);
+            var shadow = row.Rect.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
+            shadow.effectDistance = new Vector2(0f, -5f);
 
             // Tapping a row takes that card back into the hand.
             row.Background.raycastTarget = true;
             row.Back = row.Rect.gameObject.AddComponent<Button>();
             row.Back.targetGraphic = row.Background;
             row.Back.transition = Selectable.Transition.None;
+            var drag = row.Rect.gameObject.AddComponent<QueueRowDrag>();
+            drag.Queue = this;
+            drag.Slot = index;
             int slot = index;
             row.Back.onClick.AddListener(() => _controller.ReturnQueuedCard(slot));
 
-            // The number in a small gold-rimmed badge.
+            // The step sits above the name, like a small card header.
             RectTransform badge = NewRect("Badge", row.Rect);
-            Place(badge, 10f, (RowHeight - 28f) / 2f, 28f, 28f);
+            Place(badge, 76f, 14f, inner - 90f, 22f);
             Image badgeImage = AddImage(badge.gameObject);
-            badgeImage.color = new Color(0.07f, 0.05f, 0.09f, 1f);
-            GothicTheme.AddThemeFrame(badge, GothicTheme.Gold, 4f);
-            row.Number = NewText("Number", badge, "", 15f, FontStyles.Bold);
+            badgeImage.color = Color.clear;
+            row.Number = NewText("Number", badge, "", 14f, FontStyles.Bold);
             Stretch(row.Number.rectTransform);
-            row.Number.alignment = TextAlignmentOptions.Center;
+            row.Number.alignment = TextAlignmentOptions.Left;
             row.Number.color = GothicTheme.GoldBright;
 
-            // A tiny card: element-coloured frame, parchment face, a coloured band on top.
-            RectTransform thumb = NewRect("Thumb", row.Rect);
-            Place(thumb, 48f, (RowHeight - ThumbHeight) / 2f, ThumbWidth, ThumbHeight);
-            row.ThumbFrame = AddImage(thumb.gameObject);
-            RectTransform face = NewRect("Face", thumb);
-            Stretch(face);
-            face.offsetMin = new Vector2(3f, 3f);
-            face.offsetMax = new Vector2(-3f, -3f);
-            AddImage(face.gameObject).color = Parchment;
-            RectTransform band = NewRect("Band", face);
-            band.anchorMin = new Vector2(0f, 0.6f);
-            band.anchorMax = Vector2.one;
-            band.offsetMin = band.offsetMax = Vector2.zero;
-            row.ThumbBand = AddImage(band.gameObject);
-            row.ThumbCard = CardBody.Create(thumb, thumb.childCount); // over the placeholder, when there is art
+            RectTransform icon = NewRect("ElementIcon", row.Rect);
+            Place(icon, 14f, 20f, 48f, 52f);
+            row.ElementIcon = AddImage(icon.gameObject);
+            row.ElementIcon.preserveAspect = true;
 
-            float textX = 48f + ThumbWidth + 12f;
-            row.Name = NewText("Name", row.Rect, "", 17f, FontStyles.Bold);
-            Place(row.Name.rectTransform, textX, 8f, inner - textX - 8f, 26f);
+            float textX = 76f;
+            row.Name = NewText("Name", row.Rect, "", 23f, FontStyles.Bold);
+            Place(row.Name.rectTransform, textX, 38f, inner - textX - 12f, 44f);
             row.Name.color = GothicTheme.TextColor;
             row.Name.overflowMode = TextOverflowModes.Ellipsis;
-            row.Name.textWrappingMode = TextWrappingModes.NoWrap;
-            row.Stats = NewText("Stats", row.Rect, "", 14f, FontStyles.Normal);
-            Place(row.Stats.rectTransform, textX, 34f, inner - textX - 8f, 22f);
+            row.Name.textWrappingMode = TextWrappingModes.Normal;
+            row.Stats = NewText("Stats", row.Rect, "", 12f, FontStyles.Normal);
+            Place(row.Stats.rectTransform, 18f, 84f, inner - 36f, 24f);
             row.Stats.color = SubText;
+            // Use the same full card renderer as the hand, over the missing-art fallback.
+            row.Card = CardBody.Create(row.Rect, row.Rect.childCount);
 
             // COMBO tag on the right edge, only on cards whose combo is active.
             RectTransform tag = NewRect("ComboTag", row.Rect);
@@ -234,13 +242,28 @@ namespace SoulBind.UI
             return row;
         }
 
+        public void DropRow(int from, PointerEventData data)
+        {
+            if (!_controller.IsLocalTurn) return;
+            for (int i = _rows.Length - 1; i >= 0; i--)
+                if (_rows[i].Rect.gameObject.activeInHierarchy &&
+                    RectTransformUtility.RectangleContainsScreenPoint(_rows[i].Rect, data.position, data.pressEventCamera))
+                {
+                    _controller.ReorderQueuedCard(from, i);
+                    return;
+                }
+        }
+
         // Builds one element chip that counts toward a combo.
         private Chip BuildChip(RectTransform root, int element)
         {
+            var cardElement = (SoulBind.Core.Element)element;
+            CardArtLibrary art = CardArtLibrary.Current;
+            Sprite medallion = art != null ? art.GetElement(cardElement) : null;
             var chip = new Chip
             {
                 Rect = NewRect(ElementNames[element], root),
-                Color = CardView.GetElementColor((SoulBind.Core.Element)element),
+                Prefix = medallion != null ? "" : ElementNames[element].Substring(0, 3) + " ",
             };
             chip.Background = AddImage(chip.Rect.gameObject);
             chip.Ring = GothicTheme.AddThemeFrame(chip.Rect, Color.white, 4f);
@@ -248,28 +271,63 @@ namespace SoulBind.UI
             Stretch(chip.Label.rectTransform);
             chip.Label.alignment = TextAlignmentOptions.Center;
             chip.Label.color = new Color(0.07f, 0.05f, 0.10f, 1f);
+            if (medallion != null)
+            {
+                const float inset = 4f;
+                float iconSize = ChipHeight - 2f * inset;
+                RectTransform icon = NewRect("ElementIcon", chip.Rect);
+                Place(icon, inset, inset, iconSize, iconSize);
+                Image image = AddImage(icon.gameObject);
+                image.sprite = medallion;
+                image.preserveAspect = true;
+                chip.Label.rectTransform.offsetMin = new Vector2(inset + iconSize, 0f);
+            }
             return chip;
         }
 
         // ---------- Showing the turn ----------
 
+        private void LateUpdate()
+        {
+            if (_shownPalette != BoardView.ColorVision)
+                Refresh();
+        }
+
         // Reads the turn in progress after every change.
         private void Refresh()
         {
+            _shownPalette = BoardView.ColorVision;
             Match match = _controller != null ? _controller.CurrentMatch : null;
             bool visible = match != null && !match.IsOver && match.CurrentApostle != null;
             _root.gameObject.SetActive(visible);
             if (!visible)
+            {
+                _shownMatch = null;
                 return;
+            }
 
             bool yours = match.CurrentApostle.Id == _controller.ViewerId;
             bool engaged = match.Engagement == EngagementState.Engaged;
             var cards = match.AttackCards;
+            int owner = match.CurrentApostle.Id;
+            if (yours && _shownMatch == match && owner == _shownOwner)
+            {
+                int previous = engaged && !_shownEngaged ? 0 : _shownCount;
+                for (int note = previous; note < cards.Count; note++)
+                    GameAudio.PlayCardStackNote(note);
+            }
+            _shownMatch = match;
+            _shownOwner = owner;
+            _shownCount = cards.Count;
+            _shownEngaged = engaged;
             int shown = Mathf.Min(cards.Count, MaxRows);
             float inner = Width - 2f * Pad;
-            float y = Pad + HeaderHeight + 8f;
+            float y = Pad;
 
             int capacity = 0;
+            int attack = 0;
+            int defense = 0;
+            float step = shown > 1 ? Mathf.Min(StackStep, (MaxStackHeight - RowHeight) / (shown - 1)) : StackStep;
             for (int i = 0; i < _rows.Length; i++)
             {
                 Row row = _rows[i];
@@ -279,71 +337,63 @@ namespace SoulBind.UI
                     continue;
                 CardDefinition card = CardCatalog.Get(cards[i]);
                 capacity += card.Cap;
+                attack += CardAttack.Of(cards[i]);
+                defense += card.Defense;
                 ShowRow(row, i, card, CardAttack.Of(cards[i]), match.IsComboTriggered(card.Element));
                 row.Back.interactable = yours && _controller.IsLocalTurn;
-                Place(row.Rect, Pad, y, inner, RowHeight);
-                y += RowHeight + RowGap;
+                Place(row.Rect, Pad + (inner - CardWidth) / 2f + (i % 2 == 0 ? -8f : 8f),
+                    y + (shown - 1 - i) * step, CardWidth, RowHeight);
+                row.Rect.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 4f : -4f);
+            }
+            _total.gameObject.SetActive(shown > 0);
+            _target.gameObject.SetActive(shown > 0 && engaged);
+            if (shown > 0)
+            {
+                y += (shown - 1) * step + RowHeight + 24f;
+                _total.text = $"<color=#E75A60>ATK {(engaged ? match.PendingAttack : attack)}</color>  <color=#6DB8D2>DEF {defense}</color>  <color=#EBC65F>CAP {capacity}</color>";
+                _target.text = engaged ? "on " + PlayerNames.Get(match.EngagedTargetId) : "";
+                Place(_total.rectTransform, Pad, y, inner, TotalHeight);
+                Place(_target.rectTransform, Pad, y + TotalHeight, inner, TotalHeight);
+                y += TotalHeight + (engaged ? TotalHeight : 0f) + 6f;
             }
 
+            // The bottom pivot keeps the footer and drop guide fixed as the card area grows above them.
             _title.text = yours ? "PLAY QUEUE" : PlayerNames.Get(match.CurrentApostle.Id).ToUpperInvariant();
-            _info.text = shown == 1 ? $"1 card · {capacity} Capacity" : $"{shown} cards · {capacity} Capacity";
+            Place(_title.rectTransform, Pad, y, inner, HeaderHeight);
+            Place(_dropGuide, Width + 8f, y - 38f, 248f, 116f);
 
-            // Empty: how to start. Your own queue: how to take a card back.
-            bool canReturn = shown > 0 && yours && _controller.IsLocalTurn;
-            _empty.gameObject.SetActive(shown == 0 || canReturn);
-            if (shown == 0 || canReturn)
-            {
-                if (canReturn)
-                    _empty.text = "Tap a card to take it back";
-                else
-                    _empty.text = yours ? "Play a card, or drag one onto an enemy" : "No cards yet";
-                Place(_empty.rectTransform, Pad, y, inner, 40f);
-                y += 40f + RowGap;
-            }
+            float summaryTop = y + HeaderHeight + 12f;
+            y = summaryTop + 4f;
+            y = ShowChips(match, y, inner);
+            Place(_summary, Pad - 4f, summaryTop - 4f, inner + 8f, y - summaryTop);
+            y += 8f;
 
-            y = ShowChips(match, y + 4f, inner);
-
-            _total.gameObject.SetActive(engaged);
-            _target.gameObject.SetActive(engaged);
-            if (engaged)
-            {
-                _total.text = $"Total <b><color=#F5EBD8>ATK {match.PendingAttack}</color></b>";
-                _target.text = "on " + PlayerNames.Get(match.EngagedTargetId);
-                Place(_total.rectTransform, Pad, y, inner * 0.5f, TotalHeight);
-                Place(_target.rectTransform, Pad + inner * 0.4f, y, inner * 0.6f, TotalHeight);
-                y += TotalHeight + 6f;
-            }
-
-            // Only the player sees the button: ATTACK in an attack, PLAY for cards played without one.
-            bool canStrike = yours && shown > 0 && _controller.IsLocalTurn;
-            _attack.gameObject.SetActive(canStrike);
-            if (canStrike)
-            {
-                _attackLabel.text = engaged ? "ATTACK" : "PLAY";
-                ((Image)_attack.targetGraphic).color = engaged ? GothicTheme.StrikeButtonColor : GothicTheme.ButtonColor;
-                Place((RectTransform)_attack.transform, Pad, y, inner, ButtonHeight);
-                y += ButtonHeight;
-            }
             _root.sizeDelta = new Vector2(Width, y + Pad);
         }
 
         // Fills a row with a queued card's number, name and attack.
         private static void ShowRow(Row row, int index, CardDefinition card, int attack, bool combo)
         {
-            Color element = CardView.GetElementColor(card.Element);
-            row.Number.text = (index + 1).ToString();
+            Color element = BoardView.ElementIndicatorColor(card.Element);
+            row.Number.text = $"STEP {index + 1} · {ElementNames[(int)card.Element]}";
+            row.Number.color = element;
             row.Name.text = card.Name;
-            row.Stats.text = $"{card.Element} · A{attack} D{card.Defense} C{card.Cap}";
-            row.ThumbFrame.color = element;
-            row.ThumbBand.color = element;
+            row.Stats.text = $"<color=#E75A60>ATK {attack}</color>   <color=#6DB8D2>DEF {card.Defense}</color>   <color=#EBC65F>CAP {card.Cap}</color>";
             CardArtLibrary art = CardArtLibrary.Current;
             Sprite front = art != null ? art.GetFront(card.Id) : null;
-            row.ThumbCard.Show(front);
-            row.ThumbCard.enabled = front != null;
+            row.Card.Show(front);
+            row.Card.enabled = front != null;
+            row.Number.transform.parent.gameObject.SetActive(front == null);
+            row.Name.gameObject.SetActive(front == null);
+            row.Stats.gameObject.SetActive(front == null);
+            Sprite medallion = art != null ? art.GetElement(card.Element) : null;
+            row.ElementIcon.sprite = medallion;
+            row.ElementIcon.enabled = front == null && medallion != null;
 
             // A card whose combo is active glows in its element's colour.
-            row.Background.color = combo ? Color.Lerp(RowColor, element, 0.35f) : RowColor;
-            row.Edge.color = combo ? element : RowEdge;
+            row.Background.color = front != null ? Color.clear : RowColor;
+            row.Edge.enabled = front == null;
+            row.Edge.color = element;
             row.ComboTag.SetActive(combo);
             row.ComboTagImage.color = element;
         }
@@ -359,8 +409,8 @@ namespace SoulBind.UI
                 var element = (SoulBind.Core.Element)e;
                 bool active = match.IsComboTriggered(element);
                 int played = Mathf.Min(match.GetElementsPlayedThisTurn(element), ElementCombo.CardsNeeded);
-                chip.Label.text = $"{ElementNames[e].Substring(0, 3)} {played}/{ElementCombo.CardsNeeded}";
-                Color color = chip.Color;
+                chip.Label.text = $"{chip.Prefix}{played}/{ElementCombo.CardsNeeded}";
+                Color color = BoardView.ElementIndicatorColor(element);
                 color.a = active ? 1f : 0.55f;
                 chip.Background.color = color;
                 chip.Ring.enabled = active;
@@ -416,11 +466,90 @@ namespace SoulBind.UI
             tmp.fontSize = size;
             tmp.fontStyle = style;
             tmp.alignment = TextAlignmentOptions.MidlineLeft;
-            tmp.color = Color.white;
+            tmp.color = UiKit.Text;
             tmp.raycastTarget = false;
-            if (GothicTheme.TitleFont != null && style == FontStyles.Bold)
-                tmp.font = GothicTheme.TitleFont;
+            UiKit.ApplyTypography(tmp, name == "Title");
             return tmp;
+        }
+    }
+    [RequireComponent(typeof(CanvasRenderer))]
+    internal sealed class QueueGuideArrow : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            Rect r = rectTransform.rect;
+            float neck = r.xMin + r.width * 0.33f;
+            float top = r.center.y + r.height * 0.23f;
+            float bottom = r.center.y - r.height * 0.23f;
+            mesh.AddVert(new Vector2(r.xMin, r.center.y), color, Vector2.zero);
+            mesh.AddVert(new Vector2(neck, r.yMax), color, Vector2.zero);
+            mesh.AddVert(new Vector2(neck, r.yMin), color, Vector2.zero);
+            mesh.AddVert(new Vector2(neck, top), color, Vector2.zero);
+            mesh.AddVert(new Vector2(r.xMax, top), color, Vector2.zero);
+            mesh.AddVert(new Vector2(r.xMax, bottom), color, Vector2.zero);
+            mesh.AddVert(new Vector2(neck, bottom), color, Vector2.zero);
+            mesh.AddTriangle(0, 1, 2);
+            mesh.AddTriangle(3, 4, 5);
+            mesh.AddTriangle(3, 5, 6);
+        }
+    }
+
+    public sealed class QueueRowDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+    {
+        public PlayQueue Queue;
+        public int Slot;
+        private RectTransform _ghost;
+        private CanvasGroup _group;
+
+        public void OnBeginDrag(PointerEventData data)
+        {
+            data.eligibleForClick = false;
+            if (!GetComponent<Button>().interactable) return;
+            // Keep the original row as a drop target while its lifted copy follows the pointer.
+            _ghost = Instantiate((RectTransform)transform, transform.parent);
+            _ghost.name = "DraggedQueueCard";
+            _ghost.SetAsLastSibling();
+            _ghost.GetComponent<QueueRowDrag>().enabled = false;
+            var ghostGroup = _ghost.gameObject.AddComponent<CanvasGroup>();
+            ghostGroup.blocksRaycasts = false;
+            ghostGroup.interactable = false;
+            _ghost.localScale *= 1.08f;
+            _group = GetComponent<CanvasGroup>();
+            if (_group == null) _group = gameObject.AddComponent<CanvasGroup>();
+            _group.alpha = 0.35f;
+            OnDrag(data);
+        }
+
+        public void OnDrag(PointerEventData data)
+        {
+            if (_ghost == null) return;
+            var parent = (RectTransform)_ghost.parent;
+            if (RectTransformUtility.ScreenPointToWorldPointInRectangle(parent, data.position,
+                    data.pressEventCamera, out Vector3 world))
+            {
+                _ghost.position = world;
+                // Put the centre of the lifted row under the finger rather than its top-left corner.
+                _ghost.position += _ghost.TransformVector(new Vector3(
+                    (_ghost.pivot.x - 0.5f) * _ghost.rect.width,
+                    (_ghost.pivot.y - 0.5f) * _ghost.rect.height, 0f));
+            }
+        }
+
+        public void OnEndDrag(PointerEventData data)
+        {
+            if (_ghost == null) return;
+            ClearDrag();
+            Queue.DropRow(Slot, data);
+        }
+
+        private void OnDisable() => ClearDrag();
+
+        private void ClearDrag()
+        {
+            if (_group != null) _group.alpha = 1f;
+            if (_ghost != null) Destroy(_ghost.gameObject);
+            _ghost = null;
         }
     }
 }

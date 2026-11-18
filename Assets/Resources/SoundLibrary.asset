@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3371339e70f84c28aa57d670291779f8, type: 3}
   m_Name: SoundLibrary
   m_EditorClassIdentifier: 
-  mainMenuMusic: {fileID: 8300000, guid: 88923c397d0048e0b83b5be64a7eb9a8, type: 3}
-  matchMusic: {fileID: 8300000, guid: 6fb8f8d48f4944dcb908585c764edc5b, type: 3}
+  mainMenuMusic: {fileID: 8300000, guid: 5fe723e0feeb61d43a0bc0bdc155d9e2, type: 3}
+  matchMusic: {fileID: 8300000, guid: e7146c1c837f49b43b018b6646bcd933, type: 3}
   resultMusic: {fileID: 8300000, guid: 13294fe2f9994cadbc2b6205df2e894c, type: 3}
   extraMusic: []
   move: {fileID: 8300000, guid: 1906ec1c6eb64f25965bd2a0cf975bb4, type: 3}
@@ -33,6 +33,11 @@ MonoBehaviour:
   turnStart: {fileID: 8300000, guid: 5d78986f6ac944b4b7b0587cc578e028, type: 3}
   victory: {fileID: 8300000, guid: 53cf7252a8574b26861f528c2d4720f4, type: 3}
   defeat: {fileID: 8300000, guid: 85ff62689a3d48faa7b3bf3e7b95f99c, type: 3}
+  buttonClick: {fileID: 0}
+  buttonHover: {fileID: 0}
+  popupOpen: {fileID: 0}
+  popupClose: {fileID: 0}
+  notAllowed: {fileID: 0}
   cards:
   - {fileID: 8300000, guid: 2f1da8a759ad467d91eb111150770438, type: 3}
   - {fileID: 8300000, guid: 412e8e09481a492eaff7e3dffcb98cdd, type: 3}

@@ -8,7 +8,7 @@ namespace SoulBind.Core
     public sealed class TurnTimer
     {
         public const float MinSeconds = 30f;
-        public const float MaxSeconds = 45f;
+        public const float MaxSeconds = 60f;
         public const float DefaultSeconds = 45f;
         public const int NoTurn = 0;            // the key while nobody acts (picking tiles, match over)
         private const int KeysPerRound = 8;     // more than MaxPlayers, so every seat gets its own key
@@ -24,6 +24,7 @@ namespace SoulBind.Core
 
         /// <summary>True while someone is acting and their time has not run out yet.</summary>
         public bool IsRunning => _turnKey != NoTurn && !_expired;
+        public int TurnKey => _turnKey;
 
         public TurnTimer(float seconds = DefaultSeconds)
         {
@@ -31,7 +32,7 @@ namespace SoulBind.Core
             Remaining = Limit;
         }
 
-        // A turn timer outside 30 to 45 seconds is pulled back into that range.
+        // Keep configured durations within the supported range.
         public static float ClampSeconds(float seconds) =>
             seconds < MinSeconds ? MinSeconds : seconds > MaxSeconds ? MaxSeconds : seconds;
 

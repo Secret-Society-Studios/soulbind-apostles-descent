@@ -11,8 +11,8 @@ namespace SoulBind.UI
     [RequireComponent(typeof(RectTransform))]
     public sealed class MenuBackdrop : MonoBehaviour
     {
-        private const int BlurSteps = 3;        // each step halves the size: more steps, softer picture
-        private const float Dim = 0.8f;       // keeps even muted supporting text readable over the brightest art
+        private const int BlurSteps = 1;        // retain the silhouettes and pixel-art texture
+        private const float Dim = 0.28f;
         private const float Overscan = 1.08f;   // a little larger than the screen, so the drift never shows an edge
         private const float DriftSeconds = 40f; // one full sway, left and back
         private const float DriftShare = 0.03f; // of the picture's width

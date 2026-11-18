@@ -20,14 +20,30 @@ namespace SoulBind.UI
         private GameObject _singleScreen;
         private GameObject _collectionsScreen;
         private GameObject _settingsScreen;
-        private TMP_Text _chatMuteLabel;
+
+        private static void AddFooterButton(RectTransform utilities, int index, string name, Sprite icon,
+            UnityEngine.Events.UnityAction onClick)
+        {
+            const float width = 88f;
+            TMP_Text label = Kit.Button(utilities, name, name, Kit.ButtonStyle.Secondary, onClick, 15f,
+                distinguishMenuStyles: true);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 11f;
+            label.fontSizeMax = 15f;
+            var button = (RectTransform)label.transform.parent;
+            Kit.At(button, index * 96f, 84f, width, 72f);
+            Kit.AddButtonIcon(label, icon, true);
+            Transform iconTransform = button.Find("Icon");
+            if (iconTransform is RectTransform iconRect)
+                Kit.At(iconRect, 22f, 14f, 44f, 44f);
+        }
 
         // One full-width button in the main column, row 0 at the top.
         private static void AddMenuButton(RectTransform column, int row, string text, Kit.ButtonStyle style,
             UnityEngine.Events.UnityAction onClick)
         {
             float size = style == Kit.ButtonStyle.Primary || style == Kit.ButtonStyle.Outline ? 21f : 18f;
-            TMP_Text label = Kit.Button(column, text, text, style, onClick, size);
+            TMP_Text label = Kit.Button(column, text, text, style, onClick, size, distinguishMenuStyles: true);
             float y = row * (MenuButtonHeight + MenuButtonGap);
             Kit.At((RectTransform)label.transform.parent, 0f, y, 420f, MenuButtonHeight);
         }
@@ -40,8 +56,10 @@ namespace SoulBind.UI
             float width = (420f - MenuButtonGap) / 2f;
             TMP_Text a = Kit.Button(column, left, left, Kit.ButtonStyle.Secondary, onLeft, 18f);
             Kit.At((RectTransform)a.transform.parent, 0f, y, width, MenuButtonHeight);
+            if (UiSkin.Current != null) Kit.AddButtonIcon(a, UiSkin.Current.MenuCollectionIcon);
             TMP_Text b = Kit.Button(column, right, right, Kit.ButtonStyle.Secondary, onRight, 18f);
             Kit.At((RectTransform)b.transform.parent, width + MenuButtonGap, y, width, MenuButtonHeight);
+            if (UiSkin.Current != null) Kit.AddButtonIcon(b, UiSkin.Current.MenuAvatarIcon);
         }
 
         // A sub-screen: frame lines, the back button and a title. Starts hidden.
@@ -106,7 +124,6 @@ namespace SoulBind.UI
         private TMP_Text _previewMissing;
         private readonly List<RectTransform> _galleryTiles = new List<RectTransform>(22);
         private readonly List<CardDefinition> _galleryCards = new List<CardDefinition>(22);
-        private readonly List<Image> _filterButtons = new List<Image>(5);
         private readonly List<TMP_Text> _filterLabels = new List<TMP_Text>(5);
         private int _filter = -1; // -1 = all cards, else the SoulBind.Core.Element shown
 
@@ -141,10 +158,9 @@ namespace SoulBind.UI
                 int filter = i;
                 string name = i < 0 ? "All" : ((SoulBind.Core.Element)i).ToString();
                 TMP_Text label = Kit.Button(frame, "Filter" + name, name, Kit.ButtonStyle.Secondary,
-                    () => SetFilter(filter), 15f, 8f);
+                    () => SetFilter(filter), 15f, 8f, distinguishMenuStyles: true);
                 var button = (RectTransform)label.transform.parent;
                 Kit.At(button, GalleryLeft + (i + 1) * (width + TileGap), FilterTop, width, FilterHeight);
-                _filterButtons.Add(button.GetComponent<Image>());
                 _filterLabels.Add(label);
             }
         }
@@ -153,12 +169,14 @@ namespace SoulBind.UI
         private void SetFilter(int filter)
         {
             _filter = filter;
-            for (int i = 0; i < _filterButtons.Count; i++)
+            for (int i = 0; i < _filterLabels.Count; i++)
             {
                 bool on = i - 1 == filter;
                 Color element = i == 0 ? Kit.Gold : CardView.GetElementColor((SoulBind.Core.Element)(i - 1));
-                _filterButtons[i].color = on ? element : Kit.Raised;
-                _filterLabels[i].color = on ? Kit.PlayText : (i == 0 ? Kit.Link : element);
+                TMP_Text label = _filterLabels[i];
+                Kit.StyleButton(label.transform.parent.GetComponent<UnityEngine.UI.Button>(),
+                    on ? Kit.ButtonStyle.Primary : Kit.ButtonStyle.Secondary, 8f, distinguishMenuStyles: true);
+                label.color = on ? Kit.GoldBright : element;
             }
 
             int slot = 0;
@@ -249,7 +267,7 @@ namespace SoulBind.UI
 
         // ---------- Settings ----------
 
-        // Keeps all settings inside one framed panel, with room for the voice row at the bottom.
+        // Keeps the shared settings inside the menu's framed panel.
         private void BuildSettings()
         {
             RectTransform frame = BuildSubScreen("SettingsScreen", "Settings");
@@ -257,33 +275,8 @@ namespace SoulBind.UI
 
             RectTransform container = Kit.At(
                 Kit.Box(frame, "SettingsContainer", Kit.Panel, Kit.GoldLine, 14f, 2f),
-                330f, 146f, 620f, 526f);
-            RectTransform column = Kit.At(Kit.CreateRect("Column", container), 60f, 36f, 500f, 454f);
-
-            // How to Play lives here now that the main screen has no ? button.
-            TMP_Text help = Kit.Button(column, "HowToPlay", "How to Play", Kit.ButtonStyle.Secondary,
-                () => HelpPopup.Open(transform), 18f);
-            Kit.At((RectTransform)help.transform.parent, 0f, 0f, 500f, 56f);
-
-            _chatMuteLabel = Kit.Button(column, "ChatMute", "", Kit.ButtonStyle.Secondary, ToggleChatMute, 18f);
-            Kit.At((RectTransform)_chatMuteLabel.transform.parent, 0f, 70f, 500f, 56f);
-            ShowChatMute();
-
-            // The shared graphics, volume and narrator voice controls.
-            SettingsPanel.Build(column, 0f, 150f, 500f);
-        }
-
-        // Mutes or unmutes other players' chat for every match.
-        private void ToggleChatMute()
-        {
-            ChatSettings.MuteOthers = !ChatSettings.MuteOthers;
-            ShowChatMute();
-        }
-
-        // Shows the current chat mute state.
-        private void ShowChatMute()
-        {
-            _chatMuteLabel.text = ChatSettings.MuteOthers ? "Match chat: other players muted" : "Match chat: on";
+                330f, 146f, 620f, SettingsPanel.ContentHeight + 40f);
+            SettingsPanel.Build(container, 60f, 20f, 500f);
         }
     }
 }

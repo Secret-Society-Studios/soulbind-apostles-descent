@@ -32,6 +32,7 @@ namespace SoulBind.Tests.EditMode
                 MatchCommand.ChooseDirection(TurnDirection.Backward),
                 MatchCommand.Move(new HexCoord(-3, 7)),
                 MatchCommand.PlayCard(ArcanaId.Devil, 2, 3),
+                MatchCommand.ReorderQueue(1, 3),
                 MatchCommand.Strike(),
                 MatchCommand.EndTurn(),
             };

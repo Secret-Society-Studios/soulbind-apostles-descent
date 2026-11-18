@@ -14,6 +14,28 @@ namespace SoulBind.UI
     [CreateAssetMenu(menuName = "SoulBind/UI Skin", fileName = "UiSkin")]
     public sealed class UiSkin : ScriptableObject
     {
+        [Header("Apostle portraits (Crimson, Azure, Emerald, Gold, Violet, Ember)")]
+        [SerializeField] private Sprite[] apostlePortraits = new Sprite[6];
+        public Sprite GetApostlePortrait(int paletteIndex) =>
+            apostlePortraits != null && paletteIndex >= 0 && paletteIndex < apostlePortraits.Length
+                ? apostlePortraits[paletteIndex] : null;
+
+        [Header("Apostle HUD artwork")]
+        [SerializeField] private Sprite apostleHudFrame;
+        public Sprite ApostleHudFrame => apostleHudFrame;
+        [SerializeField] private Sprite apostleHudSouls;
+        public Sprite ApostleHudSouls => apostleHudSouls;
+        [SerializeField] private Sprite apostleHudCorruption;
+        public Sprite ApostleHudCorruption => apostleHudCorruption;
+        [SerializeField] private Sprite apostleHudHeart;
+        public Sprite ApostleHudHeart => apostleHudHeart;
+        [SerializeField] private Sprite apostleHudSoulIcon;
+        public Sprite ApostleHudSoulIcon => apostleHudSoulIcon;
+        [SerializeField] private Sprite apostleHudCorruptionIcon;
+        public Sprite ApostleHudCorruptionIcon => apostleHudCorruptionIcon;
+        [SerializeField] private Sprite apostleHudDefenseIcon;
+        public Sprite ApostleHudDefenseIcon => apostleHudDefenseIcon;
+
         [Header("Capacity bar (above your hand)")]
         [Tooltip("One unspent Capacity point.")]
         [SerializeField] private Sprite capacityPipLit;
@@ -41,6 +63,18 @@ namespace SoulBind.UI
         [Tooltip("One sprite per emote slot (QuickChat.EmoteCount = 8). An empty slot shows a numbered placeholder.")]
         [SerializeField] private Sprite[] emotes = new Sprite[8];
 
+        [Header("Menu icons")]
+        [SerializeField] private Sprite menuAvatarIcon;
+        [SerializeField] private Sprite menuCollectionIcon;
+        [SerializeField] private Sprite menuSettingsIcon;
+        [SerializeField] private Sprite gameChatIcon;
+        [SerializeField] private Sprite gameRecenterIcon;
+        public Sprite MenuAvatarIcon => menuAvatarIcon;
+        public Sprite MenuCollectionIcon => menuCollectionIcon;
+        public Sprite MenuSettingsIcon => menuSettingsIcon;
+        public Sprite GameChatIcon => gameChatIcon;
+        public Sprite GameRecenterIcon => gameRecenterIcon;
+
         [Header("Main menu design (Art/UI/MainMenu)")]
         [Tooltip("Full-screen still background. An animated one goes in FxLibrary > Main Menu Background.")]
         [SerializeField] private Sprite menuBackground;
@@ -49,6 +83,10 @@ namespace SoulBind.UI
         [SerializeField] private Sprite menuPanel;
         [SerializeField] private Sprite menuButton;
         [SerializeField] private Sprite menuButtonPressed;
+        [SerializeField] private Sprite menuButtonHighlighted;
+        [SerializeField] private Sprite secondaryButton;
+        [SerializeField] private Sprite secondaryButtonHighlighted;
+        [SerializeField] private Sprite secondaryButtonPressed;
         [SerializeField] private Sprite menuBackButton;
         [Tooltip("The decorative border on menu containers, panels and buttons. 9-slice it, with a clear middle.")]
         [SerializeField] private Sprite menuFrame;
@@ -65,6 +103,7 @@ namespace SoulBind.UI
         [SerializeField] private Sprite gameBanner;
 
         [Header("Studio opening (Art/UI/StudioIntro)")]
+        [SerializeField] private Sprite unitySplashLogo;
         [Tooltip("Shown after Made with Unity, before the main menu. A video wins over the logo.")]
         [SerializeField] private VideoClip studioVideo;
         [Tooltip("Still logo that fades in and out when there is no video.")]
@@ -72,6 +111,8 @@ namespace SoulBind.UI
         [SerializeField] private Color studioBackground = Color.black;
         [Tooltip("How long the logo stays up, in seconds (fades included). Videos play to the end.")]
         [SerializeField] private float studioSeconds = 3f;
+        [Tooltip("Duration of each intro fade, in seconds. Skipping also fades out smoothly.")]
+        [SerializeField, Min(0.05f)] private float studioFadeSeconds = 0.6f;
 
         [Header("Colours")]
         [Tooltip("Off: fill sprites show their own colours. On: the game still tints them " +
@@ -83,14 +124,20 @@ namespace SoulBind.UI
         public Sprite CapacityFrame => capacityFrame;
         public bool TintFills => tintFills;
         public VideoClip StudioVideo => studioVideo;
+        public Sprite UnitySplashLogo => unitySplashLogo;
         public Sprite StudioLogo => studioLogo;
         public Color StudioBackground => studioBackground;
         public float StudioSeconds => studioSeconds;
+        public float StudioFadeSeconds => studioFadeSeconds;
         public Sprite MenuBackground => menuBackground;
         public Sprite MenuLogo => menuLogo;
         public Sprite MenuPanel => menuPanel;
         public Sprite MenuButton => menuButton;
         public Sprite MenuButtonPressed => menuButtonPressed;
+        public Sprite MenuButtonHighlighted => menuButtonHighlighted;
+        public Sprite SecondaryButton => secondaryButton;
+        public Sprite SecondaryButtonHighlighted => secondaryButtonHighlighted;
+        public Sprite SecondaryButtonPressed => secondaryButtonPressed;
         public Sprite MenuBackButton => menuBackButton;
         public Sprite MenuFrame => menuFrame;
         public Sprite GamePanel => menuPanel != null ? menuPanel : gamePanel;

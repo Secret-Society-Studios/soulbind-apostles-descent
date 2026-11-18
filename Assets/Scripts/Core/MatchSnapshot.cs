@@ -162,6 +162,7 @@ namespace SoulBind.Core
                 {
                     w.Write((byte)effect.Kind);
                     w.Write((byte)effect.ApostleId);
+                    w.Write((byte)effect.Amount);
                 }
                 for (int i = 0; i < ElementsPlayedThisTurn.Length; i++)
                     w.Write((byte)ElementsPlayedThisTurn[i]);
@@ -275,7 +276,7 @@ namespace SoulBind.Core
                     for (int e = 0; e < effectCount; e++)
                     {
                         var kind = (MatchEffectKind)r.ReadByte();
-                        s.RecentEffects.Add(new MatchEffect(kind, r.ReadByte()));
+                        s.RecentEffects.Add(new MatchEffect(kind, r.ReadByte(), r.ReadByte()));
                     }
                     for (int i = 0; i < s.ElementsPlayedThisTurn.Length; i++)
                         s.ElementsPlayedThisTurn[i] = r.ReadByte();

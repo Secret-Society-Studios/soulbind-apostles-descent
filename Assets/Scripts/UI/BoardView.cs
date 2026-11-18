@@ -30,7 +30,7 @@ namespace SoulBind.UI
         [SerializeField] private Color ascensionTileColor = new Color(1.00f, 0.80f, 0.20f);
         [SerializeField] private Color ascensionHighlightColor = new Color(1.00f, 0.95f, 0.60f);
         [Tooltip("The Ascension tile pulses between this and white while The World stops time, " +
-                 "because the gold tile would vanish into the gold map.")]
+                 "to keep the objective distinct from the frozen map.")]
         [SerializeField] private Color ascensionFrozenColor = new Color(0.10f, 0.85f, 1.00f);
         [SerializeField] private Color attackTargetColor = new Color(0.45f, 0.08f, 0.10f);
         [Tooltip("The faint tint on every tile the Apostle can still walk to this turn (its furthest reach).")]
@@ -111,6 +111,8 @@ namespace SoulBind.UI
         private readonly List<HexCoord> _highlighted = new List<HexCoord>(6);
         private readonly List<HexCoord> _reach = new List<HexCoord>(64);
         private readonly List<HexCoord> _attackMarks = new List<HexCoord>(6);
+        private HexCoord? _markedMoveTarget;
+        private bool _markedMovePending;
         private readonly List<HexCoord> _changedTiles = new List<HexCoord>(16);
         private readonly List<SpriteRenderer> _icons = new List<SpriteRenderer>(8); // pooled floating icons
         private readonly List<Vector3> _iconRest = new List<Vector3>(8);           // each icon's spot at rest
@@ -121,7 +123,11 @@ namespace SoulBind.UI
         private const float FrozenPulseSeconds = 1.2f;
 
         private bool _hasAscensionTile;
-        private bool _ascensionPulsing;
+        private SpriteRenderer _ascensionBeacon;
+        private SpriteRenderer _ascensionReveal;
+        private float _ascensionRevealAge;
+        private const float AscensionRevealDelay = 0.32f;
+        private const float AscensionRevealDuration = 0.85f;
         private HexCoord _ascensionTile;
         private bool _gridTapArmed;  // pressed on the map, not on the HUD, and has not swiped since
         private Vector2 _gridTapStart;
@@ -253,6 +259,7 @@ namespace SoulBind.UI
         /// </summary>
         public void ShowAscensionTile(bool visible, HexCoord tile)
         {
+            bool newlyRevealed = visible && (!_hasAscensionTile || _ascensionTile != tile);
             if (_hasAscensionTile)
             {
                 _hasAscensionTile = false;
@@ -263,8 +270,35 @@ namespace SoulBind.UI
             {
                 _hasAscensionTile = true;
                 _ascensionTile = tile;
-                spriteRenderer.color = ascensionTileColor;
+                ApplyBase(tile);
+                if (_ascensionBeacon == null)
+                {
+                    var marker = new GameObject("Ascension Beacon");
+                    marker.transform.SetParent(transform, false);
+                    _ascensionBeacon = marker.AddComponent<SpriteRenderer>();
+                    _ascensionBeacon.sprite = _placeholderSprite;
+                    _ascensionBeacon.sortingOrder = IconSortingOrder;
+                }
+                _ascensionBeacon.transform.position = GetWorldPosition(tile) + new Vector3(0f, 0f, -0.06f);
+                if (newlyRevealed)
+                {
+                    if (_ascensionReveal == null)
+                        _ascensionReveal = CreateFlat("Ascension Reveal", MotionStyle.Ring,
+                            Color.clear, IconSortingOrder, Vector3.one).GetComponent<SpriteRenderer>();
+                    _ascensionReveal.transform.position = _ascensionBeacon.transform.position;
+                    Camera camera = Camera.main;
+                    MatchCamera rig = camera != null ? camera.GetComponent<MatchCamera>() : null;
+                    if (rig != null)
+                        rig.ShowAscension(GetWorldPosition(tile));
+                    _ascensionRevealAge = -MotionStyle.Seconds(rig != null
+                        ? MatchCamera.AscensionPanSeconds : AscensionRevealDelay);
+                    _ascensionReveal.gameObject.SetActive(false);
+                }
             }
+            if (_ascensionBeacon != null)
+                _ascensionBeacon.gameObject.SetActive(_hasAscensionTile);
+            if (!_hasAscensionTile && _ascensionReveal != null)
+                _ascensionReveal.gameObject.SetActive(false);
             RefreshGrid();
         }
 
@@ -276,7 +310,8 @@ namespace SoulBind.UI
             {
                 if (_tiles.TryGetValue(tiles[i], out SpriteRenderer spriteRenderer))
                 {
-                    spriteRenderer.color = IsAscensionTile(tiles[i]) ? ascensionHighlightColor : highlightColor;
+                    spriteRenderer.color = IsAscensionTile(tiles[i]) ? AscensionColor(ascensionHighlightColor)
+                        : AccessibleColor(highlightColor, BoardMark.Move);
                     _highlighted.Add(tiles[i]);
                 }
             }
@@ -287,11 +322,14 @@ namespace SoulBind.UI
         /// Marks the tile a first tap picked, until the second tap moves there. Call it after
         /// SetHighlights; ClearHighlights takes it away with the rest.
         /// </summary>
-        public void SetMoveTarget(HexCoord tile)
+        public void SetMoveTarget(HexCoord tile, bool pending = false)
         {
             if (!_tiles.TryGetValue(tile, out SpriteRenderer spriteRenderer))
                 return;
-            spriteRenderer.color = moveTargetColor;
+            _markedMoveTarget = tile;
+            _markedMovePending = pending;
+            Color color = AccessibleColor(moveTargetColor, BoardMark.Selected);
+            spriteRenderer.color = pending ? Color.Lerp(color, Color.white, 0.65f) : color;
             if (!_highlighted.Contains(tile))
                 _highlighted.Add(tile);
             RefreshGrid();
@@ -303,6 +341,8 @@ namespace SoulBind.UI
             for (int i = 0; i < _highlighted.Count; i++)
                 ApplyBase(_highlighted[i]);
             _highlighted.Clear();
+            _markedMoveTarget = null;
+            _markedMovePending = false;
             RefreshGrid();
         }
 
@@ -319,7 +359,7 @@ namespace SoulBind.UI
                 if (!_tiles.TryGetValue(tiles[i], out SpriteRenderer spriteRenderer))
                     continue;
                 ApplyBase(tiles[i]);
-                Color tint = Color.Lerp(spriteRenderer.color, reachColor, reachStrength);
+                Color tint = Color.Lerp(spriteRenderer.color, AccessibleColor(reachColor, BoardMark.Reach), reachStrength);
                 tint.a *= gridOpacity;
                 spriteRenderer.color = tint;
                 _reach.Add(tiles[i]);
@@ -347,11 +387,108 @@ namespace SoulBind.UI
             {
                 if (_tiles.TryGetValue(tiles[i], out SpriteRenderer spriteRenderer))
                 {
-                    spriteRenderer.color = attackTargetColor;
+                    spriteRenderer.color = AccessibleColor(attackTargetColor, BoardMark.Attack);
                     _attackMarks.Add(tiles[i]);
                 }
             }
             RefreshGrid();
+        }
+
+        public enum ColorVisionMode { Default, Protanopia, Deuteranopia, Tritanopia }
+        private enum BoardMark { Move, Selected, Reach, Attack, Heal, Purify, Soul, Ascension, Defense, Combo }
+
+        private static readonly Color32[,] AccessibleMarks =
+        {
+            // Movement and targets, special tiles, then defense and combo rings.
+            { new Color32(86, 180, 233, 255), new Color32(240, 228, 66, 255), new Color32(0, 114, 178, 255), new Color32(179, 93, 0, 255),
+                new Color32(255, 183, 77, 255), new Color32(85, 218, 234, 255), new Color32(194, 119, 231, 255),
+                new Color32(255, 238, 153, 255), new Color32(99, 201, 255, 255), new Color32(230, 158, 255, 255) },
+            { new Color32(102, 204, 238, 255), new Color32(238, 221, 102, 255), new Color32(51, 102, 153, 255), new Color32(166, 70, 34, 255),
+                new Color32(255, 173, 71, 255), new Color32(120, 228, 255, 255), new Color32(224, 140, 210, 255),
+                new Color32(255, 244, 183, 255), new Color32(122, 182, 255, 255), new Color32(241, 157, 224, 255) },
+            { new Color32(95, 214, 184, 255), new Color32(255, 226, 221, 255), new Color32(30, 109, 106, 255), new Color32(171, 55, 88, 255),
+                new Color32(245, 144, 144, 255), new Color32(105, 231, 209, 255), new Color32(213, 177, 247, 255),
+                new Color32(255, 237, 216, 255), new Color32(109, 229, 213, 255), new Color32(241, 171, 245, 255) },
+        };
+
+        private static readonly Color32[,] AccessiblePlayers =
+        {
+            { new Color32(230, 125, 20, 255), new Color32(45, 138, 230, 255), new Color32(85, 213, 239, 255),
+                new Color32(249, 228, 89, 255), new Color32(194, 113, 240, 255), new Color32(248, 199, 151, 255) },
+            { new Color32(217, 96, 39, 255), new Color32(57, 117, 204, 255), new Color32(105, 221, 233, 255),
+                new Color32(242, 228, 118, 255), new Color32(215, 133, 224, 255), new Color32(245, 199, 163, 255) },
+            { new Color32(227, 84, 122, 255), new Color32(40, 129, 138, 255), new Color32(94, 224, 189, 255),
+                new Color32(255, 236, 218, 255), new Color32(178, 132, 244, 255), new Color32(252, 174, 151, 255) },
+        };
+
+        private static ColorVisionMode? _colorVision;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetColorVision() => _colorVision = null;
+
+        public static ColorVisionMode ColorVision
+        {
+            get => _colorVision ??= (ColorVisionMode)Mathf.Clamp(PlayerPrefs.GetInt("boardColorVision", 0), 0, 3);
+            set
+            {
+                _colorVision = value;
+                PlayerPrefs.SetInt("boardColorVision", (int)value);
+            }
+        }
+
+        // Settings can change while the match is paused. Repaint the markers already on the board.
+        internal void RefreshPalette()
+        {
+            HexCoord[] reach = _reach.ToArray();
+            HexCoord[] highlights = _highlighted.ToArray();
+            HexCoord[] attacks = _attackMarks.ToArray();
+            HexCoord? moveTarget = _markedMoveTarget;
+            bool movePending = _markedMovePending;
+
+            ClearAttackMarks();
+            ClearHighlights();
+            foreach (HexCoord tile in _specialTypes.Keys)
+                ApplyBase(tile);
+            PlaceSpecialIcons();
+            SetReach(reach);
+            SetHighlights(highlights);
+            if (moveTarget.HasValue)
+                SetMoveTarget(moveTarget.Value, movePending);
+            SetAttackMarks(attacks);
+        }
+
+        internal static Color AttackRingColor(Color normal)
+        {
+            return ColorVision == ColorVisionMode.Default
+                ? normal : Color.Lerp(AccessibleColor(normal, BoardMark.Attack), Color.white, 0.38f);
+        }
+
+        internal static Color DefenseRingColor(Color normal) => AccessibleColor(normal, BoardMark.Defense);
+        internal static Color ComboRingColor(Color normal) => AccessibleColor(normal, BoardMark.Combo);
+        private static Color AscensionColor(Color normal) => AccessibleColor(normal, BoardMark.Ascension);
+
+        internal static Color PlayerIndicatorColor(int apostleId)
+        {
+            int mode = (int)ColorVision;
+            return mode == 0 ? ApostleColors.Get(apostleId) : (Color)AccessiblePlayers[mode - 1, ApostleColors.GetPaletteIndex(apostleId)];
+        }
+
+        internal static Color ElementIndicatorColor(SoulBind.Core.Element element)
+        {
+            BoardMark mark = element switch
+            {
+                SoulBind.Core.Element.Radiance => BoardMark.Ascension,
+                SoulBind.Core.Element.Celeste => BoardMark.Purify,
+                SoulBind.Core.Element.Crimson => BoardMark.Heal,
+                _ => BoardMark.Soul,
+            };
+            return AccessibleColor(CardView.GetElementColor(element), mark);
+        }
+
+        private static Color AccessibleColor(Color normal, BoardMark mark)
+        {
+            int mode = (int)ColorVision;
+            return mode == 0 ? normal : (Color)AccessibleMarks[mode - 1, (int)mark];
         }
 
         /// <summary>Removes the attack marks. Call it first, before the other board updates.</summary>
@@ -715,24 +852,35 @@ namespace SoulBind.UI
             return flat;
         }
 
-        // Keeps the Ascension tile easy to spot while time is stopped, then gives it its colour back.
+        // The win condition stays prominent even when the rest of the grid is hidden.
         private void PulseAscensionTile()
         {
-            bool frozen = _hasAscensionTile && TimeStopEffect.IsFrozen;
-            if (!frozen && !_ascensionPulsing)
-                return;
-            bool wasPulsing = _ascensionPulsing;
-            _ascensionPulsing = frozen;
             if (!_hasAscensionTile || !_tiles.TryGetValue(_ascensionTile, out SpriteRenderer spriteRenderer))
                 return;
-            if (frozen)
+            float wave = GraphicsQuality.AnimateUi
+                ? (Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f / FrozenPulseSeconds) + 1f) * 0.5f : 0.35f;
+            Color color = TimeStopEffect.IsFrozen ? ascensionFrozenColor
+                : AscensionColor(_highlighted.Contains(_ascensionTile) ? ascensionHighlightColor : ascensionTileColor);
+            spriteRenderer.color = Color.Lerp(color, Color.white, wave * 0.45f);
+            if (_ascensionBeacon != null)
             {
-                float wave = (Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f / FrozenPulseSeconds) + 1f) / 2f;
-                spriteRenderer.color = Color.Lerp(ascensionFrozenColor, Color.white, wave);
+                _ascensionBeacon.color = Color.Lerp(color, Color.white, wave * 0.6f);
+                _ascensionBeacon.transform.localScale = Vector3.one * ScaleFor(_placeholderSprite) * (1.2f + wave * 0.16f);
             }
-            else if (wasPulsing)
+            if (_ascensionReveal != null)
             {
-                spriteRenderer.color = _highlighted.Contains(_ascensionTile) ? ascensionHighlightColor : ascensionTileColor;
+                float duration = MotionStyle.Seconds(AscensionRevealDuration);
+                _ascensionRevealAge += Time.deltaTime;
+                bool visible = _ascensionRevealAge >= 0f && _ascensionRevealAge < duration;
+                _ascensionReveal.gameObject.SetActive(visible);
+                if (visible)
+                {
+                    float progress = _ascensionRevealAge / duration;
+                    Color reveal = AscensionColor(new Color(1f, 0.79f, 0.26f));
+                    reveal.a = 1f - progress;
+                    _ascensionReveal.color = reveal;
+                    _ascensionReveal.transform.localScale = Vector3.one * (hexSize * Mathf.Lerp(1.3f, 4f, MotionStyle.Out(progress)));
+                }
             }
         }
 
@@ -745,7 +893,7 @@ namespace SoulBind.UI
         {
             SpriteRenderer spriteRenderer = _tiles[tile];
             Sprite art = ArtFor(tile);
-            Sprite sprite = art != null ? art : _placeholderSprite;
+            Sprite sprite = IsAscensionTile(tile) ? _solidHexSprite : (art != null ? art : _placeholderSprite);
 
             if (spriteRenderer.sprite != sprite)
             {
@@ -760,10 +908,13 @@ namespace SoulBind.UI
         private Color RestColor(HexCoord tile)
         {
             if (IsAscensionTile(tile))
-                return ascensionTileColor;
+                return AscensionColor(ascensionTileColor);
+            bool special = _specialTypes.TryGetValue(tile, out SpecialTileType type);
+            if (special && ColorVision != ColorVisionMode.Default)
+                return SpecialColor(type);
             if (ArtFor(tile) != null)
                 return Color.white; // show the art as drawn
-            if (_specialTypes.TryGetValue(tile, out SpecialTileType type))
+            if (special)
                 return SpecialColor(type);
             return Board.IsEdge(tile) ? edgeTileColor : tileColor;
         }
@@ -793,7 +944,7 @@ namespace SoulBind.UI
         }
 
         // The art for a special tile type.
-        private Sprite SpecialArt(SpecialTileType type)
+        internal Sprite SpecialArt(SpecialTileType type)
         {
             switch (type)
             {
@@ -808,9 +959,9 @@ namespace SoulBind.UI
         {
             switch (type)
             {
-                case SpecialTileType.Heal: return healTileColor;
-                case SpecialTileType.Purify: return purifyTileColor;
-                default: return soulTileColor;
+                case SpecialTileType.Heal: return AccessibleColor(healTileColor, BoardMark.Heal);
+                case SpecialTileType.Purify: return AccessibleColor(purifyTileColor, BoardMark.Purify);
+                default: return AccessibleColor(soulTileColor, BoardMark.Soul);
             }
         }
 
@@ -1016,7 +1167,8 @@ namespace SoulBind.UI
             Sprite art = SpecialArt(type);
             Sprite sprite = art != null ? art : _solidHexSprite;
             spriteRenderer.sprite = sprite;
-            spriteRenderer.color = art != null ? Color.white : SpecialColor(type);
+            spriteRenderer.color = art == null ? SpecialColor(type)
+                : ColorVision == ColorVisionMode.Default ? Color.white : Color.Lerp(SpecialColor(type), Color.white, 0.35f);
             spriteRenderer.transform.localScale = Vector3.one * (ScaleFor(sprite) * specialIconSize);
             // The board faces -Z, so up off the board is -Z.
             _iconRest[index] = GetWorldPosition(tile) + new Vector3(0f, 0f, -specialFloatHeight);

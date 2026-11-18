@@ -23,7 +23,9 @@ namespace SoulBind.Managers
         private Match _seen;
         private int _discards;
         private int _specials;
-        private int _turnId;
+        private int _turnKey;
+        private int _lastCountdownSecond;
+        private bool _saidLowTime;
         private int _awakenedId;
         private int _timeStopId;
         private bool _awaitingPhase;
@@ -64,19 +66,54 @@ namespace SoulBind.Managers
             }
 
             int viewer = _controller.ViewerId;
+            int key = TurnTimer.GetTurnKey(match);
+            bool newTurn = key != _turnKey;
+            if (newTurn)
+            {
+                Narrator.CancelTurnCallouts();
+                GameAudio.StopCountdown();
+                _lastCountdownSecond = 6;
+                _saidLowTime = false;
+            }
             NewCards(match);
             NewCombos(match);
             if (StrikeDisplay.Active)
                 return; // what the Strike did is said once its last card has landed
+            _turnKey = key;
             Phases(match, viewer);
             Apostles(match, viewer);
             Awakening(match, viewer);
             Ending(match);
 
-            int turnId = match.CurrentApostle != null ? match.CurrentApostle.Id : 0;
-            if (turnId != _turnId && turnId == viewer && !match.IsOver)
+            if (newTurn && key > 0 && match.CurrentApostle.Id == viewer)
                 Narrator.Say(NarratorLine.YourTurn);
-            _turnId = turnId;
+            PlayTimerCues();
+        }
+
+        private void PlayTimerCues()
+        {
+            if (!_controller.IsTurnTimerRunning || !_controller.CanPlayTimerCues
+                || (!_controller.IsLocalTurn && !_controller.IsLocalPhaseChooser))
+                return;
+            int seconds = Mathf.CeilToInt(_controller.TurnSecondsLeft);
+            if (seconds <= 0)
+                return;
+            if (seconds <= 10 && !_saidLowTime)
+            {
+                _saidLowTime = true;
+                Narrator.Say(NarratorLine.TimeLow);
+            }
+            if (seconds < _lastCountdownSecond)
+            {
+                _lastCountdownSecond = seconds;
+                GameAudio.PlayCountdown(seconds);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            Narrator.CancelTurnCallouts();
+            GameAudio.StopCountdown();
         }
 
         // A new match: its starting state, with nothing to announce.
@@ -85,7 +122,7 @@ namespace SoulBind.Managers
             _seen = match;
             _discards = match.Deck.DiscardCount;
             _specials = match.Battlefield.Specials.Active.Count;
-            _turnId = 0;
+            _turnKey = TurnTimer.NoTurn;
             _awakenedId = match.Ascension.AwakenedId;
             _timeStopId = match.TimeStopOwnerId;
             _awaitingPhase = match.IsAwaitingPhaseStart;
@@ -194,10 +231,10 @@ namespace SoulBind.Managers
             int now = apostle.Corruption;
             if (now <= before)
                 return;
-            if (before < GameConstants.SevereCorruptionThreshold && now >= GameConstants.SevereCorruptionThreshold)
+            if (before < GameConstants.CorruptionThreshold && now >= GameConstants.CorruptionThreshold)
+                Narrator.Say(NarratorLine.YouAreCorrupted);
+            else if (before < GameConstants.SevereCorruptionThreshold && now >= GameConstants.SevereCorruptionThreshold)
                 Narrator.Say(NarratorLine.Consumed);
-            else if (before < GameConstants.CorruptionThreshold && now >= GameConstants.CorruptionThreshold)
-                Narrator.Say(NarratorLine.Corrupted);
             else if (match.GetHand(apostle.Id).Count > GameConstants.MaxHandSize)
                 Narrator.Say(NarratorLine.TooManyCards);
             else

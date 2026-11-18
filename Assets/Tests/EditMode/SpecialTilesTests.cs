@@ -203,7 +203,8 @@ namespace SoulBind.Tests.EditMode
             Assert.AreEqual(1, specials.CountOf(SpecialTileType.Soul));
 
             var apostle = new ApostleState(1, new HexCoord(0, 0), 10);
-            specials.TryTrigger(apostle);
+            apostle.TakeDamage(1);
+            Assert.IsTrue(specials.TryTrigger(apostle));
             Assert.AreEqual(1, specials.CountOf(SpecialTileType.Heal));
         }
 

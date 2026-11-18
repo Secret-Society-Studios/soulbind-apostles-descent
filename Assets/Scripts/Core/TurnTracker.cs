@@ -175,6 +175,20 @@ namespace SoulBind.Core
             }
         }
 
+        /// <summary>Shows the current round's living Apostles, with completed turns at the end.</summary>
+        public int GetDisplayTurns(IReadOnlyList<ApostleState> apostles, List<int> result)
+        {
+            GetRemainingTurns(apostles, result);
+            int remaining = result.Count;
+            int finished = IsAwaitingPhaseStart ? _sequenceCount : _sequenceIndex;
+            for (int i = 0; i < finished; i++)
+            {
+                if (IsAlive(apostles, _sequence[i]))
+                    result.Add(_sequence[i]);
+            }
+            return remaining;
+        }
+
         // ---------- Snapshots (online play) ----------
 
         internal IReadOnlyList<int> Seats => _seats;

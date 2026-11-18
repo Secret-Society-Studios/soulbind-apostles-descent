@@ -30,6 +30,7 @@ namespace SoulBind.Managers
         private struct Waiting
         {
             public NarratorLine Line;
+            public AudioClip Clip;
             public float Time;
         }
 
@@ -38,19 +39,21 @@ namespace SoulBind.Managers
         {
             new Rule(1), new Rule(1), new Rule(1), new Rule(1), new Rule(1),           // title and lobby
             new Rule(2), new Rule(2), new Rule(3), new Rule(1),                        // setup
-            new Rule(1, 8f), new Rule(3), new Rule(3), new Rule(2), new Rule(3),       // turns and Phases
+            new Rule(3), new Rule(3), new Rule(3), new Rule(2), new Rule(3),           // turns and Phases
             new Rule(4), new Rule(3), new Rule(3), new Rule(3), new Rule(4), new Rule(3), // cards
             new Rule(2, 4f),                                                           // a Soul stolen
             new Rule(3), new Rule(3), new Rule(3), new Rule(3),                        // combos
             new Rule(2, 4f), new Rule(2, 4f), new Rule(2, 4f), new Rule(2),            // tiles
             new Rule(2, 10f), new Rule(2, 10f), new Rule(4), new Rule(4), new Rule(4), new Rule(2, 6f), // Corruption
             new Rule(5), new Rule(5), new Rule(5), new Rule(5),                        // Awakening
-            new Rule(6), new Rule(6), new Rule(6), new Rule(6)                         // deaths finish before the result lines
+            new Rule(6), new Rule(6), new Rule(6), new Rule(6),                        // deaths finish before the result lines
+            new Rule(5), new Rule(5)                                                  // timer warning and player Corruption
         };
 
         private static readonly float[] NextAllowed = new float[Rules.Length];
         private static readonly List<Waiting> Queue = new List<Waiting>(MaxWaiting);
         private static int _speaking;
+        private static NarratorLine _speakingLine;
         private static bool _welcomed;
         private static GameObject _host;
 
@@ -94,22 +97,48 @@ namespace SoulBind.Managers
             Rule rule = Rules[index];
             if (Time.unscaledTime < NextAllowed[index])
                 return;
+            AudioClip clip = NarratorLibrary.Current.Pick(line, Voice);
+            if (clip == null)
+                return;
             NextAllowed[index] = Time.unscaledTime + rule.Cooldown;
 
-            if (!GameAudio.IsVoicePlaying && Queue.Count == 0)
+            if (!GameAudio.IsCountdownPlaying && !GameAudio.IsVoicePlaying && Queue.Count == 0)
             {
-                Speak(line);
+                Speak(line, clip);
                 return;
             }
-            if (rule.Priority >= InterruptPriority && rule.Priority > _speaking)
+            if (!GameAudio.IsCountdownPlaying && rule.Priority >= InterruptPriority && rule.Priority > _speaking)
             {
                 GameAudio.StopVoice();
-                Speak(line);
+                Speak(line, clip);
                 return;
             }
-            Enqueue(line, rule.Priority);
+            Enqueue(line, clip, rule.Priority);
             EnsureHost();
         }
+
+        internal static void CancelTurnCallouts()
+        {
+            Queue.RemoveAll(waiting => IsTurnCallout(waiting.Line));
+            if (GameAudio.IsVoicePlaying && IsTurnCallout(_speakingLine))
+            {
+                GameAudio.StopVoice();
+                _speaking = 0;
+            }
+        }
+
+        internal static void BeginMatch()
+        {
+            // The narrator and its queue survive scene loads, so clear title and lobby lines here.
+            Queue.Clear();
+            System.Array.Clear(NextAllowed, 0, NextAllowed.Length);
+            GameAudio.StopVoice();
+            _speaking = 0;
+        }
+
+        private static bool IsTurnCallout(NarratorLine line) =>
+            line == NarratorLine.YourTurn || line == NarratorLine.TimeLow || line == NarratorLine.ChooseDirection
+            || line == NarratorLine.WeakestLeads || line == NarratorLine.NewPhase || line == NarratorLine.TurnLost;
 
         /// <summary>The greeting, once per launch.</summary>
         public static void Welcome()
@@ -128,28 +157,28 @@ namespace SoulBind.Managers
         /// <summary>A line straight away, for trying a voice in Settings.</summary>
         public static void Preview()
         {
-            if (Voice != NarratorVoice.Off && NarratorLibrary.Current != null)
-                Speak(NarratorLine.WelcomeApostle);
+            if (!GameAudio.IsCountdownPlaying && Voice != NarratorVoice.Off && NarratorLibrary.Current != null)
+                Speak(NarratorLine.WelcomeApostle, NarratorLibrary.Current.Pick(NarratorLine.WelcomeApostle, Voice));
         }
 
-        private static void Speak(NarratorLine line)
+        private static void Speak(NarratorLine line, AudioClip clip)
         {
-            AudioClip clip = NarratorLibrary.Current.Pick(line, Voice);
             if (clip == null)
                 return;
             _speaking = Rules[(int)line].Priority;
+            _speakingLine = line;
             GameAudio.PlayVoice(clip);
         }
 
         // Most important first; lines of the same importance stay in order.
-        private static void Enqueue(NarratorLine line, int priority)
+        private static void Enqueue(NarratorLine line, AudioClip clip, int priority)
         {
             int place = Queue.Count;
             while (place > 0 && Rules[(int)Queue[place - 1].Line].Priority < priority)
                 place--;
             if (place >= MaxWaiting)
                 return;
-            Queue.Insert(place, new Waiting { Line = line, Time = Time.unscaledTime });
+            Queue.Insert(place, new Waiting { Line = line, Clip = clip, Time = Time.unscaledTime });
             if (Queue.Count > MaxWaiting)
                 Queue.RemoveAt(MaxWaiting);
         }
@@ -168,7 +197,7 @@ namespace SoulBind.Managers
         {
             private void Update()
             {
-                if (GameAudio.IsVoicePlaying)
+                if (GameAudio.IsVoicePlaying || GameAudio.IsCountdownPlaying)
                     return;
                 while (Queue.Count > 0)
                 {
@@ -176,7 +205,7 @@ namespace SoulBind.Managers
                     Queue.RemoveAt(0);
                     if (Time.unscaledTime - next.Time > WaitSeconds)
                         continue;
-                    Speak(next.Line);
+                    Speak(next.Line, next.Clip);
                     return;
                 }
                 _speaking = 0;

@@ -54,7 +54,7 @@ namespace SoulBind.UI
             new Step
             {
                 Title = "1  Move",
-                Text = "Green tiles show how far you can walk this turn. Tap the purple Soul tile, then tap it again: your Apostle " +
+                Text = "Highlighted tiles show how far you can walk this turn. Tap the purple Soul tile, then tap it again: your Apostle " +
                        $"walks there one tile at a time, {GameConstants.MoveCapacityCost} Capacity per step.",
                 Allowed = TutorialActions.Move, Done = Check.ReachTarget
             },
@@ -75,8 +75,8 @@ namespace SoulBind.UI
             new Step
             {
                 Title = "3  Combo: use the cards",
-                Text = $"The play queue glows: Radiance gives +{ElementCombo.RadianceShield} DEF. Press PLAY in the " +
-                       "queue (top-left) to use the cards.",
+                Text = $"The play queue glows: Radiance gives +{ElementCombo.RadianceShield} DEF. " +
+                       "Press Play queued cards above End Turn to use the cards.",
                 Allowed = TutorialActions.Cards, Done = Check.EmptyQueue
             },
             new Step
@@ -95,7 +95,7 @@ namespace SoulBind.UI
             new Step
             {
                 Title = "5  Attack: Strike",
-                Text = "Drag The Magician onto them too, for more ATK. Then press ATTACK in the play queue. " +
+                Text = "Drag The Magician onto them too, for more ATK. Then press Strike above End Turn. " +
                        "Breaking their DEF steals a Soul.",
                 Allowed = TutorialActions.Attack, Done = Check.Strike
             },
@@ -129,7 +129,7 @@ namespace SoulBind.UI
         // Creates the tutorial guide box on the HUD.
         public static TutorialGuide Create(RectTransform hudRoot, MatchController controller)
         {
-            RectTransform rect = Kit.Box(hudRoot, "TutorialGuide", new Color(0.03f, 0.02f, 0.05f, 0.92f),
+            RectTransform rect = Kit.Box(hudRoot, "TutorialGuide", Kit.Inset,
                 Kit.Gold, 14f, 2f);
             Kit.UseFrame(rect);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);

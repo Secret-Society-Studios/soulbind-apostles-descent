@@ -19,9 +19,9 @@ namespace SoulBind.UI
         [Tooltip("On: the pile sits on the screen beside your hand. Off: it lies on the table by the board.")]
         [SerializeField] private bool onScreen = true;
         [Tooltip("Where it sits on the screen: pixels from the middle of a 1080-pixel-high screen.")]
-        [SerializeField] private Vector2 screenOffset = new Vector2(-720f, -440f);
+        [SerializeField] private Vector2 screenOffset = new Vector2(-720f, -410f);
         [Tooltip("The pile card's height on the screen, in pixels of a 1080-pixel-high screen.")]
-        [SerializeField] private float screenCardHeight = 150f;
+        [SerializeField] private float screenCardHeight = 190f;
         [Tooltip("One face-down card, kept inactive. The stack is built from copies of it.")]
         [SerializeField] private RectTransform cardBackTemplate;
         [Tooltip("The copies are created under this, bottom card first.")]

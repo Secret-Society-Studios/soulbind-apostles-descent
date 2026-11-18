@@ -3,12 +3,14 @@ using SoulBind.Managers;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace SoulBind.UI
 {
     /// <summary>
     /// The match camera, like an auto-battler's: tilted down at the board, close in, following your avatar.
-    /// Swipe on the top half of the screen to pan, on the bottom half to turn around the board.
+    /// Swipe on the top half to pan. On touchscreens, vertical swipes pan from either half.
     /// The mouse wheel or a two-finger pinch zooms. Panning snaps back once your avatar moves, so it
     /// stays in view. Each match opens with the camera sweeping in around the board; a tap hurries it.
     /// Values can be tuned on the Main Camera during Play.
@@ -16,12 +18,44 @@ namespace SoulBind.UI
     [DefaultExecutionOrder(100)] // after MatchController moved the pieces this frame
     public sealed class MatchCamera : MonoBehaviour
     {
+        private const string InvertRotationKey = "cameraInvertRotation";
+        private const float DefaultDistance = 12f;
+
+        /// <summary>Reverses rotation drags for mouse and touch, saved between sessions.</summary>
+        public static bool InvertRotation
+        {
+            get => PlayerPrefs.GetInt(InvertRotationKey, 0) != 0;
+            set
+            {
+                PlayerPrefs.SetInt(InvertRotationKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool InvertY
+        {
+            get => PlayerPrefs.GetInt("cameraInvertY", 0) != 0;
+            set => PlayerPrefs.SetInt("cameraInvertY", value ? 1 : 0);
+        }
+
+        public static float Sensitivity
+        {
+            get => PlayerPrefs.GetFloat("cameraSensitivity", 1f);
+            set => PlayerPrefs.SetFloat("cameraSensitivity", Mathf.Clamp(value, 0.5f, 1.5f));
+        }
+
+        public static float Acceleration
+        {
+            get => PlayerPrefs.GetFloat("cameraAcceleration", 0f);
+            set => PlayerPrefs.SetFloat("cameraAcceleration", Mathf.Clamp01(value));
+        }
+
         [Header("View")]
         [Tooltip("Degrees away from looking straight down at the board.")]
         [SerializeField, Range(10f, 75f)] private float tilt = 48f;
         [SerializeField, Range(20f, 70f)] private float fieldOfView = 40f;
         [Tooltip("How far the camera sits from the point it looks at, in world units.")]
-        [SerializeField, Min(2f)] private float distance = 11f;
+        [SerializeField, Min(2f)] private float distance = DefaultDistance;
         [SerializeField] private Vector2 distanceRange = new Vector2(6f, 18f);
         [Tooltip("How fast the camera catches up with your avatar (higher = snappier).")]
         [SerializeField, Min(0.5f)] private float followSharpness = 6f;
@@ -50,6 +84,16 @@ namespace SoulBind.UI
 
         private enum Drag { None, Pending, Pan, Turn }
 
+        private bool _recentering;
+        private float _recenterTime;
+        private Vector3 _recenterPosition;
+        private Quaternion _recenterRotation;
+        private const float RecenterSeconds = 0.55f;
+        internal const float AscensionPanSeconds = 0.65f;
+        private const float AscensionHoldSeconds = 0.75f;
+        private Vector3 _ascensionFocus;
+        private float _ascensionTime;
+        private bool _showingAscension;
         private Camera _camera;
         private MatchController _controller;
         private Transform _boardCenter;
@@ -63,8 +107,16 @@ namespace SoulBind.UI
         private Vector2 _lastPointer;
         private float _introShare = 1f; // how far through the opening sweep, 0 to 1
         private bool _introHurried;   // a tap asked it to finish
-        private bool _pinching;       // stays on until every finger has lifted
-        private float _pinchSpan;     // pixels between the two fingers last frame
+        private Finger _firstFinger;
+        private Finger _secondFinger;
+        private int _firstTouchId;
+        private int _secondTouchId;
+        private double _firstTouchStarted;
+        private double _secondTouchStarted;
+        private bool _touchOnBoard;
+        private bool _pinchActive;
+        private float _pinchSpan;     // last separation that changed the zoom
+        private float _draftDistanceExtra;
 
         /// <summary>True while a finger or the mouse is panning or turning (so a release is not a tap).</summary>
         public static bool IsDragging { get; private set; }
@@ -99,9 +151,31 @@ namespace SoulBind.UI
             return rig;
         }
 
+        /// <summary>Returns to the player's seat after panning, turning or zooming.</summary>
+        public void Recenter()
+        {
+            if (_camera == null || _controller == null)
+                return;
+            _recenterPosition = _camera.transform.position;
+            _recenterRotation = _camera.transform.rotation;
+            _recenterTime = 0f;
+            _recentering = true;
+            _showingAscension = false;
+            _pan = Vector3.zero;
+            _yaw = 0f;
+            distance = Mathf.Clamp(DefaultDistance, distanceRange.x, distanceRange.y);
+            ResetGestures();
+            IsIntroPlaying = false;
+            _introShare = 1f;
+            _focus = GetTarget();
+            _lastTarget = _focus;
+        }
+
         private void OnDisable()
         {
-            IsDragging = false;
+            _recentering = false;
+            _showingAscension = false;
+            ResetGestures();
             IsIntroPlaying = false;
         }
 
@@ -109,12 +183,71 @@ namespace SoulBind.UI
         {
             if (_camera == null || _controller == null)
                 return;
+            if (_controller.IsPaused)
+            {
+                ResetGestures();
+                return;
+            }
             if (IsIntroPlaying)
                 PlayIntro();
-            else
+            else if (!_recentering && !_showingAscension && !_controller.IsMenuOpen && !DiscardViewer.IsAnyOpen
+                && !FixedMobileDraftView)
+            {
                 ReadSwipes();
+                ReadKeyboard();
+            }
+            else if (!_showingAscension)
+                ResetGestures();
+
+            // Keep the tile under a resting finger steady while the tap is being distinguished from a swipe.
+            if (Application.isMobilePlatform && _firstFinger != null && _drag == Drag.Pending)
+                return;
+
             Follow(Time.deltaTime);
             Apply();
+            if (_showingAscension && !IsIntroPlaying && !_recentering)
+                ApplyAscensionFocus();
+            if (_recentering)
+            {
+                // Blend the visible pose so even re-centering during the opening sweep is smooth.
+                _recenterTime += Time.unscaledDeltaTime;
+                float duration = MotionStyle.Seconds(RecenterSeconds);
+                float blend = MotionStyle.InOut(_recenterTime / duration);
+                _camera.transform.position = Vector3.Lerp(_recenterPosition, _camera.transform.position, blend);
+                _camera.transform.rotation = Quaternion.Slerp(_recenterRotation, _camera.transform.rotation, blend);
+                if (_recenterTime >= duration)
+                    _recentering = false;
+            }
+        }
+
+        private bool FixedMobileDraftView => Application.isMobilePlatform && _controller.IsChoosingSpawns;
+
+        internal void ShowAscension(Vector3 tile)
+        {
+            if (_camera == null || !isActiveAndEnabled)
+                return;
+            _ascensionFocus = tile;
+            _ascensionTime = 0f;
+            _showingAscension = true;
+            ResetGestures();
+            IsDragging = true; // A release during the reveal must not move an Apostle.
+        }
+
+        private void ApplyAscensionFocus()
+        {
+            float travel = MotionStyle.Seconds(AscensionPanSeconds);
+            float returnAt = travel + MotionStyle.Seconds(AscensionHoldSeconds);
+            _ascensionTime += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float blend = _ascensionTime < returnAt
+                ? MotionStyle.InOut(_ascensionTime / travel)
+                : 1f - MotionStyle.InOut((_ascensionTime - returnAt) / travel);
+            // Offset the usual follow view so the return keeps the player's pan, rotation and zoom.
+            _camera.transform.position += (_ascensionFocus - _focus) * blend;
+            if (_ascensionTime >= returnAt + travel)
+            {
+                _showingAscension = false;
+                IsDragging = false;
+            }
         }
 
         // ---------- Opening sweep ----------
@@ -146,6 +279,8 @@ namespace SoulBind.UI
         // the middle of the board.
         private Vector3 GetTarget()
         {
+            if (_controller.IsChoosingSpawns && _boardCenter != null)
+                return _boardCenter.position;
             ApostleView piece = _controller.GetPieceView(_controller.ViewerId);
             if (piece != null && piece.gameObject.activeInHierarchy)
                 return piece.transform.position;
@@ -168,8 +303,15 @@ namespace SoulBind.UI
                 _pan = Vector3.Lerp(_pan, Vector3.zero, 1f - Mathf.Exp(-followSharpness * delta));
             _lastTarget = target;
 
-            Vector3 goal = target + _pan;
+            Vector3 goal = FramedFocus();
             _focus = Vector3.Lerp(_focus, goal, 1f - Mathf.Exp(-followSharpness * delta));
+        }
+
+        private Vector3 FramedFocus()
+        {
+            // Leave some room beneath the followed piece so the hand covers fewer nearby tiles.
+            Vector3 down = Quaternion.AngleAxis(_yaw, Vector3.forward) * Vector3.down;
+            return _lastTarget + _pan + (_controller.IsChoosingSpawns ? Vector3.zero : down * 0.45f);
         }
 
         // The board lies in the XY plane facing -Z. Yaw turns around Z; tilt looks down from the player's side.
@@ -177,7 +319,13 @@ namespace SoulBind.UI
         {
             // 1 at the start of the sweep, down to 0 at the normal view.
             float sweep = 1f - MotionStyle.InOut(_introShare);
-            float away = Mathf.Lerp(distance, Mathf.Max(distance, distanceRange.y), sweep);
+            float draftExtra = _controller.IsChoosingSpawns && _controller.BoardView != null
+                ? Mathf.Max(0f, _controller.BoardView.BoardRadius * 3f - distance) : 0f;
+            _draftDistanceExtra = FixedMobileDraftView ? draftExtra
+                : Mathf.Lerp(_draftDistanceExtra, draftExtra, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
+            float aspect = Mathf.Max(0.1f, _camera.aspect);
+            float viewDistance = (distance + _draftDistanceExtra) * Mathf.Clamp((16f / 9f) / aspect, 1f, 1.25f);
+            float away = Mathf.Lerp(viewDistance, Mathf.Max(viewDistance, distanceRange.y), sweep);
             Quaternion rotation = Quaternion.AngleAxis(_yaw + introTurn * sweep, Vector3.forward)
                                   * Quaternion.Euler(-(tilt + introTilt * sweep), 0f, 0f);
             _camera.orthographic = false;
@@ -190,10 +338,37 @@ namespace SoulBind.UI
 
         // ---------- Swipes ----------
 
+        private void ReadKeyboard()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (Application.isMobilePlatform || keyboard == null)
+                return;
+            if (PcControls.Pressed(keyboard, PcControls.Action.Recenter))
+            {
+                Recenter();
+                return;
+            }
+
+            float horizontal = KeyAxis(keyboard, PcControls.Action.PanLeft, PcControls.Action.PanRight);
+            float vertical = KeyAxis(keyboard, PcControls.Action.PanDown, PcControls.Action.PanUp);
+            float turn = KeyAxis(keyboard, PcControls.Action.TurnLeft, PcControls.Action.TurnRight);
+            float zoom = KeyAxis(keyboard, PcControls.Action.ZoomIn, PcControls.Action.ZoomOut);
+            float speed = (1f + 0.5f * Acceleration) * Sensitivity * Time.deltaTime;
+            if (zoom != 0f)
+                Zoom(zoom * 6f * speed);
+            _yaw += turn * 95f * speed * ((invertTurnX ^ InvertRotation) ? -1f : 1f);
+            var pan = new Vector2(horizontal * ((invertPanX ^ InvertRotation) ? -1f : 1f), vertical * (InvertY ? -1f : 1f));
+            if (pan.sqrMagnitude > 0f)
+                PanBy(-pan.normalized * Screen.height * 0.46f * speed);
+        }
+
+        private static int KeyAxis(Keyboard keyboard, PcControls.Action negative, PcControls.Action positive) =>
+            (PcControls.Held(keyboard, positive) ? 1 : 0) - (PcControls.Held(keyboard, negative) ? 1 : 0);
+
         // Reads the mouse wheel and touch swipes that pan and turn the camera.
         private void ReadSwipes()
         {
-            Mouse mouse = Mouse.current;
+            Mouse mouse = Application.isMobilePlatform ? null : Mouse.current;
             if (mouse != null)
             {
                 float scroll = mouse.scroll.ReadValue().y;
@@ -201,21 +376,18 @@ namespace SoulBind.UI
                     Zoom(-Mathf.Sign(scroll) * zoomPerScroll);
             }
 
-            if (ReadPinch())
+            if (ReadTouchGestures() || Application.isMobilePlatform)
                 return;
 
             Pointer pointer = Pointer.current;
-            if (pointer == null)
+            if (pointer == null || pointer is Touchscreen)
                 return;
             Vector2 point = pointer.position.ReadValue();
 
             if (pointer.press.wasPressedThisFrame)
             {
                 // Swipes never start on cards, buttons or panels.
-                _drag = IsOverUi() ? Drag.None : Drag.Pending;
-                _dragOnTop = point.y > Screen.height * 0.5f;
-                _pressStart = point;
-                _lastPointer = point;
+                BeginDrag(point, !IsOverUi());
             }
             else if (pointer.press.wasReleasedThisFrame || !pointer.press.isPressed)
             {
@@ -224,70 +396,140 @@ namespace SoulBind.UI
                 return;
             }
 
+            ContinueDrag(point, false);
+        }
+
+        private void BeginDrag(Vector2 point, bool onBoard)
+        {
+            _drag = onBoard ? Drag.Pending : Drag.None;
+            _dragOnTop = point.y > Screen.height * 0.5f;
+            _pressStart = point;
+            _lastPointer = point;
+            IsDragging = false;
+        }
+
+        private void ContinueDrag(Vector2 point, bool mobile)
+        {
             if (_drag == Drag.None)
                 return;
             if (_drag == Drag.Pending)
             {
-                // A small wobble is still a tap.
-                if ((point - _pressStart).magnitude < DragThreshold())
+                Vector2 travel = point - _pressStart;
+                float threshold = DragThreshold();
+                if (travel.sqrMagnitude <= threshold * threshold)
                     return;
-                _drag = _dragOnTop ? Drag.Pan : Drag.Turn;
+                bool vertical = Mathf.Abs(travel.y) > Mathf.Abs(travel.x);
+                _drag = _dragOnTop || (mobile && vertical) ? Drag.Pan : Drag.Turn;
                 IsDragging = true;
-                _lastPointer = point;
+                // Apply the part beyond the tap slop so a short swipe visibly responds.
+                _lastPointer = mobile ? _pressStart + travel.normalized * threshold : point;
             }
 
             Vector2 moved = point - _lastPointer;
             _lastPointer = point;
+            // Normalize the speed to screen height so acceleration feels similar across displays.
+            float speed = moved.magnitude / Mathf.Max(1f, Screen.height) / Mathf.Max(0.001f, Time.unscaledDeltaTime);
+            moved *= Sensitivity * (1f + Acceleration * Mathf.Clamp01(speed));
             if (_drag == Drag.Turn)
             {
-                _yaw += (invertTurnX ? -moved.x : moved.x) * turnSpeed;
+                _yaw += ((invertTurnX ^ InvertRotation) ? -moved.x : moved.x) * turnSpeed;
                 return;
             }
-            if (invertPanX)
+            if (invertPanX ^ InvertRotation)
                 moved.x = -moved.x;
+            if (InvertY)
+                moved.y = -moved.y;
             PanBy(moved);
         }
 
-        // Two fingers zoom: apart moves in, together moves out. A pinch starts like a swipe, so never on
-        // cards or buttons. True while it lasts, so the fingers do not pan or turn as well.
-        private bool ReadPinch()
+        // Track the actual contacts so a pinch can hand off to the remaining finger without a jump.
+        private bool ReadTouchGestures()
         {
-            Touchscreen screen = Touchscreen.current;
-            if (screen == null)
+            if (!EnhancedTouchSupport.enabled)
                 return false;
-
-            int fingers = 0;
-            Vector2 first = Vector2.zero, second = Vector2.zero;
-            for (int i = 0; i < screen.touches.Count; i++)
+            Touch first = default, second = default;
+            foreach (Finger finger in Touch.activeFingers)
             {
-                if (!screen.touches[i].press.isPressed)
+                Touch touch = finger.currentTouch;
+                if (!touch.valid || !touch.inProgress)
                     continue;
-                if (fingers == 0)
-                    first = screen.touches[i].position.ReadValue();
-                else if (fingers == 1)
-                    second = screen.touches[i].position.ReadValue();
-                fingers++;
+                if (!first.valid)
+                    first = touch;
+                else
+                {
+                    second = touch;
+                    break;
+                }
             }
 
-            if (fingers >= 2 && (_pinching || _drag != Drag.None))
+            if (!first.valid)
             {
-                float span = Mathf.Max(1f, Vector2.Distance(first, second));
-                if (_pinching)
-                    Zoom(distance * (_pinchSpan / span - 1f));
-                _pinchSpan = span;
-                _pinching = true;
-                _drag = Drag.None;
-                IsDragging = true;
-                return true;
-            }
-            if (!_pinching)
+                if (_firstFinger != null)
+                    ResetGestures();
                 return false;
-            if (fingers == 0)
-            {
-                _pinching = false;
-                IsDragging = false;
             }
+
+            Finger secondFinger = second.valid ? second.finger : null;
+            int secondId = second.valid ? second.touchId : 0;
+            double secondStarted = second.valid ? second.startTime : 0;
+            // Near-coincident touches can produce huge zoom ratios from tiny changes in position.
+            float minSpan = Mathf.Max(24f, Screen.height * 0.035f);
+            float span = second.valid ? Mathf.Max(minSpan, Vector2.Distance(first.screenPosition, second.screenPosition)) : 0f;
+            if (first.finger != _firstFinger || first.touchId != _firstTouchId
+                || first.startTime != _firstTouchStarted || secondFinger != _secondFinger
+                || secondId != _secondTouchId || secondStarted != _secondTouchStarted)
+            {
+                bool afterPinch = _secondFinger != null;
+                _firstFinger = first.finger;
+                _firstTouchId = first.touchId;
+                _firstTouchStarted = first.startTime;
+                _secondFinger = secondFinger;
+                _secondTouchId = secondId;
+                _secondTouchStarted = secondStarted;
+                _touchOnBoard = !_controller.IsTouchOverUi(first.startScreenPosition)
+                    && (!second.valid || !_controller.IsTouchOverUi(second.startScreenPosition));
+                BeginDrag(first.began && !afterPinch ? first.startScreenPosition : first.screenPosition,
+                    _touchOnBoard && !second.valid);
+                _pinchActive = false;
+                _pinchSpan = span;
+            }
+
+            if (!_touchOnBoard)
+                return true;
+            if (second.valid)
+                ContinuePinch(span);
+            else
+                ContinueDrag(first.screenPosition, true);
             return true;
+        }
+
+        private void ContinuePinch(float span)
+        {
+            // Ignore the jitter from a second finger resting on the screen. Require a clear
+            // spread or squeeze to start zooming, then ignore small fluctuations between updates.
+            float slop = _pinchActive ? Mathf.Max(2f, Screen.height * 0.003f)
+                : Mathf.Max(14f, Screen.height * 0.025f);
+            if (Mathf.Abs(span - _pinchSpan) < slop)
+                return;
+            if (!_pinchActive)
+            {
+                _pinchActive = true;
+                IsDragging = true;
+                _pinchSpan = span;
+                return;
+            }
+            Zoom(distance * (_pinchSpan / span - 1f));
+            _pinchSpan = span;
+        }
+
+        private void ResetGestures()
+        {
+            _drag = Drag.None;
+            _firstFinger = null;
+            _secondFinger = null;
+            _touchOnBoard = false;
+            _pinchActive = false;
+            IsDragging = false;
         }
 
         // Moves the camera nearer (negative) or further away, within the allowed range.
@@ -303,7 +545,7 @@ namespace SoulBind.UI
             Vector3 away = turn * Vector3.up; // up the screen, along the board
             _pan -= (right * moved.x + away * moved.y) * worldPerPixel;
             _pan = Vector3.ClampMagnitude(_pan, maxPan);
-            _focus = _lastTarget + _pan; // panning follows the finger at once
+            _focus = FramedFocus(); // panning follows the finger at once
         }
 
         /// <summary>How far, in screen pixels, a finger may wobble and still count as a tap.</summary>
@@ -313,7 +555,8 @@ namespace SoulBind.UI
         private static float DragThreshold()
         {
             float dpi = Screen.dpi > 0f ? Screen.dpi : 96f;
-            return Mathf.Max(10f, dpi * 0.08f);
+            float threshold = Mathf.Max(10f, dpi * 0.08f);
+            return Application.isMobilePlatform ? Mathf.Min(threshold, Mathf.Max(10f, Screen.height * 0.025f)) : threshold;
         }
 
         // True when the pointer is over a UI element, so swipes there do not move the camera.

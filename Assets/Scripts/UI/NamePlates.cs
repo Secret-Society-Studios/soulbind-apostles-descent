@@ -10,46 +10,49 @@ using UnityEngine.UI;
 namespace SoulBind.UI
 {
     /// <summary>
-    /// A name plate floating above every Apostle's hand of cards, like a MOBA health bar: a Souls badge,
+    /// A name plate floating above every Apostle's avatar, like a MOBA health bar: a Souls badge,
     /// the name, the Vessel bar, a thin Corruption bar and DEF, with any buffs in force or starting next
     /// round above it. They replace the opponents' portrait
     /// row at the top. While a combo target is being picked, a plate can be tapped to pick that Apostle.
     /// MatchHud creates it at runtime, so it needs no setup. Bars use UiSkin art when it is there.
     /// </summary>
+    [DefaultExecutionOrder(200)]
     public sealed class NamePlates : MonoBehaviour
     {
         // Sizes in canvas pixels (the canvas is 1920 x 1080). Phones draw plates at PhoneScale.
-        private const float Width = 200f;
-        private const float Height = 62f;
+        private const float Width = 300f;
+        private const float Height = 147f;
         private const float BadgeSize = 40f;
         private const float BarLeft = 54f;
         private const float BarWidth = 138f;
         private const float GapAbovePiece = 28f;  // between the top of the piece and the plate
         private const float PhoneScale = 1.2f;
-        private const int CorruptionBarMax = 15;  // the bar is full here (Corruption has no cap)
         private const float BuffLineHeight = 22f;
         private const float TagGap = 2f;          // between the plate, or the buff line, and the tag
 
-        private static readonly Color VesselColor = new Color(0.80f, 0.20f, 0.25f);
-        private static readonly Color CorruptionColor = new Color(0.55f, 0.30f, 0.70f);
-        private static readonly Color CorruptedColor = new Color(0.85f, 0.15f, 0.30f);
-        private static readonly Color SoulsColor = new Color(0.95f, 0.78f, 0.35f);
+        private static readonly Color VesselColor = UiKit.Vessel;
+        private static readonly Color CorruptionColor = UiKit.Corruption;
+        private static readonly Color CorruptedColor = UiKit.SevereCorruption;
+        private static readonly Color SoulsColor = UiKit.Gold;
         private static readonly Color PickableColor = new Color(0.55f, 0.20f, 0.45f, 0.95f);
 
         private sealed class Plate
         {
+            public CanvasGroup Group;
             public int ApostleId;
+            public ApostleHudArt Art;
             public RectTransform Rect;
             public Image Background;
             public Image Frame;
+            public Image SeatColor;
             public Button Button;
             public TMP_Text Name;
             public TMP_Text Souls;
             public TMP_Text Tag;
             public TMP_Text Buffs;
             public TMP_Text Vessel;
-            public TMP_Text Defense;
             public RectTransform VesselFill;
+            public RectTransform ShieldFill;
             public Image VesselFillImage;
             public RectTransform CorruptionFill;
             public Image CorruptionFillImage;
@@ -61,8 +64,32 @@ namespace SoulBind.UI
         private MatchController _controller;
         private RectTransform _root;
         private Canvas _canvas;
-        private TableHandsView _hands;
-        private bool _handsSearched;
+        private Transform _hudOwner;
+        private BoardView.ColorVisionMode _shownPalette;
+
+        public static float EnemyOpacity
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetFloat("enemyHudOpacity", 1f), 0.2f, 1f);
+            set => PlayerPrefs.SetFloat("enemyHudOpacity", Mathf.Clamp(value, 0.2f, 1f));
+        }
+
+        internal RectTransform StatTarget(int apostleId, SpecialTileType type)
+        {
+            foreach (Plate plate in _plates)
+            {
+                if (plate.ApostleId != apostleId || !plate.Rect.gameObject.activeInHierarchy)
+                    continue;
+                if (plate.Art != null)
+                    return plate.Art.StatTarget(type);
+                switch (type)
+                {
+                    case SpecialTileType.Heal: return plate.Vessel.rectTransform;
+                    case SpecialTileType.Purify: return (RectTransform)plate.CorruptionFill.parent;
+                    default: return plate.Souls.rectTransform;
+                }
+            }
+            return null;
+        }
 
         // Creates the name plates on the HUD.
         public static NamePlates Create(RectTransform hudRoot, MatchController controller)
@@ -70,7 +97,28 @@ namespace SoulBind.UI
             var go = new GameObject("NamePlates", typeof(RectTransform));
             go.layer = hudRoot.gameObject.layer;
             var rect = (RectTransform)go.transform;
-            rect.SetParent(hudRoot, false);
+            // Screen overlays always cover the world-space hand, regardless of sorting order.
+            // A separate camera canvas can sort these labels below the hand's order of 60.
+            Canvas source = hudRoot.GetComponentInParent<Canvas>().rootCanvas;
+            rect.SetParent(source.transform.parent, false);
+            Canvas plateCanvas = go.AddComponent<Canvas>();
+            plateCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+            plateCanvas.worldCamera = Camera.main;
+            plateCanvas.planeDistance = Camera.main != null ? Camera.main.nearClipPlane + 0.1f : 1f;
+            plateCanvas.sortingLayerID = source.sortingLayerID;
+            plateCanvas.sortingOrder = 50;
+            CanvasScaler scaler = go.AddComponent<CanvasScaler>();
+            CanvasScaler sourceScaler = source.GetComponent<CanvasScaler>();
+            if (sourceScaler != null)
+            {
+                scaler.uiScaleMode = sourceScaler.uiScaleMode;
+                scaler.referenceResolution = sourceScaler.referenceResolution;
+                scaler.screenMatchMode = sourceScaler.screenMatchMode;
+                scaler.matchWidthOrHeight = sourceScaler.matchWidthOrHeight;
+                scaler.scaleFactor = sourceScaler.scaleFactor;
+                scaler.referencePixelsPerUnit = sourceScaler.referencePixelsPerUnit;
+            }
+            go.AddComponent<GraphicRaycaster>();
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
@@ -79,7 +127,8 @@ namespace SoulBind.UI
             NamePlates plates = go.AddComponent<NamePlates>();
             plates._controller = controller;
             plates._root = rect;
-            plates._canvas = hudRoot.GetComponentInParent<Canvas>();
+            plates._canvas = plateCanvas;
+            plates._hudOwner = hudRoot;
             controller.StateChanged += plates.Refresh;
             plates.Refresh();
             return plates;
@@ -96,36 +145,41 @@ namespace SoulBind.UI
         // After the pieces moved this frame (MatchController.Update), each plate sits above its piece.
         private void LateUpdate()
         {
+            if (_hudOwner == null) { Destroy(gameObject); return; }
+            _canvas.enabled = _hudOwner.gameObject.activeInHierarchy;
+            if (!_canvas.enabled) return;
             Camera cam = Camera.main;
             if (cam == null || _canvas == null)
                 return;
-            Camera uiCamera = _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera;
+
+            Rect area = _root.rect;
+            Rect safe = Screen.safeArea;
+            BoardView board = _controller.BoardView;
+            float left = area.xMin + area.width * safe.xMin / Screen.width;
+            float right = area.xMin + area.width * safe.xMax / Screen.width;
+            float topInset = Mathf.Max(1f - safe.yMax / Screen.height,
+                board != null ? board.ReservedTopFraction : 0f);
+            float bottomInset = Mathf.Max(safe.yMin / Screen.height,
+                board != null ? board.ReservedBottomFraction : 0f);
+            float top = area.yMax - area.height * topInset - GapAbovePiece;
+            float bottom = area.yMin + area.height * bottomInset;
+            float opacity = EnemyOpacity;
+            BoardView.ColorVisionMode palette = BoardView.ColorVision;
+            bool recolor = palette != _shownPalette;
+            _shownPalette = palette;
 
             for (int i = 0; i < _plates.Count; i++)
             {
                 Plate plate = _plates[i];
+                if (recolor)
+                    ApplySeatColor(plate);
                 if (plate.Piece == null)
                     plate.Piece = _controller.GetPieceView(plate.ApostleId);
 
-                // Above the Apostle's cards on the table; above its piece if it has no hand there.
-                if (_hands == null && !_handsSearched)
-                {
-                    _hands = FindAnyObjectByType<TableHandsView>();
-                    _handsSearched = true; // searched once: the hands view is made with the scene, never later
-                }
-                Vector3 screen;
-                bool placed;
-                if (_hands != null && _hands.TryGetHandTop(plate.ApostleId, cam, out Vector2 handTop))
-                {
-                    screen = handTop;
-                    placed = true;
-                }
-                else
-                {
-                    placed = plate.Piece != null && plate.Piece.gameObject.activeInHierarchy;
-                    screen = placed ? cam.WorldToScreenPoint(plate.Piece.TopPoint) : Vector3.zero;
-                    placed &= screen.z > 0f;
-                }
+                // Follow the avatar, independently of where its hand is laid out.
+                bool placed = plate.Piece != null && plate.Piece.gameObject.activeInHierarchy;
+                Vector3 screen = placed ? cam.WorldToScreenPoint(plate.Piece.TopPoint) : Vector3.zero;
+                placed &= screen.z > 0f;
                 // Your own plate would sit on your Capacity bar; your panel already shows the same.
                 bool yours = plate.ApostleId == _controller.ViewerId;
                 bool visible = placed && !yours && IsAlive(plate.ApostleId);
@@ -133,17 +187,21 @@ namespace SoulBind.UI
                     plate.Rect.gameObject.SetActive(visible);
                 if (!visible)
                     continue;
+                plate.Group.alpha = opacity;
 
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, screen, uiCamera, out Vector2 local);
-                // Kept fully on screen: hands at the top edge would push their plates off it.
-                Rect area = _root.rect;
+                // The camera canvas updates its world transform before rendering. Reading that
+                // transform here can lag a camera move; viewport coordinates avoid that dependency.
+                Vector3 viewport = cam.ScreenToViewportPoint(screen);
+                Vector2 local = _root.rect.min + Vector2.Scale(_root.rect.size, new Vector2(viewport.x, viewport.y));
+                // Use the current height so compact and expanded plates both clear the turn strip.
                 float scale = plate.Rect.localScale.y;
                 Vector2 spot = local + new Vector2(0f, GapAbovePiece);
-                spot.x = Mathf.Clamp(spot.x, area.xMin + Width * scale / 2f, area.xMax - Width * scale / 2f);
-                spot.y = Mathf.Min(spot.y, area.yMax - (Height + plate.BuffRoom) * scale);
-                // Only when it really moved: an unchanged plate does not redraw the HUD.
-                if ((plate.Rect.anchoredPosition - spot).sqrMagnitude > 0.25f)
-                    plate.Rect.anchoredPosition = spot;
+                float half = plate.Rect.rect.width * scale / 2f;
+                float tagRoom = TagGap + plate.BuffRoom + plate.Tag.rectTransform.rect.height;
+                float upper = top - (plate.Rect.rect.height + tagRoom) * scale;
+                spot.x = Mathf.Clamp(spot.x, left + half, Mathf.Max(left + half, right - half));
+                spot.y = Mathf.Clamp(spot.y, Mathf.Min(bottom, upper), upper);
+                plate.Rect.anchoredPosition = spot;
             }
         }
 
@@ -182,19 +240,25 @@ namespace SoulBind.UI
                     continue;
 
                 bool isCurrent = apostle == match.CurrentApostle;
+                if (plate.Art != null) plate.Art.Show(apostle);
                 bool isAwakened = ascension.HasAwakened && ascension.AwakenedId == apostle.Id;
                 bool isPickable = _controller.IsChoosingComboTarget && !isCurrent && !apostle.IsEliminated;
+                bool isPrimaryTarget = _controller.IsLocalTurn && match.Engagement == EngagementState.Engaged
+                    && match.EngagedTargetId == apostle.Id;
 
-                plate.Souls.text = apostle.Souls.ToString();
+                plate.Souls.text = StrikeDisplay.ShownSouls(apostle).ToString();
                 int vessel = SoulBind.Managers.StrikeDisplay.ShownVessel(apostle);
-                plate.Vessel.text = $"{vessel}/{GameConstants.MaxVessel}";
-                plate.Defense.text = apostle.Defense > 0 ? $"DEF {apostle.Defense}" : string.Empty;
-                SetFill(plate.VesselFill, plate.VesselFillImage, (float)vessel / GameConstants.MaxVessel);
-                SetFill(plate.CorruptionFill, plate.CorruptionFillImage, (float)apostle.Corruption / CorruptionBarMax);
+                int defense = StrikeDisplay.ShownDefense(apostle);
+                plate.Vessel.text = $"{vessel}/{GameConstants.MaxVessel}{ApostleHealthDisplay.ShieldAmount(defense)}";
+                ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
+                SetFill(plate.VesselFill, plate.VesselFillImage, healthEnd);
+                ApostleHealthDisplay.ShowShield(plate.ShieldFill, plate.VesselFill, healthEnd, shieldEnd);
+                SetFill(plate.CorruptionFill, plate.CorruptionFillImage, (float)apostle.Corruption / GameConstants.MaxCorruption);
                 if (KeepsGameColours(plate.CorruptionFillImage))
                     plate.CorruptionFillImage.color = apostle.IsCorrupted ? CorruptedColor : CorruptionColor;
 
                 plate.Tag.text = isPickable ? "TAP TO PICK"
+                    : isPrimaryTarget ? "PRIMARY TARGET"
                     : isCurrent ? "TURN"
                     : isAwakened ? "AWAKENED"
                     : apostle.IsSoullocked ? "SOULLOCKED"
@@ -205,11 +269,19 @@ namespace SoulBind.UI
                 plate.BuffRoom = plate.Buffs.text.Length > 0 ? BuffLineHeight : 0f;
                 plate.Tag.rectTransform.anchoredPosition = new Vector2(0f, TagGap + plate.BuffRoom);
 
-                plate.Background.color = isPickable ? PickableColor : GothicTheme.PanelColor;
+                plate.Background.color = isPickable ? PickableColor : plate.Art != null ? Color.clear : GothicTheme.PanelColor;
                 plate.Frame.color = isCurrent ? GothicTheme.GoldBright : GothicTheme.GoldDim;
-                plate.Background.raycastTarget = isPickable;
-                plate.Button.interactable = isPickable;
+                plate.Background.raycastTarget = true;
+                plate.Button.interactable = true;
             }
+        }
+
+        private static void ApplySeatColor(Plate plate)
+        {
+            Color color = BoardView.PlayerIndicatorColor(plate.ApostleId);
+            plate.SeatColor.color = color;
+            plate.SeatColor.gameObject.SetActive(plate.Art == null || BoardView.ColorVision != BoardView.ColorVisionMode.Default);
+            plate.Name.color = Color.Lerp(color, Color.white, 0.45f);
         }
 
         // Looks up an Apostle by id, or null when it is missing.
@@ -283,6 +355,7 @@ namespace SoulBind.UI
             plate.Rect.anchorMin = plate.Rect.anchorMax = new Vector2(0.5f, 0.5f);
             plate.Rect.pivot = new Vector2(0.5f, 0f); // bottom centre sits on the piece
             plate.Rect.sizeDelta = new Vector2(Width, Height);
+            plate.Group = plate.Rect.gameObject.AddComponent<CanvasGroup>();
 
             plate.Background = AddImage(plate.Rect.gameObject);
             GothicTheme.StylePanel(plate.Background, false);
@@ -296,12 +369,12 @@ namespace SoulBind.UI
             // A colour strip on the left edge: the same colour as the Apostle's disc and hand.
             RectTransform strip = NewRect("Colour", plate.Rect);
             Place(strip, 0f, 0f, 4f, Height);
-            AddImage(strip.gameObject).color = ApostleColors.Get(apostleId);
+            plate.SeatColor = AddImage(strip.gameObject);
 
             // Souls in a gold badge on the left.
             RectTransform badge = NewRect("SoulsBadge", plate.Rect);
             Place(badge, 8f, (Height - BadgeSize) / 2f, BadgeSize, BadgeSize);
-            AddImage(badge.gameObject).color = new Color(0.07f, 0.05f, 0.09f, 1f);
+            AddImage(badge.gameObject).color = UiKit.Inset;
             GothicTheme.AddThemeFrame(badge, SoulsColor, 3f);
             plate.Souls = NewText("Souls", badge, "0", 20f, FontStyles.Bold);
             Stretch(plate.Souls.rectTransform);
@@ -310,24 +383,21 @@ namespace SoulBind.UI
 
             plate.Name = NewText("Name", plate.Rect, PlayerNames.Get(apostleId), 16f, FontStyles.Bold);
             Place(plate.Name.rectTransform, BarLeft, 4f, BarWidth, 20f);
-            plate.Name.color = Color.Lerp(ApostleColors.Get(apostleId), Color.white, 0.45f);
+            ApplySeatColor(plate);
             plate.Name.overflowMode = TextOverflowModes.Ellipsis;
             plate.Name.textWrappingMode = TextWrappingModes.NoWrap;
 
             // The Vessel bar, with its number on top.
             RectTransform vessel = NewBar("VesselBar", plate.Rect, BarLeft, 26f, BarWidth, 16f, VesselColor,
                 out plate.VesselFill, out plate.VesselFillImage);
+            plate.ShieldFill = ApostleHealthDisplay.CreateShield(plate.VesselFill);
             plate.Vessel = NewText("Label", vessel, "", 12f, FontStyles.Bold);
             Stretch(plate.Vessel.rectTransform);
             plate.Vessel.alignment = TextAlignmentOptions.Center;
 
-            // A thin Corruption bar under it, and DEF to its right.
-            NewBar("CorruptionBar", plate.Rect, BarLeft, 46f, BarWidth - 52f, 8f, CorruptionColor,
+            // A thin Corruption bar under the health bar.
+            NewBar("CorruptionBar", plate.Rect, BarLeft, 46f, BarWidth, 8f, CorruptionColor,
                 out plate.CorruptionFill, out plate.CorruptionFillImage);
-            plate.Defense = NewText("Defense", plate.Rect, "", 12f, FontStyles.Bold);
-            Place(plate.Defense.rectTransform, BarLeft + BarWidth - 48f, 41f, 48f, 18f);
-            plate.Defense.alignment = TextAlignmentOptions.MidlineRight;
-            plate.Defense.color = new Color(0.56f, 0.75f, 1f);
 
             // A small tag above the plate: AWAKENED, SOULLOCKED, or TAP TO PICK.
             plate.Tag = NewText("Tag", plate.Rect, "", 12f, FontStyles.Bold);
@@ -350,6 +420,15 @@ namespace SoulBind.UI
             plate.Buffs.textWrappingMode = TextWrappingModes.NoWrap;
 
             plate.Frame.transform.SetAsLastSibling(); // the gold edge over everything inside
+            plate.Art = ApostleHudArt.Create(plate.Rect, apostleId, Width);
+            if (plate.Art != null)
+            {
+                foreach (Transform child in plate.Rect)
+                    if (child != plate.Art.transform && child != plate.Tag.transform && child != plate.Buffs.transform)
+                        child.gameObject.SetActive(false);
+                plate.Art.AttachSeatMarker(plate.SeatColor.rectTransform);
+                ApplySeatColor(plate);
+            }
             return plate;
         }
 
@@ -418,10 +497,9 @@ namespace SoulBind.UI
             tmp.fontSize = size;
             tmp.fontStyle = style;
             tmp.alignment = TextAlignmentOptions.MidlineLeft;
-            tmp.color = Color.white;
+            tmp.color = UiKit.Text;
             tmp.raycastTarget = false;
-            if (GothicTheme.TitleFont != null && style == FontStyles.Bold)
-                tmp.font = GothicTheme.TitleFont;
+            UiKit.ApplyTypography(tmp, name == "Name");
             return tmp;
         }
     }

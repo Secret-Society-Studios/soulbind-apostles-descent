@@ -9,15 +9,12 @@ using UnityEngine.UI;
 namespace SoulBind.UI
 {
     /// <summary>
-    /// One Apostle's portrait box in the HUD: portrait, name, status, Vessel bar, Corruption bar, Souls bar and DEF.
+    /// One Apostle's portrait box in the HUD: portrait, name, status, Vessel with shields, Corruption and Souls.
     /// Display only. Bars are fill rectangles whose width is set from the numbers, or Filled images
     /// once UiSkin gives them real sprites.
     /// </summary>
     public sealed class ApostlePanelView : MonoBehaviour, IPointerClickHandler
     {
-        // The Corruption bar is full at this value (Corruption itself has no cap).
-        private const int CorruptionBarMax = 15;
-
         [SerializeField] private Image background;
         [Tooltip("The portrait square, tinted in the Apostle's color (placeholder until portrait art exists).")]
         [SerializeField] private Image colorStripe;
@@ -32,28 +29,30 @@ namespace SoulBind.UI
         [SerializeField] private TMP_Text statsText;
 
         [Header("Colors")]
-        [SerializeField] private Color normalBackground = new Color(0.16f, 0.14f, 0.20f, 0.95f);
-        [SerializeField] private Color currentTurnBackground = new Color(0.30f, 0.26f, 0.40f, 0.95f);
+        [SerializeField] private Color normalBackground = new Color(0.16f, 0.15f, 0.14f, 0.95f);
+        [SerializeField] private Color currentTurnBackground = new Color(0.30f, 0.26f, 0.21f, 0.95f);
         [SerializeField] private Color eliminatedBackground = new Color(0.10f, 0.10f, 0.10f, 0.80f);
         [SerializeField] private Color corruptionColor = new Color(0.55f, 0.30f, 0.70f);
         [SerializeField] private Color corruptedColor = new Color(0.85f, 0.15f, 0.30f);
         [SerializeField] private Color pickableBackground = new Color(0.55f, 0.20f, 0.45f, 0.95f);
 
         private static readonly Color EliminatedPortrait = new Color(0.35f, 0.35f, 0.35f);
-        private static readonly Color SoulsColor = new Color(0.95f, 0.78f, 0.35f);
+        private static readonly Color SoulsColor = UiKit.Gold;
 
-        // The Souls bar sits on the bottom row, left of the DEF number (pixels from the top, as built).
+        // The Souls bar sits on the bottom row (pixels from the top, as built).
         private const float SoulsBarTop = 72f;
         private const float SoulsBarHeight = 16f;
-        private const float SoulsBarRight = 78f;   // room for "DEF 12" on the right
 
         private const float BuffListGap = 6f;      // between the buff list and the panel
-        private static readonly Color BuffListBackground = new Color(0.07f, 0.05f, 0.09f, 0.85f);
+        private static readonly Color BuffListBackground = new Color(0.07f, 0.06f, 0.05f, 0.85f);
 
         private bool _hasPortrait;
+        private ApostleHudArt _hudArt;
+        public bool UsesHudArt => _hudArt != null;
         private bool _readableLayout;
-        public static readonly Vector2 ReadableSize = new Vector2(380f, 148f);
+        public static readonly Vector2 ReadableSize = new Vector2(420f, 207f);
         private RectTransform _soulsFill;
+        private RectTransform _shieldFill;
         private TMP_Text _soulsText;
         private Image _vesselImage;
         private Image _corruptionImage;
@@ -61,6 +60,20 @@ namespace SoulBind.UI
         private GameObject _buffList;
         private TMP_Text _buffText;
         public int ApostleId { get; private set; }
+
+        internal RectTransform StatTarget(SpecialTileType type)
+        {
+            if (_hudArt != null)
+                return _hudArt.StatTarget(type);
+            switch (type)
+            {
+                case SpecialTileType.Heal: return vesselText != null ? vesselText.rectTransform
+                    : vesselFill != null ? (RectTransform)vesselFill.parent : null;
+                case SpecialTileType.Purify: return corruptionText != null ? corruptionText.rectTransform
+                    : corruptionFill != null ? (RectTransform)corruptionFill.parent : null;
+                default: return _soulsText != null ? _soulsText.rectTransform : statsText != null ? statsText.rectTransform : null;
+            }
+        }
 
         /// <summary>Raised with the Apostle's id when the portrait is left-clicked.</summary>
         public event Action<int> Clicked;
@@ -81,6 +94,8 @@ namespace SoulBind.UI
                 background.raycastTarget = true;
 
             CreateSoulsBar();
+            if (_shieldFill == null)
+                _shieldFill = ApostleHealthDisplay.CreateShield(vesselFill);
             CreateBuffList();
             _vesselImage = FillImage(vesselFill);
             _corruptionImage = FillImage(corruptionFill);
@@ -99,7 +114,7 @@ namespace SoulBind.UI
             bar.anchorMax = new Vector2(1f, 1f);
             bar.pivot = new Vector2(0.5f, 1f);
             bar.offsetMin = new Vector2(vesselBar.offsetMin.x, -SoulsBarTop - SoulsBarHeight);
-            bar.offsetMax = new Vector2(-SoulsBarRight, -SoulsBarTop);
+            bar.offsetMax = new Vector2(vesselBar.offsetMax.x, -SoulsBarTop);
 
             _soulsFill = (RectTransform)bar.Find("Fill");
             var fill = FillImage(_soulsFill);
@@ -108,9 +123,6 @@ namespace SoulBind.UI
             Transform label = bar.Find("Label");
             _soulsText = label != null ? (TMP_Text)label.GetComponent(typeof(TMP_Text)) : null;
 
-            // DEF moves to the right end of the same row.
-            if (statsText != null)
-                statsText.alignment = TextAlignmentOptions.Right;
         }
 
         // Buffs in force or starting next round, one a line, left of the panel (the action buttons fill
@@ -147,6 +159,7 @@ namespace SoulBind.UI
             label.transform.SetParent(rect, false);
             var text = label.AddComponent<TextMeshProUGUI>();
             text.fontSize = 18f;
+            UiKit.ApplyTypography(text);
             text.alignment = TextAlignmentOptions.Right;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.raycastTarget = false;
@@ -161,6 +174,16 @@ namespace SoulBind.UI
             if (_readableLayout)
                 return;
             _readableLayout = true;
+            _hudArt = ApostleHudArt.Create((RectTransform)transform, ApostleId, ReadableSize.x,
+                colorStripe != null ? colorStripe.sprite : null, true);
+            if (_hudArt != null)
+            {
+                foreach (Transform child in transform)
+                    if (child != _hudArt.transform && child != _buffList.transform &&
+                        (statusText == null || child != statusText.transform))
+                        child.gameObject.SetActive(false);
+                if (background != null) { background.sprite = null; background.color = Color.clear; background.raycastTarget = true; }
+            }
             RectTransform rect = (RectTransform)transform;
             rect.sizeDelta = ReadableSize;
             LayoutElement layout = GetComponent<LayoutElement>();
@@ -175,8 +198,10 @@ namespace SoulBind.UI
             PlaceReadableText(statusText, 240f, 12f, 128f, 22f, 14f, TextAlignmentOptions.Right);
             PlaceReadableBar(vesselFill, vesselText, 42f, 286f);
             PlaceReadableBar(corruptionFill, corruptionText, 76f, 286f);
-            PlaceReadableBar(_soulsFill, _soulsText, 110f, 190f);
+            PlaceReadableBar(_soulsFill, _soulsText, 110f, 286f);
             PlaceReadableText(statsText, 278f, 110f, 90f, 28f, 20f, TextAlignmentOptions.Right);
+            if (_hudArt != null)
+                PlaceReadableText(statusText, 140f, -26f, 228f, 22f, 14f, TextAlignmentOptions.Right);
         }
 
         private static void PlaceReadableBar(RectTransform fill, TMP_Text label, float top, float width)
@@ -232,6 +257,7 @@ namespace SoulBind.UI
         /// </summary>
         public void Show(ApostleState apostle, bool isCurrentTurn, bool isAwakened, bool isPickable = false)
         {
+            if (_hudArt != null) _hudArt.Show(apostle);
             if (_hasPortrait && colorStripe != null)
                 colorStripe.color = apostle.IsEliminated ? EliminatedPortrait : Color.white;
 
@@ -253,33 +279,33 @@ namespace SoulBind.UI
             }
 
             int vessel = SoulBind.Managers.StrikeDisplay.ShownVessel(apostle);
-            SetFill(vesselFill, _vesselImage, (float)vessel / GameConstants.MaxVessel);
+            int souls = SoulBind.Managers.StrikeDisplay.ShownSouls(apostle);
+            int defense = SoulBind.Managers.StrikeDisplay.ShownDefense(apostle);
+            ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
+            SetFill(vesselFill, _vesselImage, healthEnd);
+            ApostleHealthDisplay.ShowShield(_shieldFill, vesselFill, healthEnd, shieldEnd);
             if (vesselText != null)
-                vesselText.text = $"Vessel {vessel}/{GameConstants.MaxVessel}";
+                vesselText.text = $"Vessel {vessel}/{GameConstants.MaxVessel}{ApostleHealthDisplay.ShieldAmount(defense)}";
 
-            SetFill(corruptionFill, _corruptionImage, (float)apostle.Corruption / CorruptionBarMax);
+            SetFill(corruptionFill, _corruptionImage, (float)apostle.Corruption / GameConstants.MaxCorruption);
             if (corruptionFillImage != null && KeepsGameColours(corruptionFillImage))
                 corruptionFillImage.color = apostle.IsCorrupted ? corruptedColor : corruptionColor;
             if (corruptionText != null)
                 corruptionText.text = apostle.IsCorrupted ? $"Corruption {apostle.Corruption}  CORRUPTED"
                                                           : $"Corruption {apostle.Corruption}";
 
-            SetFill(_soulsFill, _soulsImage, (float)apostle.Souls / GameConstants.SoulsToAwaken);
+            SetFill(_soulsFill, _soulsImage, (float)souls / GameConstants.SoulsToAwaken);
             if (_soulsText != null)
             {
                 _soulsText.text = apostle.IsSoullocked
-                    ? $"Souls {apostle.Souls}/{GameConstants.SoulsToAwaken}  LOCKED"
-                    : $"Souls {apostle.Souls}/{GameConstants.SoulsToAwaken}";
+                    ? $"Souls {souls}/{GameConstants.SoulsToAwaken}  LOCKED"
+                    : $"Souls {souls}/{GameConstants.SoulsToAwaken}";
             }
 
             if (statsText != null)
-            {
-                if (_soulsFill != null)
-                    statsText.text = $"DEF {apostle.Defense}";
-                else
-                    statsText.text = $"Souls {apostle.Souls}/{GameConstants.SoulsToAwaken}   DEF {apostle.Defense}";
-            }
+                statsText.text = _soulsFill != null ? string.Empty : $"Souls {souls}/{GameConstants.SoulsToAwaken}";
 
+            if (_hudArt != null && background != null) background.color = Color.clear;
             ShowBuffs(apostle);
         }
 

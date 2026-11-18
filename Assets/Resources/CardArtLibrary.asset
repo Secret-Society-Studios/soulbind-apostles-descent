@@ -57,10 +57,10 @@ MonoBehaviour:
     Front: {fileID: -2071120245452745208, guid: e2026c568e395e94eb11ff44b0083523, type: 3}
   - Card: 21
     Front: {fileID: -6535494078595949869, guid: 31480c16bf7fcc5489a2e3e7cd029ab7, type: 3}
-  radiance: {fileID: 6260608743904350398, guid: bc4f849816a8b214d93c82137a3e2d47, type: 3}
-  celeste: {fileID: 512221558520008520, guid: cbff794e6d5557f44a9fd255d6828979, type: 3}
-  crimson: {fileID: 4547201754921520971, guid: ab6f0d3deb8363649b4cba72535ca54e, type: 3}
-  nocturne: {fileID: -2933093236530103955, guid: be0789f453fe05f4a8e6569374c0ce5f, type: 3}
+  radiance: {fileID: -4851332741953304219, guid: b7345927b8d13244eb25285d51101a45, type: 3}
+  celeste: {fileID: 6841583795932690150, guid: 5daf370280cd5cc458be9ab432265ea3, type: 3}
+  crimson: {fileID: 3748656494656837251, guid: c75caac94ff5e4843a4144ad554164d8, type: 3}
+  nocturne: {fileID: 4613514560534951838, guid: bed7ebff2accb0e42b41ec4b21e635b2, type: 3}
   attackIcon: {fileID: -7008412969330441016, guid: 66bbca666a4409f468f64092bb53a2a3, type: 3}
   defenseIcon: {fileID: 7116004456955076645, guid: 129bfe7246df08d45ba767b1a40a4633, type: 3}
   capIcon: {fileID: -903516170810695451, guid: c871e10c25f160b49b878758b24cb9aa, type: 3}

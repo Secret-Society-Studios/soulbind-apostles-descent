@@ -27,11 +27,13 @@ namespace SoulBind.Core
     {
         public readonly MatchEffectKind Kind;
         public readonly int ApostleId;
+        public readonly int Amount;
 
-        public MatchEffect(MatchEffectKind kind, int apostleId)
+        public MatchEffect(MatchEffectKind kind, int apostleId, int amount = 0)
         {
             Kind = kind;
             ApostleId = apostleId;
+            Amount = amount;
         }
     }
 }

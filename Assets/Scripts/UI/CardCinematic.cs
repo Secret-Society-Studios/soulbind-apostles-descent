@@ -45,6 +45,7 @@ namespace SoulBind.UI
 
         /// <summary>Set while the card is still flying: its moment waits for it to land.</summary>
         public bool Hold { get; set; }
+        public bool IsPlaying => _waiting || _playing;
 
         private TableEffects _effects;
         private Mesh _quad;

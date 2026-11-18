@@ -6,6 +6,16 @@ namespace SoulBind.Tests.EditMode
 {
     public class ApostleStateTests
     {
+        [Test]
+        public void CorruptionCapsAtFifteenAndReportsWhatWasAdded()
+        {
+            var apostle = new ApostleState(1, new HexCoord(0, 0), 10);
+            Assert.AreEqual(14, apostle.AddCorruption(14));
+            Assert.AreEqual(1, apostle.AddCorruption(int.MaxValue));
+            Assert.AreEqual(0, apostle.AddCorruption(1));
+            Assert.AreEqual(15, apostle.Corruption);
+        }
+
         private static ApostleState Make(int souls = 10) =>
             new ApostleState(1, new HexCoord(0, 0), souls);
 

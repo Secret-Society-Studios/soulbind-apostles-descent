@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SoulBind.Core;
 using SoulBind.Managers;
 using SoulBind.Utility;
 using TMPro;
@@ -9,20 +10,14 @@ using Kit = SoulBind.UI.UiKit;
 namespace SoulBind.UI
 {
     /// <summary>
-    /// The turn timer, top-left (above the play queue): whose turn it is, the seconds left and a bar that drains.
+    /// The countdown and remaining turn order inside the match HUD's turn strip.
     /// It turns red for the last seconds and pulses at the very end. Display only: the
     /// MatchController counts down and ends the turn. MatchHud creates it, so it needs no setup.
     /// </summary>
     public sealed class TurnTimerView : MonoBehaviour
     {
         // Sizes in canvas pixels (the canvas is 1920 x 1080).
-        private const float Width = 330f;
-        private const float Height = 64f;
-        private const float TurnIconWidth = 92f;
-        private const float Top = 20f;
-        private const float Left = 30f;          // lines up with the play queue below it
-        private const float BarHeight = 6f;
-        private const float PhoneScale = 1.2f;
+        private const float TurnIconWidth = 110f;
         private const float WarnSeconds = 10f;  // red from here down
         private const float PulseSeconds = 5f;  // and pulsing from here down
 
@@ -33,16 +28,18 @@ namespace SoulBind.UI
         private RectTransform _fill;
         private Image _fillImage;
         private TMP_Text _seconds;
-        private TMP_Text _who;
+        private TMP_Text _direction;
+        private Match _directionMatch;
+        private int _directionChooser;
+        private float _directionClearAt;
         private int _shownSeconds = -1;  // -1 = nothing shown yet
-        private int _shownActor = -1;    // the key of the name shown, -1 = none
-        private bool _shownLocal;
         private readonly List<int> _remainingTurns = new List<int>(6);
         private readonly RectTransform[] _turnChips = new RectTransform[6];
         private readonly TMP_Text[] _turnNames = new TMP_Text[6];
         private readonly TMP_Text[] _turnPositions = new TMP_Text[6];
         private readonly int[] _shownOrder = new int[6];
         private int _orderViewer;
+        private BoardView.ColorVisionMode _shownPalette;
         private RectTransform _orderRoot;
         private CanvasGroup _orderGroup;
         private readonly Image[] _turnIcons = new Image[6];
@@ -51,21 +48,19 @@ namespace SoulBind.UI
         private Sprite _facePortrait;
 
         // Creates the turn timer on the HUD.
-        public static TurnTimerView Create(RectTransform hudRoot, MatchController controller)
+        public static TurnTimerView Create(RectTransform turnPanel, MatchController controller)
         {
-            RectTransform rect = Kit.Box(hudRoot, "TurnTimer", Kit.Panel, Kit.Line, 12f, 2f);
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(Left, -Top);
-            rect.sizeDelta = new Vector2(Width, Height);
-            Kit.UseFrame(rect);
-            rect.GetComponent<Image>().raycastTarget = false;
-            if (Application.isMobilePlatform)
-                rect.localScale = Vector3.one * PhoneScale;
-
+            RectTransform rect = Kit.At(Kit.CreateRect("TurnTimer", turnPanel), 14f, 6f, 76f, 64f);
             TurnTimerView view = rect.gameObject.AddComponent<TurnTimerView>();
             view._controller = controller;
             view.Build(rect);
-            view.BuildOrder(hudRoot);
+            view.BuildOrder(turnPanel);
+            view._direction = Kit.Label(turnPanel, "DirectionCallout", "", 19f, Kit.InterBold, Kit.GoldBright);
+            Kit.At(view._direction.rectTransform, 0f, -28f, turnPanel.rect.width, 26f);
+            view._direction.outlineColor = new Color32(12, 6, 11, 255);
+            view._direction.outlineWidth = 0.24f;
+            controller.StateChanged += view.RefreshDirection;
+            view.RefreshDirection();
             return view;
         }
 
@@ -78,17 +73,11 @@ namespace SoulBind.UI
             _group.blocksRaycasts = false;
             _group.alpha = 0f;
 
-            _who = Kit.Label(root, "Who", "", 16f, Kit.InterSemiBold, Kit.Soft, TextAlignmentOptions.Left);
-            Kit.At(_who.rectTransform, 16f, 6f, Width - 110f, 30f);
-            _who.textWrappingMode = TextWrappingModes.NoWrap;
-            _who.overflowMode = TextOverflowModes.Ellipsis;
-
-            _seconds = Kit.Label(root, "Seconds", "", 30f, Kit.Display, Kit.Title, TextAlignmentOptions.Right);
-            Kit.At(_seconds.rectTransform, Width - 100f, 4f, 84f, 34f);
+            _seconds = Kit.Label(root, "Seconds", "", 24f, Kit.Display, Kit.Title);
+            Kit.At(_seconds.rectTransform, 0f, 8f, 76f, 34f);
 
             // The bar along the bottom: a dark track and a fill that shrinks from the right.
-            RectTransform track = Kit.At(Kit.CreateRect("Track", root), 12f, Height - BarHeight - 6f,
-                Width - 24f, BarHeight);
+            RectTransform track = Kit.At(Kit.CreateRect("Track", root), 4f, 52f, 68f, 4f);
             Image trackImage = track.gameObject.AddComponent<Image>();
             trackImage.color = Kit.Inset;
             trackImage.raycastTarget = false;
@@ -104,8 +93,7 @@ namespace SoulBind.UI
             _fillImage.raycastTarget = false;
         }
 
-        // A separate top-centre strip of Apostle faces, independent of the timer box.
-        private void BuildOrder(RectTransform hudRoot)
+        private void BuildOrder(RectTransform turnPanel)
         {
             AvatarSkin skin = AvatarSkin.Current;
             if (skin != null && skin.HasFrames && skin.Idle[0] != null)
@@ -118,12 +106,8 @@ namespace SoulBind.UI
                     source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
                 _facePortrait.name = "ApostleFacePortrait";
             }
-            _orderRoot = Kit.CreateRect("ApostleTurnQueue", hudRoot);
-            _orderRoot.anchorMin = _orderRoot.anchorMax = _orderRoot.pivot = new Vector2(0.5f, 1f);
-            _orderRoot.anchoredPosition = new Vector2(0f, -18f);
-            _orderRoot.sizeDelta = new Vector2(TurnIconWidth * 6f, 112f);
-            if (Application.isMobilePlatform)
-                _orderRoot.localScale = Vector3.one * 1.1f;
+            _orderRoot = Kit.At(Kit.CreateRect("ApostleTurnQueue", turnPanel), 350f, 6f,
+                TurnIconWidth * _turnChips.Length, 64f);
             _orderGroup = _orderRoot.gameObject.AddComponent<CanvasGroup>();
             _orderGroup.blocksRaycasts = false;
             _orderGroup.interactable = false;
@@ -131,23 +115,23 @@ namespace SoulBind.UI
             for (int i = 0; i < _turnChips.Length; i++)
             {
                 RectTransform chip = Kit.At(Kit.CreateRect("Turn" + i, _orderRoot),
-                    i * TurnIconWidth, 0f, TurnIconWidth, 112f);
+                    i * TurnIconWidth, 0f, TurnIconWidth, 64f);
                 _turnChips[i] = chip;
-                _turnPositions[i] = Kit.Label(chip, "Position", "", 13f, Kit.InterBold, Kit.Soft);
-                Kit.At(_turnPositions[i].rectTransform, 0f, 0f, TurnIconWidth, 18f);
+                _turnPositions[i] = Kit.Label(chip, "Position", "", 13f, Kit.InterBold, Kit.Soft, TextAlignmentOptions.Left);
+                Kit.At(_turnPositions[i].rectTransform, 43f, 9f, 67f, 20f);
                 RectTransform portrait = Kit.Box(chip, "Portrait", Kit.Inset, Kit.Line, 8f, 2f);
-                Kit.At(portrait, 14f, 20f, 64f, 64f);
+                Kit.At(portrait, 0f, 13f, 36f, 36f);
                 Kit.UseFrame(portrait);
                 portrait.GetComponent<Image>().raycastTarget = false;
                 _turnBorders[i] = portrait.Find("Border").GetComponent<Image>();
-                RectTransform art = Kit.At(Kit.CreateRect("Apostle", portrait), 7f, 5f, 50f, 54f);
+                RectTransform art = Kit.At(Kit.CreateRect("Apostle", portrait), 3f, 3f, 30f, 30f);
                 _turnIcons[i] = art.gameObject.AddComponent<Image>();
                 _turnIcons[i].preserveAspect = true;
                 _turnIcons[i].raycastTarget = false;
-                _turnInitials[i] = Kit.Label(portrait, "Initial", "", 24f, Kit.Display, Kit.Text);
+                _turnInitials[i] = Kit.Label(portrait, "Initial", "", 16f, Kit.Display, Kit.Text);
                 Kit.Stretch(_turnInitials[i].rectTransform);
-                _turnNames[i] = Kit.Label(chip, "Name", "", 14f, Kit.InterSemiBold, Kit.Text);
-                Kit.At(_turnNames[i].rectTransform, 0f, 88f, TurnIconWidth, 22f);
+                _turnNames[i] = Kit.Label(chip, "Name", "", 14f, Kit.InterSemiBold, Kit.Text, TextAlignmentOptions.Left);
+                Kit.At(_turnNames[i].rectTransform, 43f, 29f, 65f, 22f);
                 _turnNames[i].textWrappingMode = TextWrappingModes.NoWrap;
                 _turnNames[i].overflowMode = TextOverflowModes.Ellipsis;
             }
@@ -160,13 +144,17 @@ namespace SoulBind.UI
             var match = _controller != null ? _controller.CurrentMatch : null;
             bool visible = match != null && !match.IsOver;
             bool running = _controller != null && _controller.IsTurnTimerRunning;
+            if (_directionClearAt > 0f && Time.unscaledTime >= _directionClearAt)
+            {
+                _directionClearAt = 0f;
+                _direction.text = string.Empty;
+            }
             _group.alpha = visible && running ? 1f : 0f;
             _orderGroup.alpha = visible ? 1f : 0f;
             if (!visible)
                 return;
             if (StrikeDisplay.Active)
                 return; // Keep the acting Apostle visible until their attack finishes.
-            ShowWho();
             ShowOrder();
             ShowIcons();
             _seconds.gameObject.SetActive(running);
@@ -194,36 +182,74 @@ namespace SoulBind.UI
                 _shownSeconds = whole;
                 _seconds.SetText("{0}s", whole);
             }
-            ShowWho();
         }
 
-        // This round's actual sequence, skipping casualties; a phase boundary gets a fresh choice.
+        private void RefreshDirection()
+        {
+            if (StrikeDisplay.Active)
+                return;
+            Match match = _controller.CurrentMatch;
+            if (match != _directionMatch || match == null || match.IsOver)
+            {
+                _directionMatch = match;
+                _directionChooser = 0;
+                _directionClearAt = 0f;
+                _direction.text = string.Empty;
+            }
+            if (match == null || match.IsOver)
+                return;
+            if (match.IsAwaitingPhaseStart)
+            {
+                _directionChooser = match.GetNextPhaseChooserId();
+                _directionClearAt = 0f;
+                _direction.text = _controller.IsLocalPhaseChooser ? "You choose the turn direction"
+                    : $"{PlayerNames.Get(_directionChooser)} is choosing the turn direction";
+            }
+            else if (_directionChooser != 0)
+            {
+                string name = _directionChooser == _controller.ViewerId ? "You" : PlayerNames.Get(_directionChooser);
+                _direction.text = $"{name} chose {match.Turns.Direction}";
+                _directionClearAt = Time.unscaledTime + MotionStyle.Seconds(3f);
+                _directionChooser = 0;
+            }
+        }
+
+        // Completed living Apostles rotate behind the remaining turns.
         private void ShowOrder()
         {
             var match = _controller.CurrentMatch;
-            if (_orderViewer != _controller.ViewerId)
+            BoardView.ColorVisionMode palette = BoardView.ColorVision;
+            if (_orderViewer != _controller.ViewerId || _shownPalette != palette)
             {
                 _orderViewer = _controller.ViewerId;
+                _shownPalette = palette;
                 System.Array.Clear(_shownOrder, 0, _shownOrder.Length);
             }
-            match.Turns.GetRemainingTurns(match.Battlefield.Apostles, _remainingTurns);
-            if (match.TimeStopOwnerId != 0 && match.CurrentApostle != null
-                && match.TimeStopOwnerId == match.CurrentApostle.Id && _remainingTurns.Count > 1)
-                _remainingTurns.RemoveRange(1, _remainingTurns.Count - 1);
-            _orderRoot.sizeDelta = new Vector2(Mathf.Max(1, _remainingTurns.Count) * TurnIconWidth, 112f);
+            int remaining = match.Turns.GetDisplayTurns(match.Battlefield.Apostles, _remainingTurns);
+            bool timeStopped = match.TimeStopOwnerId != 0 && match.CurrentApostle != null
+                && match.TimeStopOwnerId == match.CurrentApostle.Id;
             for (int i = 0; i < _turnChips.Length; i++)
             {
                 int id = i < _remainingTurns.Count ? _remainingTurns[i] : 0;
                 _turnChips[i].gameObject.SetActive(id != 0);
+                if (id != 0)
+                {
+                    string position = i >= remaining ? "DONE" : i == 0 ? "NOW" : timeStopped ? "SKIP"
+                        : i == 1 ? "NEXT" : (i + 1).ToString();
+                    if (_turnPositions[i].text != position)
+                    {
+                        _turnPositions[i].text = position;
+                        _turnPositions[i].color = i == 0 && remaining > 0 ? Kit.Text : Kit.Soft;
+                        _turnBorders[i].color = i == 0 && remaining > 0 ? Kit.Text : BoardView.PlayerIndicatorColor(id);
+                    }
+                }
                 if (_shownOrder[i] == id)
                     continue;
                 _shownOrder[i] = id;
                 if (id == 0)
                     continue;
-                _turnPositions[i].text = i == 0 ? "NOW" : i == 1 ? "NEXT" : (i + 1).ToString();
-                _turnPositions[i].color = i == 0 ? Kit.Text : Kit.Soft;
                 _turnNames[i].text = id == _controller.ViewerId ? "You" : PlayerNames.Get(id);
-                _turnBorders[i].color = i == 0 ? Kit.Text : ApostleColors.Get(id);
+                _turnBorders[i].color = i == 0 && remaining > 0 ? Kit.Text : BoardView.PlayerIndicatorColor(id);
                 _turnInitials[i].text = id.ToString();
             }
         }
@@ -235,45 +261,27 @@ namespace SoulBind.UI
                 int id = _shownOrder[i];
                 if (id == 0)
                     continue;
-                Sprite icon = _facePortrait;
+                UiSkin uiSkin = UiSkin.Current;
+                Sprite colourPortrait = uiSkin != null ? uiSkin.GetApostlePortrait(ApostleColors.GetPaletteIndex(id)) : null;
+                Sprite icon = colourPortrait != null ? colourPortrait : _facePortrait;
                 _turnIcons[i].enabled = icon != null;
                 if (_turnIcons[i].sprite != icon)
                     _turnIcons[i].sprite = icon;
                 AvatarSkin skin = AvatarSkin.Current;
-                _turnIcons[i].color = skin != null ? skin.Tinted(ApostleColors.Get(id)) : ApostleColors.Get(id);
+                _turnIcons[i].color = colourPortrait != null ? Color.white : (skin != null ? skin.Tinted(ApostleColors.Get(id)) : ApostleColors.Get(id));
                 _turnInitials[i].gameObject.SetActive(icon == null);
             }
         }
 
         private void OnDestroy()
         {
+            if (_controller != null)
+                _controller.StateChanged -= RefreshDirection;
             if (_orderRoot != null)
                 Destroy(_orderRoot.gameObject);
             if (_facePortrait != null)
                 Destroy(_facePortrait);
         }
 
-        // "Your turn" or the acting Apostle's name, updated only when it changes.
-        private void ShowWho()
-        {
-            var match = _controller.CurrentMatch;
-            if (match == null)
-                return;
-            bool choosing = match.IsAwaitingPhaseStart;
-            int actor = choosing ? match.GetNextPhaseChooserId()
-                : match.CurrentApostle != null ? match.CurrentApostle.Id : 0;
-            int key = choosing ? -actor : actor;
-            bool local = choosing ? _controller.IsLocalPhaseChooser : _controller.IsLocalTurn;
-            if (key == _shownActor && local == _shownLocal)
-                return;
-
-            _shownActor = key;
-            _shownLocal = local;
-            if (local)
-                _who.text = choosing ? "Choose a direction" : "Your turn";
-            else
-                _who.text = PlayerNames.Get(actor) + (choosing ? " chooses" : "'s turn");
-            _who.color = local ? Kit.Text : Kit.Soft;
-        }
     }
 }

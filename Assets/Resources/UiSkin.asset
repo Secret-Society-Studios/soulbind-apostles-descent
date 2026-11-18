@@ -12,6 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4425292584484afcbad252b95b427094, type: 3}
   m_Name: UiSkin
   m_EditorClassIdentifier: 
+  apostlePortraits:
+  - {fileID: 21300000, guid: 0bb3776c057217f45805e168abab9e2b, type: 3}
+  - {fileID: 21300000, guid: c22443fa6854deb449d4ea3d2fa65f1e, type: 3}
+  - {fileID: 21300000, guid: 408a2008532e96b438346302fbda0ebd, type: 3}
+  - {fileID: 21300000, guid: 5b09cc93aaf8858469335acaf09cb179, type: 3}
+  - {fileID: 21300000, guid: 60969b8b40a741044843f4d54033330e, type: 3}
+  - {fileID: 21300000, guid: a1cd3b8a5f71928409d1b215ec3242b4, type: 3}
+  apostleHudFrame: {fileID: 21300000, guid: cd6c9cb23d95be146a48ca05495dbde4, type: 3}
+  apostleHudSouls: {fileID: 21300000, guid: 182e7f72745bda54badf02e36343e6b8, type: 3}
+  apostleHudCorruption: {fileID: 21300000, guid: f4b5d97974d5f1b49be32e1614389425, type: 3}
+  apostleHudHeart: {fileID: 21300000, guid: a3de56b51da924d49857938560bf2bce, type: 3}
+  apostleHudSoulIcon: {fileID: 21300000, guid: 58d2c57bb4b0d7f478af693f3e152649, type: 3}
+  apostleHudCorruptionIcon: {fileID: 21300000, guid: c7305215de458f641b917a82fc7ae89e, type: 3}
+  apostleHudDefenseIcon: {fileID: 21300000, guid: d79c52edd91318745804e78f768ac580, type: 3}
   capacityPipLit: {fileID: 21300000, guid: f1ac2b8d841f4439a4d5eb3bbb810442, type: 3}
   capacityPipSpent: {fileID: 21300000, guid: 0c836fc334e54511910b6418c7bd1b0a, type: 3}
   capacityFrame: {fileID: 21300000, guid: b94cb322c614491aa28aa08c20d0037f, type: 3}
@@ -24,12 +38,42 @@ MonoBehaviour:
   soulsBack: {fileID: 21300000, guid: 9fa1c16047cc432881d6f6dafd7bd5f3, type: 3}
   soulsFill: {fileID: 0}
   soulsFrame: {fileID: 21300000, guid: ef152b47fc4c41b294f9758509e2c058, type: 3}
-  tintFills: 0
-  gamePanel: {fileID: 21300000, guid: b8bfe43c870e4592b9e31895f0469907, type: 3}
-  gameButton: {fileID: 21300000, guid: fd14421fb9e64ccea23fa4a1989af7a6, type: 3}
-  gameFrame: {fileID: 21300000, guid: db19cc93217abdd408a869c6fa043a17, type: 3}
-  menuPanel: {fileID: 21300000, guid: f4b751379172437ca224bfef6c39d532, type: 3}
-  menuButton: {fileID: 21300000, guid: 9935ae5e47854fc19ea259407dbc7c8c, type: 3}
+  emotes:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  menuAvatarIcon: {fileID: 21300000, guid: c840a21cf8687724394d2a0bd411f1d2, type: 3}
+  menuCollectionIcon: {fileID: 21300000, guid: 2936084fbb6833142b60ef75534e44a1, type: 3}
+  menuSettingsIcon: {fileID: 21300000, guid: 6e947d9d2cfb0934fa832ce4fd402a48, type: 3}
+  gameChatIcon: {fileID: 21300000, guid: 7ffbaa9aa49a44a4c81418543975d363, type: 3}
+  gameRecenterIcon: {fileID: 21300000, guid: f205fc2d9baa9464688c30243e7f3e42, type: 3}
   menuBackground: {fileID: 21300000, guid: d303da3b69b62a645837b4a3add633c7, type: 3}
   menuLogo: {fileID: 21300000, guid: 31254baffd95f784998f30501de79ffe, type: 3}
-  menuFrame: {fileID: 21300000, guid: db19cc93217abdd408a869c6fa043a17, type: 3}
+  menuPanel: {fileID: 21300000, guid: 668d646f37be1314284bb1de71710aa0, type: 3}
+  menuButton: {fileID: 21300000, guid: 513c4825e1643f34b8bf1d4340df34ad, type: 3}
+  menuButtonPressed: {fileID: 21300000, guid: 9a54c750dce82d54e88e0cdc6073e64b, type: 3}
+  menuButtonHighlighted: {fileID: 21300000, guid: ec3a2810087a53a428b2a97e00fc186c, type: 3}
+  secondaryButton: {fileID: 21300000, guid: 51f1afaf80c1bf84cbebcac231fdf782, type: 3}
+  secondaryButtonHighlighted: {fileID: 21300000, guid: b6dab391b6d63d447bd4f0e488ea2900, type: 3}
+  secondaryButtonPressed: {fileID: 21300000, guid: bbe8f480bc6b3c54aa22a6e82d7ecbbb, type: 3}
+  menuBackButton: {fileID: -9004857918261235406, guid: fe540c003f7125d4e9631ccae5806971, type: 3}
+  menuFrame: {fileID: 21300000, guid: 668d646f37be1314284bb1de71710aa0, type: 3}
+  gamePanel: {fileID: 21300000, guid: b8bfe43c870e4592b9e31895f0469907, type: 3}
+  gameButton: {fileID: 21300000, guid: fd14421fb9e64ccea23fa4a1989af7a6, type: 3}
+  gameButtonPressed: {fileID: 0}
+  gameFrame: {fileID: 21300000, guid: db19cc93217abdd408a869c6fa043a17, type: 3}
+  gameMenuIcon: {fileID: 21300000, guid: c23800749008bca46a01845fa107b7bc, type: 3}
+  gameHelpIcon: {fileID: 0}
+  gameBanner: {fileID: 21300000, guid: 60562e7cb9b19234dbfc3c943ca3e2e1, type: 3}
+  unitySplashLogo: {fileID: 21300000, guid: 5a3b8ed306c5493095944312f66a4729, type: 3}
+  studioVideo: {fileID: 0}
+  studioLogo: {fileID: 21300000, guid: 30b17a2f917a5d54aaeabd413fda39bd, type: 3}
+  studioBackground: {r: 0, g: 0, b: 0, a: 1}
+  studioSeconds: 5
+  studioFadeSeconds: 0.6
+  tintFills: 0

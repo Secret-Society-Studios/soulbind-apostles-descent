@@ -24,6 +24,7 @@ namespace SoulBind.UI
             public float Duration;
             public Color Color;
             public bool Active;
+            public bool Instant;
         }
 
         private readonly List<Popup> _popups = new List<Popup>(16);
@@ -47,7 +48,8 @@ namespace SoulBind.UI
         /// Shows a rising number at this world position. With a delay (seconds at normal speed), it
         /// appears only after that long.
         /// </summary>
-        public void Show(Vector3 worldPosition, string text, Color color, float delay = 0f)
+        public void Show(Vector3 worldPosition, string text, Color color, float delay = 0f, bool instant = false,
+            float fontScale = 1f)
         {
             Popup popup = Take();
             popup.Start = worldPosition;
@@ -55,13 +57,15 @@ namespace SoulBind.UI
             popup.Duration = MotionStyle.Seconds(_duration * 1.5f); // slower and steadier than before
             popup.Color = color;
             popup.Active = true;
+            popup.Instant = instant;
             popup.Text.text = text;
+            popup.Text.fontSize = _fontSize * fontScale;
 
             // A soft glow behind the number, in its own colour.
             if (popup.Material != null)
             {
                 Color glow = color;
-                glow.a = 0.55f;
+                glow.a *= 0.55f;
                 popup.Material.SetColor(ShaderUtilities.ID_UnderlayColor, glow);
             }
 
@@ -81,8 +85,8 @@ namespace SoulBind.UI
             var go = new GameObject("Popup");
             go.transform.SetParent(transform, false);
             TextMeshPro text = go.AddComponent<TextMeshPro>();
-            text.fontSize = _fontSize;
             text.fontStyle = FontStyles.Bold;
+            UiKit.ApplyTypography(text, emphasized: true);
             text.alignment = TextAlignmentOptions.Center;
             text.rectTransform.sizeDelta = new Vector2(6f, 1.5f);
             text.outlineWidth = 0.3f;
@@ -150,11 +154,11 @@ namespace SoulBind.UI
             float scale = Mathf.Lerp(0.8f, 1f, MotionStyle.Out(Mathf.Clamp01(t / (FadeIn * 2f))));
             text.localScale = new Vector3(scale, scale, 1f);
 
-            float alpha = t < FadeIn ? t / FadeIn
+            float alpha = !popup.Instant && t < FadeIn ? t / FadeIn
                 : t > FadeOutFrom ? 1f - MotionStyle.InOut((t - FadeOutFrom) / (1f - FadeOutFrom))
                 : 1f;
             Color color = popup.Color;
-            color.a = alpha;
+            color.a *= alpha;
             popup.Text.color = color;
         }
     }

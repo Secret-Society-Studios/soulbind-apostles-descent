@@ -8,6 +8,19 @@ namespace SoulBind.Tests.EditMode
     public class TurnTrackerTests
     {
         [Test]
+        public void DisplayTurns_RotatesCompletedApostlesBehindUpcomingTurns()
+        {
+            var apostles = Apostles(1, 2, 3, 4);
+            var tracker = new TurnTracker(new[] { 3, 1, 4, 2 });
+            tracker.EndTurn(apostles);
+            ById(apostles, 4).TakeDamage(50);
+            var result = new List<int>();
+
+            Assert.AreEqual(2, tracker.GetDisplayTurns(apostles, result));
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, result);
+        }
+
+        [Test]
         public void RemainingTurns_StartsWithCurrentAndSkipsEliminatedApostles()
         {
             var apostles = Apostles(1, 2, 3, 4);

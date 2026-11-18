@@ -24,6 +24,7 @@ namespace SoulBind.UI
             public Image Border;
             public Image Ring;
             public Image RingBorder;
+            public Image Portrait;
             public TMP_Text Initial;
             public TMP_Text Name;
             public TMP_Text Role;
@@ -40,6 +41,10 @@ namespace SoulBind.UI
         private GameObject _lobbyStepper;
         private TMP_Text _lobbyBots;
         private TMP_Text _lobbyHost;
+        private GameObject _lobbyTimerOptions;
+        private int _onlineTurnSeconds = 40;
+        private static readonly int[] OnlineTurnDurations = { 30, 40, 60 };
+        private readonly TMP_Text[] _lobbyTimerChoices = new TMP_Text[OnlineTurnDurations.Length];
         private TMP_Text _lobbyHint;
         private TMP_Text _lobbyStatus;
         private GameObject _startButton;
@@ -82,7 +87,7 @@ namespace SoulBind.UI
             OnlineSession session = OnlineSession.Instance;
             if (session == null || !session.IsHost)
                 return;
-            string error = session.StartMatch(gameSceneName, _players);
+            string error = session.StartMatch(gameSceneName, _players, _onlineTurnSeconds);
             _lobbyStatus.text = error ?? "Starting...";
         }
 
@@ -198,6 +203,7 @@ namespace SoulBind.UI
                 Kit.At(_lobbyApostles.rectTransform, 154f, 70f, 150f, 22f);
             _lobbyBots.text = bots == 0 ? "None" : $"{bots} (open seats)";
             _lobbyHost.text = HostName();
+            _lobbyTimerOptions.SetActive(host);
             _startButton.SetActive(host);
             _lobbyHint.text = host
                 ? "Share the code. Players who join take the next open seat, in their own colour if it is free."
@@ -214,11 +220,18 @@ namespace SoulBind.UI
 
             Color colour = ApostleColors.Palette(_seatColors[index]);
             bool open = index >= _roomPlayers.Count;
-            card.Fill.color = open ? Kit.OpenFill : Kit.Panel;
+            card.Fill.color = Kit.PanelArt != null
+                ? (open ? new Color(0.68f, 0.68f, 0.68f, 1f) : Color.white)
+                : (open ? Kit.OpenFill : Kit.Panel);
             card.Border.color = Kit.BronzeLine;
             card.Ring.color = open ? Kit.Inset : colour;
             card.RingBorder.color = colour;
             card.Role.color = Kit.Soft;
+            UiSkin skin = UiSkin.Current;
+            Sprite portrait = !open && skin != null ? skin.GetApostlePortrait(_seatColors[index]) : null;
+            card.Portrait.sprite = portrait;
+            card.Portrait.enabled = portrait != null;
+            card.Initial.gameObject.SetActive(!open && portrait == null);
 
             if (open)
             {
@@ -282,8 +295,14 @@ namespace SoulBind.UI
             codeLabel.characterSpacing = 20f;
             _lobbyCode = Kit.Label(frame, "Code", "", 44f, Kit.DisplayHeavy, Kit.Title, TextAlignmentOptions.Left);
             Kit.At(_lobbyCode.rectTransform, 128f, 56f, 270f, 54f);
-            _lobbyCode.characterSpacing = 20f;
-            _copyLabel = Kit.Button(frame, "Copy", "Copy", Kit.ButtonStyle.Secondary, CopyCode, 14f, 8f);
+            _lobbyCode.characterSpacing = 2f;
+            _lobbyCode.enableAutoSizing = true;
+            _lobbyCode.fontSizeMin = 18f;
+            _lobbyCode.fontSizeMax = 44f;
+            _lobbyCode.textWrappingMode = TextWrappingModes.NoWrap;
+            _lobbyCode.overflowMode = TextOverflowModes.Ellipsis;
+            _copyLabel = Kit.Button(frame, "Copy", "Copy", Kit.ButtonStyle.Secondary, CopyCode, 16f, 8f,
+                distinguishMenuStyles: true);
             Kit.At((RectTransform)_copyLabel.transform.parent, 408f, 62f, 100f, 44f);
 
             _seatsTaken = Kit.Label(frame, "SeatsTaken", "", 22f, Kit.Display, Kit.Text, TextAlignmentOptions.Right);
@@ -308,8 +327,10 @@ namespace SoulBind.UI
         private void BuildLobbyColors(RectTransform frame)
         {
             TMP_Text avatar = Kit.Button(frame, "Avatar", "Avatar", Kit.ButtonStyle.Secondary,
-                () => ShowScreen(Screen.Avatar), 18f);
-            Kit.At((RectTransform)avatar.transform.parent, 56f, 632f, 205f, 50f);
+                () => ShowScreen(Screen.Avatar), 18f, distinguishMenuStyles: true);
+            Kit.At((RectTransform)avatar.transform.parent, 56f, 622f, 205f, 50f);
+            if (UiSkin.Current != null)
+                Kit.AddButtonIcon(avatar, UiSkin.Current.MenuAvatarIcon);
         }
 
         // Builds one seat card.
@@ -328,6 +349,10 @@ namespace SoulBind.UI
             Kit.At(ring, 22f, 38f, 64f, 64f);
             card.Ring = ring.GetComponent<Image>();
             card.RingBorder = ring.Find("Border").GetComponent<Image>();
+            RectTransform portrait = Kit.At(Kit.CreateRect("Portrait", ring), 8f, 8f, 48f, 48f);
+            card.Portrait = portrait.gameObject.AddComponent<UnityEngine.UI.Image>();
+            card.Portrait.preserveAspect = true;
+            card.Portrait.raycastTarget = false;
             card.Initial = Kit.Label(ring, "Initial", "", 26f, Kit.Display, Kit.Background);
             Kit.Stretch(card.Initial.rectTransform);
 
@@ -356,16 +381,18 @@ namespace SoulBind.UI
             RectTransform panel = Kit.Box(frame, "MatchPanel", Kit.Panel, Kit.GoldLine, 14f);
             Kit.At(panel, 894f, 150f, 330f, 486f);
 
-            TMP_Text title = Kit.Label(panel, "Title", "Match", 22f, Kit.Display, Kit.Text, TextAlignmentOptions.Left);
+            TMP_Text title = Kit.Label(panel, "Title", "Match", 26f, Kit.Display, Kit.Title, TextAlignmentOptions.Left);
             Kit.At(title.rectTransform, 26f, 24f, 278f, 30f);
 
             _lobbyApostles = InfoRow(panel, "Apostles", 70f);
             // The host can still change the number of Apostles here.
             RectTransform stepper = Kit.At(Kit.CreateRect("Stepper", panel), 0f, 0f, 330f, 486f);
             _lobbyStepper = stepper.gameObject;
-            TMP_Text fewer = Kit.Button(stepper, "Fewer", "‹", Kit.ButtonStyle.Secondary, () => ChangeSeats(-1), 20f, 6f);
+            TMP_Text fewer = Kit.Button(stepper, "Fewer", "‹", Kit.ButtonStyle.Secondary, () => ChangeSeats(-1), 20f, 6f,
+                distinguishMenuStyles: true);
             Kit.At((RectTransform)fewer.transform.parent, 200f, 66f, 30f, 30f);
-            TMP_Text more = Kit.Button(stepper, "More", "›", Kit.ButtonStyle.Secondary, () => ChangeSeats(1), 20f, 6f);
+            TMP_Text more = Kit.Button(stepper, "More", "›", Kit.ButtonStyle.Secondary, () => ChangeSeats(1), 20f, 6f,
+                distinguishMenuStyles: true);
             Kit.At((RectTransform)more.transform.parent, 274f, 66f, 30f, 30f);
 
             _lobbyBots = InfoRow(panel, "Bots", 108f);
@@ -374,16 +401,44 @@ namespace SoulBind.UI
             version.text = "v" + Application.version;
 
             Kit.Divider(panel, 26f, 214f, 278f);
+            RectTransform timer = Kit.At(Kit.CreateRect("TimerOptions", panel), 26f, 220f, 278f, 36f);
+            _lobbyTimerOptions = timer.gameObject;
+            TMP_Text timerLabel = Kit.Label(timer, "Label", "Turn timer", 15f, Kit.Inter, Kit.Muted, TextAlignmentOptions.Left);
+            Kit.At(timerLabel.rectTransform, 0f, 0f, 104f, 36f);
+            for (int i = 0; i < OnlineTurnDurations.Length; i++)
+            {
+                int seconds = OnlineTurnDurations[i];
+                TMP_Text choice = Kit.Button(timer, $"Timer{seconds}", $"{seconds}s", Kit.ButtonStyle.Secondary,
+                    () => SelectOnlineTurnSeconds(seconds), 15f, distinguishMenuStyles: true);
+                Kit.At((RectTransform)choice.transform.parent, 104f + 60f * i, 0f, 54f, 36f);
+                _lobbyTimerChoices[i] = choice;
+            }
+            SelectOnlineTurnSeconds(_onlineTurnSeconds);
             _lobbyHint = Kit.Label(panel, "Hint", "", 13f, Kit.Inter, Kit.Muted, TextAlignmentOptions.TopLeft);
-            Kit.At(_lobbyHint.rectTransform, 26f, 228f, 278f, 60f);
+            Kit.At(_lobbyHint.rectTransform, 26f, 262f, 278f, 32f);
             _lobbyStatus = Kit.Label(panel, "Status", "", 13f, Kit.Inter, Kit.Gold, TextAlignmentOptions.Left);
             Kit.At(_lobbyStatus.rectTransform, 26f, 296f, 278f, 36f);
 
-            TMP_Text start = Kit.Button(panel, "Start", "Start Match", Kit.ButtonStyle.Primary, StartOnline, 21f);
+            TMP_Text start = Kit.Button(panel, "Start", "Start Match", Kit.ButtonStyle.Primary, StartOnline, 21f,
+                distinguishMenuStyles: true);
             Kit.At((RectTransform)start.transform.parent, 26f, 340f, 278f, 60f);
             _startButton = start.transform.parent.gameObject;
-            TMP_Text leave = Kit.Button(panel, "Leave", "Leave room", Kit.ButtonStyle.Ghost, LeaveRoom, 15f);
+            TMP_Text leave = Kit.Button(panel, "Leave", "Leave room", Kit.ButtonStyle.Secondary, LeaveRoom, 15f,
+                distinguishMenuStyles: true);
             Kit.At((RectTransform)leave.transform.parent, 26f, 412f, 278f, 48f);
+        }
+
+        private void SelectOnlineTurnSeconds(int seconds)
+        {
+            _onlineTurnSeconds = seconds;
+            for (int i = 0; i < _lobbyTimerChoices.Length; i++)
+            {
+                TMP_Text choice = _lobbyTimerChoices[i];
+                bool picked = OnlineTurnDurations[i] == seconds;
+                Kit.StyleButton(choice.transform.parent.GetComponent<UnityEngine.UI.Button>(),
+                    picked ? Kit.ButtonStyle.Primary : Kit.ButtonStyle.Secondary, distinguishMenuStyles: true);
+                choice.color = picked ? Kit.GoldBright : Kit.Text;
+            }
         }
 
         // "Label ........ value" across the panel. Returns the value's text.

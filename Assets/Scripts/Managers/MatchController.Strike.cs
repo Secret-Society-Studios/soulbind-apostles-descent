@@ -12,7 +12,7 @@ namespace SoulBind.Managers
     /// </summary>
     public sealed partial class MatchController
     {
-        private const float QuickSwingShare = 0.6f; // every swing but the last, so a long attack keeps moving
+        private const float EffectBeat = 0.36f;
         private const float QuickShake = 0.05f;
         private const float FullShake = 0.12f;
         private const float MaxStrikeSeconds = 20f; // input is locked meanwhile, so it can never hang
@@ -21,11 +21,19 @@ namespace SoulBind.Managers
         private readonly List<int> _cardAttack = new List<int>(8);
         private readonly List<int[]> _stepDamage = new List<int[]>(GameConstants.MaxPlayers); // one per hit, then card
         private readonly List<int[]> _stepAttack = new List<int[]>(GameConstants.MaxPlayers);
+        private readonly List<StrikeHit> _strikeHits = new List<StrikeHit>(GameConstants.MaxPlayers);
+        private readonly List<int> _firstDamageStep = new List<int>(GameConstants.MaxPlayers);
         private int _stepCount;
         private int _stepNext;
         private int _stepsLanded;
         private bool _stepSwinging;
+        private bool _stepMoment;
+        private bool _strikeWorldLanded;
         private float _strikeDeadline;
+        private float _effectBeatLeft;
+
+        /// <summary>The next card waits until the last card's swing or effect has played.</summary>
+        public bool IsFinishingStrikeCard => StrikeDisplay.Active && _stepsLanded > _stepNext && _stepNext < _stepCount;
 
         /// <summary>A card of the play queue reached the pile. TableHandsView calls this.</summary>
         public void NoteCardLanded()
@@ -45,22 +53,41 @@ namespace SoulBind.Managers
 
             _stepDamage.Clear();
             _stepAttack.Clear();
+            _strikeHits.Clear();
+            _firstDamageStep.Clear();
+            int totalStolen = 0;
             for (int h = 0; h < hits.Count; h++)
             {
-                int[] attack = StrikeBreakdown.SplitAttack(hits[h].Attack, _cardAttack);
+                StrikeHit hit = hits[h];
+                int[] attack = StrikeBreakdown.SplitAttack(hit.Attack, _cardAttack);
+                int[] damage = StrikeBreakdown.DamagePerCard(attack, hit.Damage);
                 _stepAttack.Add(attack);
-                _stepDamage.Add(StrikeBreakdown.DamagePerCard(attack, hits[h].Damage));
+                _stepDamage.Add(damage);
+                _strikeHits.Add(hit);
+                _firstDamageStep.Add(System.Array.FindIndex(damage, amount => amount > 0));
+                totalStolen += hit.SoulsStolen;
             }
 
             _stepCount = _cardAttack.Count;
             _stepNext = 0;
             _stepsLanded = 0;
             _stepSwinging = false;
+            _stepMoment = false;
+            _strikeWorldLanded = false;
+            _effectBeatLeft = 0f;
             _strikeDeadline = Time.unscaledTime + MaxStrikeSeconds;
 
             IReadOnlyList<ApostleState> apostles = CurrentMatch.Battlefield.Apostles;
             for (int i = 0; i < apostles.Count && i < _lastVessel.Length; i++)
-                StrikeDisplay.Hold(apostles[i].Id, _statsTaken ? _lastVessel[i] : apostles[i].Vessel);
+            {
+                ApostleState apostle = apostles[i];
+                int souls = i == _lungeIndex
+                    ? (_statsTaken ? _lastSouls[i] : Mathf.Max(0, apostle.Souls - totalStolen))
+                    : apostle.Souls;
+                StrikeDisplay.Hold(apostle, _statsTaken ? _lastVessel[i] : apostle.Vessel, souls);
+            }
+            for (int h = 0; h < _strikeHits.Count; h++)
+                StrikeDisplay.HoldHit(_strikeHits[h]);
         }
 
         // Starts the next card's swing once that card has landed, or ends the Strike.
@@ -75,6 +102,18 @@ namespace SoulBind.Managers
             }
             if (_stepSwinging)
                 return;
+            if (_effectBeatLeft > 0f)
+            {
+                _effectBeatLeft -= Time.deltaTime;
+                if (_effectBeatLeft <= 0f)
+                    CompleteStrikeCard();
+                return;
+            }
+            if (_stepMoment)
+            {
+                CompleteStrikeCard();
+                return;
+            }
             if (_stepNext >= _stepCount)
             {
                 FinishStrike();
@@ -83,11 +122,22 @@ namespace SoulBind.Managers
             if (_stepNext >= _stepsLanded && CardsPlaying)
                 return;
 
+            if (_stepNext < _engagedCards.Count)
+            {
+                ArcanaId card = _engagedCards[_stepNext];
+                _strikeWorldLanded |= card == ArcanaId.World;
+                if (_cinematic != null && CardCinematic.HasMoment(card))
+                {
+                    _cinematic.Play(card, _discTargets[_lungeIndex]);
+                    _stepMoment = true;
+                }
+            }
+
             if (!StepHasAttack(_stepNext))
             {
                 // A card with no ATK has no swing, but its effect still comes out in its turn.
                 PlayNewEffects(1);
-                _stepNext++;
+                _effectBeatLeft = MotionStyle.Seconds(EffectBeat);
                 return;
             }
 
@@ -95,10 +145,9 @@ namespace SoulBind.Managers
             _lungeWaiting = false;
             _impactDone = false;
             _lungeElapsed = 0f;
-            float seconds = _stepNext == _stepCount - 1 ? StrikeDesignedSeconds : StrikeDesignedSeconds * QuickSwingShare;
-            _lungeDuration = MotionStyle.Seconds(seconds);
+            _lungeDuration = MotionStyle.Seconds(StrikeDesignedSeconds);
             if (_lungeIndex < _views.Count)
-                _views[_lungeIndex].PlayAttack(_lungeDirection);
+                _lungeDuration = Mathf.Max(_lungeDuration, _views[_lungeIndex].PlayAttack(_lungeDirection));
         }
 
         private bool StepHasAttack(int step)
@@ -116,6 +165,14 @@ namespace SoulBind.Managers
         {
             _stepSwinging = false;
             _lungeWaiting = true;
+            CompleteStrikeCard();
+        }
+
+        private void CompleteStrikeCard()
+        {
+            if (_stepMoment && _cinematic != null && _cinematic.IsPlaying)
+                return;
+            _stepMoment = false;
             _stepNext++;
         }
 
@@ -123,16 +180,47 @@ namespace SoulBind.Managers
         private void Impact()
         {
             bool last = _stepNext == _stepCount - 1;
-            GameAudio.PlaySfx(Sounds != null ? Sounds.AttackHit : null);
+            bool brokeDefense = false;
+            bool dealtDamage = false;
+            int stolenSouls = 0;
+            int soulChips = 0;
+            int attackerId = CurrentMatch.Battlefield.Apostles[_lungeIndex].Id;
 
             for (int h = 0; h < _impactViews.Count; h++)
             {
                 int view = _impactViews[h];
                 int attack = _stepAttack[h][_stepNext];
-                if (view < 0 || attack <= 0)
+                if (attack <= 0)
                     continue;
 
+                StrikeHit hit = _strikeHits[h];
                 int damage = _stepDamage[h][_stepNext];
+                bool firstDamage = _firstDamageStep[h] == _stepNext;
+                bool breakthrough = firstDamage && hit.Attack > hit.Damage;
+                StrikeDisplay.Deal(hit.TargetId, damage, attack - damage);
+                brokeDefense |= breakthrough;
+                dealtDamage |= damage > 0;
+                if (firstDamage && hit.SoulsStolen > 0)
+                {
+                    int gained = StrikeDisplay.TransferSouls(attackerId, hit.TargetId, hit.SoulsStolen);
+                    stolenSouls += hit.SoulsStolen;
+                    int targetIndex = IndexOfApostle(hit.TargetId);
+                    if (gained > 0 && targetIndex >= 0)
+                    {
+                        FlyStat(targetIndex, attackerId, SpecialTileType.Soul, gained, soulChips, delay: 0.18f);
+                        soulChips += gained;
+                    }
+                    if (_statsTaken)
+                    {
+                        _lastSouls[_lungeIndex] += gained;
+                        if (targetIndex >= 0)
+                            _lastSouls[targetIndex] -= hit.SoulsStolen;
+                    }
+                }
+                if (view < 0)
+                    continue;
+
+                _defended[view] = StrikeDisplay.ShownDefense(CurrentMatch.Battlefield.Apostles[view]) > 0;
                 Vector3 above = _discTargets[view] + new Vector3(0f, 0.45f, -2f); // in front of the standing pieces
                 if (damage > 0)
                 {
@@ -140,19 +228,39 @@ namespace SoulBind.Managers
                     if (_effects != null)
                         _effects.Strike(_discTargets[view], _lungeDirection, apostleDiameter * 1.4f);
                     if (_numbers != null)
-                        _numbers.Show(above, (-damage).ToString(), new Color(0.90f, 0.14f, 0.18f));
-                    StrikeDisplay.Deal(view + 1, damage);
+                        _numbers.Show(above, breakthrough ? $"<color=#A9D8FF>DEF broken</color>\n{-damage}" : (-damage).ToString(),
+                            new Color(1f, 0.36f, 0.40f), instant: true);
                 }
                 else if (_numbers != null)
                 {
-                    _numbers.Show(above, "Blocked", new Color(0.45f, 0.70f, 1f));
+                    _numbers.Show(above, "Blocked", new Color(0.60f, 0.79f, 1f), instant: true);
                 }
+            }
+
+            SoundLibrary sounds = Sounds;
+            if (sounds != null)
+            {
+                AudioClip impact = brokeDefense && sounds.ShieldBreak != null ? sounds.ShieldBreak : sounds.AttackHit;
+                GameAudio.PlaySfx(impact, dealtDamage ? 1f : 0.55f);
+            }
+            if (stolenSouls > 0)
+            {
+                if (_numbers != null)
+                {
+                    Vector3 above = _discTargets[_lungeIndex] + new Vector3(0f, 0.45f, -2f);
+                    Camera camera = Camera.main;
+                    above += (camera != null ? camera.transform.up : Vector3.up) * 0.65f;
+                    string unit = stolenSouls == 1 ? "Soul" : "Souls";
+                    _numbers.Show(above, $"{stolenSouls} {unit} stolen", new Color(1f, 0.81f, 0.33f),
+                        delay: 0.18f, instant: true);
+                }
+                GameAudio.PlaySfx(sounds != null ? sounds.SoulGained : null, 0.65f);
             }
 
             if (_effects != null)
             {
-                _effects.Shake(last ? FullShake : QuickShake, 0.35f);
-                if (last)
+                _effects.Shake(brokeDefense || (last && dealtDamage) ? FullShake : QuickShake, 0.25f);
+                if (last && stolenSouls == 0)
                     _effects.DarkPulse(0.6f);
             }
             PlayNewEffects(1);
@@ -169,12 +277,17 @@ namespace SoulBind.Managers
             if (CurrentMatch == null)
                 return;
 
-            // Each card already showed its damage, so only Souls and Corruption are left to show.
+            // Damage and stolen Souls already played. Any other stat changes still get their usual cues.
             IReadOnlyList<ApostleState> apostles = CurrentMatch.Battlefield.Apostles;
             for (int i = 0; i < apostles.Count && i < _lastVessel.Length; i++)
                 _lastVessel[i] = apostles[i].Vessel;
 
             SyncViews(); // anyone eliminated falls now
+            boardView.ShowAscensionTile(CurrentMatch.Ascension.HasAwakened, CurrentMatch.Ascension.Tile);
+            // Playback cleared these while input was locked. Restore walking for the remaining Capacity.
+            RefreshHighlights();
+            RefreshAttackMarks();
+            Hint = BuildHint();
             ShowStatChanges();
             PlayNewEffects();
             StateChanged?.Invoke();

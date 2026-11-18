@@ -467,21 +467,21 @@ namespace SoulBind.Core
             }
         }
 
-        private void OnSpecialTileUsed(ApostleState apostle, SpecialTileType type)
+        private void OnSpecialTileUsed(ApostleState apostle, SpecialTileType type, int amount)
         {
             if (type == SpecialTileType.Heal)
-                RecordEffect(MatchEffectKind.HealTile, apostle.Id);
+                RecordEffect(MatchEffectKind.HealTile, apostle.Id, amount);
             else if (type == SpecialTileType.Soul)
-                RecordEffect(MatchEffectKind.SoulTile, apostle.Id);
+                RecordEffect(MatchEffectKind.SoulTile, apostle.Id, amount);
             else if (type == SpecialTileType.Purify)
-                RecordEffect(MatchEffectKind.PurifyTile, apostle.Id);
+                RecordEffect(MatchEffectKind.PurifyTile, apostle.Id, amount);
         }
 
-        private void RecordEffect(MatchEffectKind kind, int apostleId)
+        private void RecordEffect(MatchEffectKind kind, int apostleId, int amount = 0)
         {
             if (_recentEffects.Count == MaxRecentEffects)
                 _recentEffects.RemoveAt(0);
-            _recentEffects.Add(new MatchEffect(kind, apostleId));
+            _recentEffects.Add(new MatchEffect(kind, apostleId, amount));
             EffectCount++;
         }
 
@@ -600,6 +600,21 @@ namespace SoulBind.Core
 
         // ATK shown before Strike: printed ATK, running ATK bonuses, the ATK effects
         // (Magician, Chariot, Lovers) and the Crimson combo if the queue completes it.
+        public bool ReorderQueuedCard(int from, int to)
+        {
+            RequireActiveTurn();
+            if (from < 0 || to < 0 || from >= _queuedCards.Count || to >= _queuedCards.Count || from == to)
+                return false;
+            ArcanaId card = _queuedCards[from];
+            int pick = _queuedPicks[from];
+            _queuedCards.RemoveAt(from);
+            _queuedPicks.RemoveAt(from);
+            _queuedCards.Insert(to, card);
+            _queuedPicks.Insert(to, pick);
+            if (Engagement == EngagementState.Engaged) UpdateAttackPreview();
+            return true;
+        }
+
         private void UpdateAttackPreview()
         {
             int total = CurrentApostle.GetTimedTotal(TimedEffectKind.Attack);
@@ -875,8 +890,7 @@ namespace SoulBind.Core
             // One attack: +1 Corruption once, if any DEF broke.
             if (anyBroken)
             {
-                attacker.AddCorruption(GameConstants.AttackCorruption);
-                corruptionGained += GameConstants.AttackCorruption;
+                corruptionGained += attacker.AddCorruption(GameConstants.AttackCorruption);
             }
 
             outcome = new AttackOutcome(totalDamage, totalSouls, corruptionGained);

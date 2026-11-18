@@ -23,8 +23,8 @@ namespace SoulBind.Core
             if (!hit.BrokeDefense)
                 return hit;
 
-            attacker.AddCorruption(GameConstants.AttackCorruption);
-            return new AttackOutcome(hit.Damage, hit.SoulsStolen, GameConstants.AttackCorruption);
+            int gained = attacker.AddCorruption(GameConstants.AttackCorruption);
+            return new AttackOutcome(hit.Damage, hit.SoulsStolen, gained);
         }
 
         /// <summary>
@@ -55,9 +55,7 @@ namespace SoulBind.Core
             if (damage == 0)
             {
                 int punishment = target.GetTimedTotal(TimedEffectKind.FailedAttackCorruption);
-                if (punishment > 0)
-                    attacker.AddCorruption(punishment);
-                return new AttackOutcome(0, 0, punishment);
+                return new AttackOutcome(0, 0, punishment > 0 ? attacker.AddCorruption(punishment) : 0);
             }
 
             target.TakeDamage(damage);

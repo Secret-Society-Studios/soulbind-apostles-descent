@@ -1,5 +1,6 @@
 using SoulBind.Core;
 using SoulBind.Managers;
+using SoulBind.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,8 +8,7 @@ using UnityEngine.UI;
 namespace SoulBind.UI
 {
     /// <summary>
-    /// The buttons above the player's portrait: Strike, End Turn, Play without attacking, Cancel,
-    /// and the turn-direction choice after a Phase. Only the buttons that make sense right now are shown.
+    /// Fixed action slots beside the hand. The direction choices share the End Turn row.
     /// Display and input only: every button just calls MatchController.
     /// </summary>
     public sealed class ActionBar : MonoBehaviour
@@ -23,11 +23,11 @@ namespace SoulBind.UI
         [SerializeField] private Button forwardButton;
         [SerializeField] private Button backwardButton;
         [Header("End Turn button")]
-        [Tooltip("Height of End Turn, in canvas pixels. The other buttons are 44.")]
+        [Tooltip("Minimum height of End Turn, in canvas pixels.")]
         [SerializeField, Range(44f, 160f)] private float endTurnHeight = 72f;
         [SerializeField, Range(16f, 60f)] private float endTurnFontSize = 30f;
-        [Tooltip("On phones and tablets End Turn is this much bigger again (1 = same as on PC).")]
-        [SerializeField, Range(1f, 2f)] private float mobileEndTurnScale = 1.3f;
+        [Tooltip("End Turn's size on phones (1 = same as on PC).")]
+        [SerializeField, Range(0.8f, 1.5f)] private float mobileEndTurnScale = 1f;
         [Tooltip("Tick to see the phone size while testing in the Editor.")]
         [SerializeField] private bool previewMobileInEditor;
 
@@ -37,7 +37,7 @@ namespace SoulBind.UI
                 return;
 
             if (strikeButton != null)
-                strikeButton.onClick.AddListener(matchController.Strike);
+                strikeButton.onClick.AddListener(ExecuteStack);
             if (endTurnButton != null)
                 endTurnButton.onClick.AddListener(matchController.EndTurn);
             if (noAttackButton != null)
@@ -49,30 +49,55 @@ namespace SoulBind.UI
             if (backwardButton != null)
                 backwardButton.onClick.AddListener(() => matchController.BeginNextPhase(TurnDirection.Backward));
 
-            EnlargeEndTurn();
+            bool phone = Application.isMobilePlatform || (Application.isEditor && previewMobileInEditor);
+            float width = phone ? 420f : 380f;
+            float height = phone ? 76f : 64f;
+            float gap = 10f;
+            float scale = phone ? mobileEndTurnScale : 1f;
+            float bottomHeight = Mathf.Max(height, endTurnHeight * scale);
+            float middle = bottomHeight + gap;
+            float upper = middle + height + gap;
+            float half = (width - gap) / 2f;
+            float textSize = phone ? 27f : 24f;
+
+            var column = GetComponent<VerticalLayoutGroup>();
+            if (column != null)
+                column.enabled = false;
+            ((RectTransform)transform).sizeDelta = new Vector2(width, upper + height);
+            Place(endTurnButton, 0f, 0f, width, bottomHeight, Mathf.Max(textSize, endTurnFontSize * scale));
+            Place(forwardButton, 0f, 0f, half, bottomHeight, textSize);
+            Place(backwardButton, half + gap, 0f, half, bottomHeight, textSize);
+            Place(strikeButton, 0f, middle, width, height, textSize);
+            Place(noAttackButton, 0f, upper, half, height, textSize);
+            Place(cancelButton, half + gap, upper, half, height, textSize);
         }
 
-        // End Turn is the button pressed every turn, so it is taller with bigger text, more so on phones.
-        // The column's layout reads the height from its LayoutElement.
-        private void EnlargeEndTurn()
+        private static void Place(Button button, float x, float y, float width, float height, float fontSize)
         {
-            if (endTurnButton == null)
+            if (button == null)
                 return;
-            bool phone = Application.isMobilePlatform || (Application.isEditor && previewMobileInEditor);
-            float scale = phone ? mobileEndTurnScale : 1f;
-
-            LayoutElement layout = endTurnButton.GetComponent<LayoutElement>();
-            if (layout == null)
-                layout = endTurnButton.gameObject.AddComponent<LayoutElement>();
-            layout.preferredHeight = endTurnHeight * scale;
-            layout.minHeight = endTurnHeight * scale;
-
-            TMP_Text label = endTurnButton.GetComponentInChildren<TMP_Text>(true);
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, height);
+            TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
             if (label != null)
             {
-                label.enableAutoSizing = false;
-                label.fontSize = endTurnFontSize * scale;
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 16f;
+                label.fontSizeMax = fontSize;
             }
+        }
+
+        private void ExecuteStack()
+        {
+            Match match = matchController.CurrentMatch;
+            if (match == null || !matchController.IsLocalTurn || match.AttackCards.Count == 0)
+                return;
+            if (match.Engagement == EngagementState.Engaged)
+                matchController.Strike();
+            else
+                matchController.PlayQueued();
         }
 
         private void OnEnable()
@@ -100,14 +125,16 @@ namespace SoulBind.UI
             Match match = matchController != null ? matchController.CurrentMatch : null;
             bool running = match != null && !match.IsOver;
             // Buttons only work for this screen's player, on their own turn.
-            bool canAct = running && matchController.IsLocalTurn;
+            bool canAct = running && !match.IsAwaitingPhaseStart && matchController.IsLocalTurn;
             bool engaged = canAct && match.Engagement == EngagementState.Engaged;
             bool choosingDirection = running && matchController.IsLocalPhaseChooser;
 
-            // The play queue's ATTACK button strikes now.
-            SetVisible(strikeButton, false);
-            if (engaged && strikeLabel != null)
-                strikeLabel.text = $"Strike  (ATK {match.PendingAttack})";
+            bool canExecute = canAct && match.AttackCards.Count > 0;
+            SetVisible(strikeButton, canExecute);
+            if (canExecute && strikeLabel != null)
+                strikeLabel.text = engaged
+                    ? $"Strike {PlayerNames.Get(match.EngagedTargetId)} · {match.PendingAttack} ATK"
+                    : "Play queued cards";
 
             SetVisible(endTurnButton, canAct);
             SetVisible(noAttackButton, canAct && matchController.HasSelectedCard);

@@ -107,3 +107,6 @@ InitTestScene*.unity*
 
 # Balance simulation reports (SoulBind > Run Balance Simulation)
 BalanceReports/
+
+# Local recovery copies of assets removed from the Unity project.
+/AssetArchive/

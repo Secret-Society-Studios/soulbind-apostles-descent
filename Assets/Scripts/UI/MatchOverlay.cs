@@ -6,6 +6,7 @@ using SoulBind.Online;
 using SoulBind.Utility;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 #if UNITY_EDITOR
@@ -20,8 +21,8 @@ namespace SoulBind.UI
     /// (the Ascension tile appears), an Apostle loses Awakened status.
     /// End screen: who won and how, every Apostle's final Vessel, Souls and Corruption, and
     /// Play Again / View Board buttons.
-    /// During the match: a Menu button in the top-right corner (Resume, Settings, Leave Match;
-    /// leaving asks first) and a round ? button for How to Play.
+    /// During the match: a Menu button in the top-right corner with Resume, Settings, How to Play
+    /// and Leave Match. Leaving asks first.
     /// MatchHud creates it at runtime on its Canvas, so it needs no setup. Display only.
     /// </summary>
     public sealed class MatchOverlay : MonoBehaviour
@@ -35,7 +36,7 @@ namespace SoulBind.UI
         private const float EndScreenDelay = 1.2f;   // lets the last animations finish first
 
         private static readonly Color PanelColor = UiKit.Panel;
-        private static readonly Color DimColor = new Color(0f, 0f, 0f, 0.65f);
+        private static readonly Color DimColor = UiKit.Scrim;
         private static readonly Color GoldColor = UiKit.Soft;
         private static readonly Color ButtonColor = UiKit.Inset;
 
@@ -53,9 +54,13 @@ namespace SoulBind.UI
         private TMP_Text _guideText;
         private float _guideTime;
         private bool _guideWanted;
+        private int _lastLocalGuidePicker;
         private readonly Queue<string> _bannerQueue = new Queue<string>();
         private readonly Queue<string> _deathBannerQueue = new Queue<string>();
         private bool _bannerIsDeath;
+        private bool _bannerIsTurn;
+        private string _turnBanner;
+        private bool _corruptionBanner;
         private float _bannerTimer;
 
         // End screen
@@ -69,11 +74,10 @@ namespace SoulBind.UI
         private float _endScreenTimer = -1f;
         // The Menu button and its "Leave the match?" box.
         private const float QuitButtonTop = 124f;
-        private const float HelpButtonRight = 290f; // left of Chat (which ends 262 from the edge, more on phones)
         private GameObject _quitButton;   // the Menu button
-        private GameObject _helpButton;   // the round ? button left of Chat (How to Play)
-        private GameObject _menu;         // Resume / Settings / Leave Match
+        private GameObject _menu;
         private GameObject _outPanel;     // "You are out": Spectate / Leave Match
+        private float _showOutAt = -1f;
         private GameObject _leaveButton;
         private GameObject _quitConfirm;
         private TMP_Text _quitText;
@@ -87,7 +91,8 @@ namespace SoulBind.UI
         private int _lastDiscardCount;
         private int _lastSwapNumber;
         private Match _seenMatch;
-        private int _lastTurnId;
+        private int _lastTurnKey;
+        private bool _viewerWasCorrupted;
 
         // Creates the overlay on the match canvas.
         public static MatchOverlay Create(Canvas canvas, MatchController controller)
@@ -102,6 +107,7 @@ namespace SoulBind.UI
             MatchOverlay overlay = go.AddComponent<MatchOverlay>();
             overlay._controller = controller;
             overlay.Build(rect);
+            UiKit.OnTop(go, 110);
             controller.StateChanged += overlay.Refresh;
             overlay.Refresh();
             return overlay;
@@ -110,7 +116,10 @@ namespace SoulBind.UI
         private void OnDestroy()
         {
             if (_controller != null)
+            {
+                _controller.SetMenuPaused(false);
                 _controller.StateChanged -= Refresh;
+            }
         }
 
         // ---------- Noticing what happened ----------
@@ -130,19 +139,28 @@ namespace SoulBind.UI
             {
                 // A new match: remember its starting state without announcing anything.
                 _seenMatch = match;
+                _bannerQueue.Clear();
                 _deathBannerQueue.Clear();
                 _bannerIsDeath = false;
+                _bannerIsTurn = false;
+                _turnBanner = null;
+                _corruptionBanner = false;
+                _bannerTimer = 0f;
+                _showOutAt = -1f;
+                _viewerWasCorrupted = false;
                 for (int i = 0; i < apostles.Count; i++)
                 {
                     _wasEliminated[apostles[i].Id] = apostles[i].IsEliminated;
                     _lastPosition[apostles[i].Id] = apostles[i].Position;
+                    if (apostles[i].Id == viewer)
+                        _viewerWasCorrupted = apostles[i].IsCorrupted;
                 }
                 _lastAwakenedId = match.Ascension.AwakenedId;
                 _lastDrawCount = match.Deck.DrawCount;
                 _lastDiscardCount = match.Deck.DiscardCount;
                 _lastSwapNumber = match.LastSwap.Number;
                 _endShown = false;
-                _lastTurnId = 0; // so the first turn gets a banner too
+                _lastTurnKey = TurnTimer.NoTurn; // so the first turn gets a banner too
                 _endScreenTimer = -1f;
                 _endScreen.SetActive(false);
                 _showResultButton.SetActive(false);
@@ -151,7 +169,20 @@ namespace SoulBind.UI
                 return;
             }
 
-            // Eliminations, banners and the end screen wait for the last card of a Strike.
+            int key = TurnTimer.GetTurnKey(match);
+            bool newTurn = key != _lastTurnKey;
+            if (newTurn)
+            {
+                _turnBanner = null;
+                if (_bannerIsTurn)
+                {
+                    _bannerIsTurn = false;
+                    _bannerTimer = 0f;
+                    _bannerGroup.alpha = 0f;
+                }
+            }
+
+            // Eliminations and their banners wait for the last card of a Strike.
             if (StrikeDisplay.Active)
                 return;
 
@@ -170,7 +201,24 @@ namespace SoulBind.UI
                     }
                     _deathBannerQueue.Enqueue(apostle.Id == viewer ? "You have been eliminated" : $"{Name(apostle.Id)} has been eliminated");
                     if (apostle.Id == viewer && !match.IsOver)
-                        ShowOutPanel();
+                    {
+                        FxLibrary fx = FxLibrary.Current;
+                        FrameClip death = fx != null ? fx.Death : default;
+                        if (death.HasFrames && death.Frames[0] != null && death.Fps > 0f)
+                            _showOutAt = Time.time + death.Frames.Length / death.Fps;
+                        else
+                            ShowOutPanel();
+                    }
+                }
+                if (apostle.Id == viewer)
+                {
+                    if (apostle.IsCorrupted && !_viewerWasCorrupted && !apostle.IsEliminated && !match.IsOver)
+                    {
+                        _corruptionBanner = true;
+                        if (!_bannerIsDeath)
+                            _bannerTimer = 0f;
+                    }
+                    _viewerWasCorrupted = apostle.IsCorrupted;
                 }
                 _wasEliminated[apostle.Id] = apostle.IsEliminated;
                 CheckSoulTile(match, apostle, viewer);
@@ -206,10 +254,14 @@ namespace SoulBind.UI
             }
 
             // A new turn: say whose it is.
-            int turnId = match.CurrentApostle != null ? match.CurrentApostle.Id : 0;
-            if (turnId != 0 && turnId != _lastTurnId && !match.IsOver && deaths == 0)
-                QueueBanner(turnId == viewer ? "Your turn" : $"{Name(turnId)}'s turn");
-            _lastTurnId = turnId;
+            if (key > 0 && newTurn)
+            {
+                int turnId = match.CurrentApostle.Id;
+                _turnBanner = turnId == viewer ? "Your turn" : $"{Name(turnId)}'s turn";
+                if (!_bannerIsDeath)
+                    _bannerTimer = 0f;
+            }
+            _lastTurnKey = key;
             if (match.IsOver && !_endShown && _endScreenTimer < 0f)
                 _endScreenTimer = Mathf.Max(EndScreenDelay,
                     (_bannerIsDeath ? Mathf.Max(0f, _bannerTimer) : 0f)
@@ -261,8 +313,7 @@ namespace SoulBind.UI
         {
             bool running = !match.IsOver;
             _quitButton.SetActive(running);
-            _helpButton.SetActive(running);
-            _leaveButton.SetActive(SceneManager.GetActiveScene().buildIndex > 0);
+            _leaveButton.SetActive(true);
             if (!running)
             {
                 _menu.SetActive(false);
@@ -273,23 +324,22 @@ namespace SoulBind.UI
         // Opens the in-match Menu on top of the HUD.
         private void OpenMenu()
         {
+            if (_controller != null) _controller.SetMenuPaused(true);
             _menu.transform.SetAsLastSibling();
             _menu.SetActive(true);
         }
 
         // Closes the in-match Menu.
-        private void CloseMenu() => _menu.SetActive(false);
-
-        // Closes the Menu and opens the help popup.
-        private void OpenHelp()
+        private void CloseMenu()
         {
             _menu.SetActive(false);
-            HelpPopup.Open(transform);
+            if (_controller != null) _controller.SetMenuPaused(false);
         }
 
         // Asks "Leave the match?", with a different warning online.
         private void AskToQuit()
         {
+            // Remove the menu's full-screen raycast blocker without releasing its pause.
             _menu.SetActive(false);
             _quitText.text = _controller != null && _controller.IsOnline ? "You will leave the online match and go back to the main menu." : "This match will end and you will go back to the main menu.";
             _quitConfirm.transform.SetAsLastSibling();
@@ -300,6 +350,7 @@ namespace SoulBind.UI
         private void CancelQuit()
         {
             _quitConfirm.SetActive(false);
+            OpenMenu();
         }
 
         // Out of the match: watch the rest, or leave now (online, the others play on).
@@ -315,8 +366,16 @@ namespace SoulBind.UI
 
         private void Update()
         {
+            ReadPauseKey();
             UpdateBanner(Time.unscaledDeltaTime);
             UpdateGuide(Time.unscaledDeltaTime);
+
+            if (_showOutAt >= 0f && Time.time >= _showOutAt)
+            {
+                _showOutAt = -1f;
+                if (_controller.CurrentMatch != null && !_controller.CurrentMatch.IsOver)
+                    ShowOutPanel();
+            }
 
             if (_endScreenTimer >= 0f)
             {
@@ -324,6 +383,33 @@ namespace SoulBind.UI
                 if (_endScreenTimer < 0f)
                     ShowEndScreen();
             }
+        }
+
+        private void ReadPauseKey()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame || DiscardViewer.OwnsEscape)
+                return;
+            Transform settings = transform.Find("SettingsPopup");
+            if (settings != null && settings.gameObject.activeSelf)
+            {
+                SettingsPanel panel = settings.GetComponentInChildren<SettingsPanel>();
+                if (panel == null || !panel.CancelBindingWithEscape())
+                    settings.gameObject.SetActive(false);
+                return;
+            }
+            Transform help = transform.Find("HelpPopup");
+            if (help != null && help.gameObject.activeSelf)
+            {
+                help.gameObject.SetActive(false);
+                return;
+            }
+            if (_quitConfirm.activeSelf)
+                CancelQuit();
+            else if (_menu.activeSelf)
+                CloseMenu();
+            else if (_quitButton.activeSelf && !_outPanel.activeSelf && !_endScreen.activeSelf)
+                OpenMenu();
         }
 
         // ---------- Starting tile guide ----------
@@ -340,8 +426,9 @@ namespace SoulBind.UI
             int picker = _controller.SpawnPickerId;
             if (_controller.IsLocalSpawnPick)
             {
-                _guideTitle.text = _controller.BotsPlayOthers ? "Pick an edge tile" : Name(picker) + ": pick an edge tile";
-                _guideText.text = "Click a highlighted tile on the edge of the board to choose where you start.";
+                _guideTitle.text = "Choose your ground";
+                _guideText.text = _controller.BotsPlayOthers ? "Pick a highlighted tile on the edge of the board."
+                    : $"{Name(picker)}, pick a highlighted tile on the edge of the board.";
             }
             else
             {
@@ -355,13 +442,24 @@ namespace SoulBind.UI
         {
             if (_guideGroup == null)
                 return;
-            float target = _guideWanted ? 1f : 0f;
+            bool show = _guideWanted && !GameAudio.MusicFadingIn && !MatchCamera.IsIntroPlaying;
+            float target = show ? 1f : 0f;
             float speed = delta / MotionStyle.Seconds(0.4f);
             _guideGroup.alpha = Mathf.MoveTowards(_guideGroup.alpha, target, speed);
-            _guideGroup.gameObject.SetActive(_guideGroup.alpha > 0f || _guideWanted);
-            if (!_guideWanted)
+            _guideGroup.gameObject.SetActive(_guideGroup.alpha > 0f || show);
+            if (!show)
                 return;
+            int picker = _controller.SpawnPickerId;
+            if (_controller.IsLocalSpawnPick && picker != _lastLocalGuidePicker)
+            {
+                _lastLocalGuidePicker = picker;
+                _guideTime = 0f;
+                Narrator.Say(NarratorLine.ChooseGround);
+            }
             _guideTime += delta * Mathf.Max(0.1f, MotionStyle.Speed);
+            float entrance = MotionStyle.Out(Mathf.Clamp01(_guideTime / 0.5f));
+            _guideGroup.transform.localScale = new Vector3(Mathf.Lerp(0.85f, 1f, entrance), 1f, 1f);
+            _guideTitle.characterSpacing = Mathf.Lerp(20f, RestSpacing, entrance);
             float wave = (Mathf.Sin(_guideTime * Mathf.PI * 2f / 2.4f) + 1f) / 2f;
             _guideTitle.alpha = Mathf.Lerp(0.75f, 1f, wave);
         }
@@ -379,14 +477,28 @@ namespace SoulBind.UI
         {
             if (_bannerTimer <= 0f)
             {
-                if (_bannerQueue.Count == 0 && _deathBannerQueue.Count == 0)
+                if (_bannerQueue.Count == 0 && _deathBannerQueue.Count == 0 && _turnBanner == null && !_corruptionBanner)
                 {
                     _bannerIsDeath = false;
                     _bannerGroup.alpha = 0f;
                     return;
                 }
                 _bannerIsDeath = _deathBannerQueue.Count > 0;
-                _bannerText.text = _bannerIsDeath ? _deathBannerQueue.Dequeue() : _bannerQueue.Dequeue();
+                _bannerIsTurn = !_bannerIsDeath && !_corruptionBanner && _turnBanner != null;
+                if (_bannerIsDeath)
+                    _bannerText.text = _deathBannerQueue.Dequeue();
+                else if (_corruptionBanner)
+                {
+                    _bannerText.text = "You Are Corrupted";
+                    _corruptionBanner = false;
+                }
+                else if (_bannerIsTurn)
+                {
+                    _bannerText.text = _turnBanner;
+                    _turnBanner = null;
+                }
+                else
+                    _bannerText.text = _bannerQueue.Dequeue();
                 _bannerLength = MotionStyle.Seconds(BannerTime);
                 _bannerTimer = _bannerLength;
             }
@@ -396,12 +508,11 @@ namespace SoulBind.UI
             float shown = (_bannerLength - _bannerTimer) * speed;   // in seconds at normal speed
             float left = Mathf.Max(0f, _bannerTimer) * speed;
 
-            // The dark band opens from the middle, the gold letters fade in spread wide and draw
-            // together, and at the end everything fades slowly.
+            // Reveal the lettering after the artwork opens so it stays within the painted frame.
             float open = MotionStyle.Out(shown / BandOpenTime);
             _bannerBand.localScale = new Vector3(open, 1f, 1f);
             _bannerText.characterSpacing = Mathf.Lerp(WideSpacing, RestSpacing, MotionStyle.Out(shown / LetterSettleTime));
-            float textIn = Mathf.Clamp01((shown - BandOpenTime * 0.5f) / BandOpenTime);
+            float textIn = Mathf.Clamp01((shown - BandOpenTime) / BandOpenTime);
             _bannerText.alpha = textIn;
             _bannerGroup.alpha = left < FadeTime ? MotionStyle.InOut(left / FadeTime) : 1f;
         }
@@ -504,8 +615,9 @@ namespace SoulBind.UI
         // The main menu is the first scene in the Build Settings.
         private void MainMenu()
         {
+            if (_controller != null) _controller.SetMenuPaused(false);
             OnlineSession.LeaveIfActive();
-            SceneManager.LoadScene(0);
+            SceneManager.LoadScene("MainMenu");
         }
 
         // Hides the result so the player can look at the final board.
@@ -553,17 +665,25 @@ namespace SoulBind.UI
             RectTransform banner = CreateRect("Banner", root);
             banner.anchorMin = banner.anchorMax = new Vector2(0.5f, 1f);
             banner.pivot = new Vector2(0.5f, 1f);
-            banner.anchoredPosition = new Vector2(0f, -150f);
-            banner.sizeDelta = new Vector2(1100f, 76f);
+            banner.anchoredPosition = new Vector2(0f, -116f);
+            banner.sizeDelta = new Vector2(531.25f, 106.25f);
             _bannerGroup = banner.gameObject.AddComponent<CanvasGroup>();
             _bannerGroup.alpha = 0f;
             _bannerGroup.blocksRaycasts = false;
 
-            // The band (which opens sideways), with a thin gold line along its top and bottom edges.
+            // Keep the artwork's 5:1 proportions; a short strip would shrink it behind the text.
             _bannerBand = CreateRect("Band", banner);
             Stretch(_bannerBand);
-            AddImage(_bannerBand, new Color(0.03f, 0.02f, 0.05f, 0.9f), false);
-            for (int lineIndex = 0; lineIndex < 2; lineIndex++)
+            AddImage(_bannerBand, UiKit.Inset, false);
+            Sprite bannerArt = UiSkin.Current != null ? UiSkin.Current.GameBanner : null;
+            if (bannerArt != null)
+            {
+                Image art = _bannerBand.GetComponent<Image>();
+                art.sprite = bannerArt;
+                art.color = Color.white;
+                art.preserveAspect = true;
+            }
+            for (int lineIndex = 0; bannerArt == null && lineIndex < 2; lineIndex++)
             {
                 RectTransform line = CreateRect(lineIndex == 0 ? "TopLine" : "BottomLine", _bannerBand);
                 line.anchorMin = new Vector2(0f, lineIndex == 0 ? 1f : 0f);
@@ -574,19 +694,35 @@ namespace SoulBind.UI
                 AddImage(line, new Color(GoldColor.r, GoldColor.g, GoldColor.b, 0.7f), false);
             }
 
-            _bannerText = CreateText("Text", banner, 32f, FontStyles.Bold | FontStyles.UpperCase);
+            const float bannerFontSize = 27.5f;
+            _bannerText = CreateText("Text", _bannerBand, bannerFontSize, FontStyles.Bold | FontStyles.UpperCase);
             Stretch(_bannerText.rectTransform);
+            _bannerText.rectTransform.offsetMin = new Vector2(43.75f, 18.75f);
+            _bannerText.rectTransform.offsetMax = new Vector2(-43.75f, -18.75f);
+            _bannerText.enableAutoSizing = true;
+            _bannerText.fontSizeMin = 13.75f;
+            _bannerText.fontSizeMax = bannerFontSize;
+            _bannerText.textWrappingMode = TextWrappingModes.Normal;
+            _bannerText.overflowMode = TextOverflowModes.Ellipsis;
             _bannerText.color = GoldColor;
 
-            // The starting tile guide: the same dark band, with a line of help under the title.
+            // The starting tile guide uses the announcement artwork at its full 5:1 proportions.
             RectTransform guide = CreateRect("SpawnGuide", root);
             guide.anchorMin = guide.anchorMax = new Vector2(0.5f, 1f);
             guide.pivot = new Vector2(0.5f, 1f);
-            // Near the top edge: the portraits only appear once the match starts, so the space is free.
-            guide.anchoredPosition = new Vector2(0f, -20f);
-            guide.sizeDelta = new Vector2(1100f, 96f);
-            AddImage(guide, new Color(0.03f, 0.02f, 0.05f, 0.9f), false);
-            for (int lineIndex = 0; lineIndex < 2; lineIndex++)
+            // Leave room for the compact turn strip.
+            guide.anchoredPosition = new Vector2(0f, -116f);
+            guide.sizeDelta = new Vector2(700f, 140f);
+            AddImage(guide, UiKit.Inset, false);
+            Sprite guideArt = UiSkin.Current != null ? UiSkin.Current.GameBanner : null;
+            if (guideArt != null)
+            {
+                Image art = guide.GetComponent<Image>();
+                art.sprite = guideArt;
+                art.color = Color.white;
+                art.preserveAspect = true;
+            }
+            for (int lineIndex = 0; guideArt == null && lineIndex < 2; lineIndex++)
             {
                 RectTransform line = CreateRect(lineIndex == 0 ? "TopLine" : "BottomLine", guide);
                 line.anchorMin = new Vector2(0f, lineIndex == 0 ? 1f : 0f);
@@ -599,19 +735,19 @@ namespace SoulBind.UI
             _guideGroup = guide.gameObject.AddComponent<CanvasGroup>();
             _guideGroup.alpha = 0f;
             _guideGroup.blocksRaycasts = false;
-            _guideTitle = CreateText("Title", guide, 32f, FontStyles.Bold | FontStyles.UpperCase);
+            _guideTitle = CreateText("Title", guide, 25f, FontStyles.Bold | FontStyles.UpperCase);
             _guideTitle.rectTransform.anchorMin = new Vector2(0f, 0.42f);
             _guideTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
-            _guideTitle.rectTransform.offsetMin = Vector2.zero;
-            _guideTitle.rectTransform.offsetMax = Vector2.zero;
+            _guideTitle.rectTransform.offsetMin = new Vector2(45f, 0f);
+            _guideTitle.rectTransform.offsetMax = new Vector2(-45f, -12f);
             _guideTitle.color = GoldColor;
             _guideTitle.characterSpacing = RestSpacing;
-            _guideText = CreateText("Help", guide, 20f, FontStyles.Normal);
+            _guideText = CreateText("Help", guide, 16f, FontStyles.Normal);
             _guideText.rectTransform.anchorMin = new Vector2(0f, 0f);
             _guideText.rectTransform.anchorMax = new Vector2(1f, 0.45f);
-            _guideText.rectTransform.offsetMin = Vector2.zero;
-            _guideText.rectTransform.offsetMax = Vector2.zero;
-            _guideText.color = new Color(1f, 1f, 1f, 0.75f);
+            _guideText.rectTransform.offsetMin = new Vector2(45f, 15f);
+            _guideText.rectTransform.offsetMax = new Vector2(-45f, 0f);
+            _guideText.color = UiKit.Text;
             guide.gameObject.SetActive(false);
 
             // End screen: dims everything and blocks clicks.
@@ -619,6 +755,7 @@ namespace SoulBind.UI
             Stretch(end);
             AddImage(end, DimColor, true);
             _endScreen = end.gameObject;
+            UiKit.OnTop(_endScreen);
 
             RectTransform panel = CreateRect("Panel", end);
             panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
@@ -662,35 +799,22 @@ namespace SoulBind.UI
         // Builds the Menu button, the Menu box and the leave box.
         private void BuildQuit(RectTransform root)
         {
+            bool phone = Application.isMobilePlatform;
             // The small Menu button, top-right, under the turn info box.
             RectTransform quit = CreateRect("MenuButton", root);
-            quit.anchorMin = quit.anchorMax = new Vector2(1f, 1f);
-            quit.pivot = new Vector2(1f, 1f);
-            quit.anchoredPosition = new Vector2(-20f, -QuitButtonTop);
-            quit.sizeDelta = new Vector2(120f, 56f);
+            quit.anchorMin = quit.anchorMax = quit.pivot = Vector2.one;
+            quit.anchoredPosition = new Vector2(-20f, -20f);
+            quit.sizeDelta = phone ? new Vector2(96f, 96f) : new Vector2(76f, 76f);
             AddImage(quit, ButtonColor, true);
             Button quitButton = quit.gameObject.AddComponent<Button>();
             quitButton.onClick.AddListener(OpenMenu);
-            TMP_Text quitLabel = CreateText("Label", quit, 24f, FontStyles.Bold);
+            TMP_Text quitLabel = CreateText("Label", quit, phone ? 30f : 28f, FontStyles.Bold);
             Stretch(quitLabel.rectTransform);
             quitLabel.text = "Menu";
+            if (UiSkin.Current != null) UiKit.AddButtonIcon(quitLabel, UiSkin.Current.GameMenuIcon, true);
             GothicTheme.StyleButton(quitButton);
             _quitButton = quit.gameObject;
-
-            // How to Play, one tap away: a round ? on the same row, left of the Chat button.
-            RectTransform help = CreateRect("HelpButton", root);
-            help.anchorMin = help.anchorMax = new Vector2(1f, 1f);
-            help.pivot = new Vector2(1f, 1f);
-            help.anchoredPosition = new Vector2(-HelpButtonRight, -QuitButtonTop);
-            help.sizeDelta = new Vector2(56f, 56f);
-            AddImage(help, ButtonColor, true);
-            Button helpButton = help.gameObject.AddComponent<Button>();
-            helpButton.onClick.AddListener(OpenHelp);
-            TMP_Text helpLabel = CreateText("Label", help, 32f, FontStyles.Bold);
-            Stretch(helpLabel.rectTransform);
-            helpLabel.text = "?";
-            GothicTheme.StyleButton(helpButton);
-            _helpButton = help.gameObject;
+            UiKit.OnTop(_quitButton, 120);
 
             BuildMenu(root);
 
@@ -702,7 +826,7 @@ namespace SoulBind.UI
             outside.transition = Selectable.Transition.None;
             outside.onClick.AddListener(CancelQuit);
             _quitConfirm = confirm.gameObject;
-            UiKit.OnTop(_quitConfirm);
+            UiKit.OnTop(_quitConfirm, 520);
 
             RectTransform box = CreateRect("Box", confirm);
             box.anchorMin = box.anchorMax = new Vector2(0.5f, 0.5f);
@@ -778,44 +902,44 @@ namespace SoulBind.UI
 
             RectTransform box = CreateRect("Box", menu);
             box.anchorMin = box.anchorMax = new Vector2(0.5f, 0.5f);
-            box.sizeDelta = new Vector2(480f, 420f);
-            AddImage(box, PanelColor, true);
-            GothicTheme.AddThemeFrame(box, UiKit.Line);
+            box.sizeDelta = new Vector2(500f, 464f);
+            GothicTheme.StylePanel(AddImage(box, PanelColor, true), true);
 
             TMP_Text title = CreateText("Title", box, 40f, FontStyles.Bold);
             Row(title.rectTransform, 24f, 56f);
-            title.text = "Menu";
+            title.text = "Match Menu";
             title.color = GoldColor;
 
-            MenuButton(box, "ResumeButton", "Resume", 100f, CloseMenu);
-            MenuButton(box, "SettingsButton", "Settings", 190f, OpenSettings);
-            _leaveButton = MenuButton(box, "LeaveButton", "Leave Match", 280f, AskToQuit);
+            MenuButton(box, "ResumeButton", "Resume", 100f, CloseMenu, UiKit.ButtonStyle.Primary);
+            MenuButton(box, "SettingsButton", "Settings", 182f, OpenSettings);
+            MenuButton(box, "HowToPlayButton", "How to Play", 264f, () => HelpPopup.Open(transform));
+            _leaveButton = MenuButton(box, "LeaveButton", "Leave Match", 346f, AskToQuit);
             _menu.SetActive(false);
         }
 
         // Graphics, Music and Sounds, over the match.
         private void OpenSettings()
         {
-            _menu.SetActive(false);
+            // Keep Menu underneath Settings so closing it returns to the menu.
             SettingsPopup.Open(transform);
         }
 
         // Builds one row button inside the Menu box.
         private GameObject MenuButton(RectTransform box, string name, string label, float top,
-            UnityEngine.Events.UnityAction onClick)
+            UnityEngine.Events.UnityAction onClick, UiKit.ButtonStyle style = UiKit.ButtonStyle.Secondary)
         {
             RectTransform rect = CreateRect(name, box);
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.anchoredPosition = new Vector2(0f, -top);
-            rect.sizeDelta = new Vector2(320f, 70f);
+            rect.sizeDelta = new Vector2(380f, 68f);
             AddImage(rect, ButtonColor, true);
             Button button = rect.gameObject.AddComponent<Button>();
             button.onClick.AddListener(onClick);
             TMP_Text text = CreateText("Label", rect, 28f, FontStyles.Bold);
             Stretch(text.rectTransform);
             text.text = label;
-            GothicTheme.StyleButton(button);
+            UiKit.StyleButton(button, style, useMainMenuArt: true);
             return rect.gameObject;
         }
 
@@ -833,6 +957,8 @@ namespace SoulBind.UI
             TMP_Text text = CreateText("Label", rect, 26f, FontStyles.Bold);
             Stretch(text.rectTransform);
             text.text = label;
+            GothicTheme.StyleButton(rect.GetComponent<Button>(), name == "PlayAgainButton"
+                ? UiKit.ButtonStyle.Primary : UiKit.ButtonStyle.Secondary);
             return rect.gameObject;
         }
 
@@ -881,8 +1007,9 @@ namespace SoulBind.UI
             TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
             text.fontSize = size;
             text.fontStyle = style;
+            UiKit.ApplyTypography(text, name == "Title" || name == "Text");
             text.alignment = TextAlignmentOptions.Center;
-            text.color = Color.white;
+            text.color = UiKit.Text;
             text.raycastTarget = false;
             return text;
         }
