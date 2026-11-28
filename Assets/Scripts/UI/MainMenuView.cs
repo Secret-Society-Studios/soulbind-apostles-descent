@@ -233,16 +233,7 @@ namespace SoulBind.UI
         {
             Kit.MenuFrames = true;
             Sprite picture = UiSkin.Current != null ? UiSkin.Current.MenuBackground : null;
-            if (picture != null)
-            {
-                MenuBackdrop.Create(_root, picture, Kit.Background);
-            }
-            else
-            {
-                RectTransform background = Kit.Stretch(Kit.CreateRect("Background", _root));
-                Image fill = background.gameObject.AddComponent<Image>();
-                fill.color = Kit.Background;
-            }
+            MenuBackdrop.Create(_root, picture, Kit.Background);
 
             BuildMain();
             BuildSingleplayer();
@@ -278,6 +269,7 @@ namespace SoulBind.UI
             AddFooterButton(_mainUtilities, 2, "Settings", skin != null ? skin.MenuSettingsIcon : null, () => ShowScreen(Screen.Settings));
 
             _mainStatus = Kit.Label(frame, "Status", "", 14f, Kit.Inter, Kit.Gold);
+            _mainStatus.richText = false;
             Kit.At(_mainStatus.rectTransform, 56f, 674f, 620f, 24f);
 
             TMP_Text version = Kit.Label(frame, "Version", "v" + Application.version, 13f, Kit.Inter, Kit.Muted,

@@ -21,7 +21,7 @@ namespace SoulBind.Managers
 
         private MatchController _controller;
         private Match _seen;
-        private int _discards;
+        private int _cardPlays;
         private int _specials;
         private int _turnKey;
         private int _lastCountdownSecond;
@@ -120,7 +120,7 @@ namespace SoulBind.Managers
         private void Remember(Match match)
         {
             _seen = match;
-            _discards = match.Deck.DiscardCount;
+            _cardPlays = match.CardPlayCount;
             _specials = match.Battlefield.Specials.Active.Count;
             _turnKey = TurnTimer.NoTurn;
             _awakenedId = match.Ascension.AwakenedId;
@@ -138,26 +138,30 @@ namespace SoulBind.Managers
             }
         }
 
-        // The cards that reached the discard pile since the last look. A reshuffle only ever shrinks it.
+        // One reaction per state update. The latest resolved card takes precedence in a batch.
         private void NewCards(Match match)
         {
-            IReadOnlyList<ArcanaId> pile = match.Deck.DiscardPile;
-            for (int i = Mathf.Min(_discards, pile.Count); i < pile.Count; i++)
-                SayCard(pile[i]);
-            _discards = pile.Count;
+            if (match.CardPlayCount > _cardPlays)
+                SayCard(match.LastPlayedCard);
+            _cardPlays = match.CardPlayCount;
         }
 
         private static void SayCard(ArcanaId card)
         {
-            switch (card)
+            NarratorLine line = card switch
             {
-                case ArcanaId.World: Narrator.Say(NarratorLine.TimeStandsStill); break;
-                case ArcanaId.WheelOfFortune: Narrator.Say(NarratorLine.WheelTurns); break;
-                case ArcanaId.Hierophant: Narrator.Say(NarratorLine.Hierophant); break;
-                case ArcanaId.Temperance: Narrator.Say(NarratorLine.Temperance); break;
-                case ArcanaId.Death: Narrator.Say(NarratorLine.Judgement); break;
-                case ArcanaId.HighPriestess: Narrator.Say(NarratorLine.HighPriestess); break;
-            }
+                ArcanaId.World => NarratorLine.TimeStandsStill,
+                ArcanaId.WheelOfFortune => NarratorLine.WheelTurns,
+                ArcanaId.Hierophant => NarratorLine.Hierophant,
+                ArcanaId.Temperance => NarratorLine.Temperance,
+                ArcanaId.Death => NarratorLine.Judgement,
+                ArcanaId.HighPriestess => NarratorLine.HighPriestess,
+                ArcanaId.Fool or ArcanaId.Strength => NarratorLine.Purified,
+                ArcanaId.Empress or ArcanaId.Star or ArcanaId.Sun or ArcanaId.Judgement => NarratorLine.Healed,
+                ArcanaId.Devil or ArcanaId.Justice => NarratorLine.CorruptionSpreads,
+                _ => NarratorLine.Judgement
+            };
+            Narrator.ReactToCard(line);
         }
 
         private void NewCombos(Match match)

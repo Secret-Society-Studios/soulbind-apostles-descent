@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using SoulBind.Core;
+using SoulBind.Entities;
+using SoulBind.Managers;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Kit = SoulBind.UI.UiKit;
+
+namespace SoulBind.UI
+{
+    [DefaultExecutionOrder(210)] // Follow the avatar poses and the match camera after they move.
+    internal sealed class TurnQueueView : MonoBehaviour
+    {
+        private const float BadgeSize = 60f;
+        private const float BadgeGap = 2f;
+
+        private sealed class Marker
+        {
+            public RectTransform Rect;
+            public TMP_Text Number;
+            public Image Border;
+            public ApostleView Piece;
+            public int Position;
+        }
+
+        private readonly List<int> _order = new List<int>(GameConstants.MaxPlayers);
+        private readonly Marker[] _markers = new Marker[GameConstants.MaxPlayers];
+        private MatchController _controller;
+        private NamePlates _namePlates;
+        private RectTransform _button;
+        private TMP_Text _buttonLabel;
+        private RectTransform _badges;
+        private bool _showing;
+
+        internal static void Create(RectTransform hudRoot, MatchController controller, NamePlates namePlates, bool phone)
+        {
+            RectTransform root = Kit.Stretch(Kit.CreateRect("TurnQueue", hudRoot));
+            TurnQueueView view = root.gameObject.AddComponent<TurnQueueView>();
+            view._controller = controller;
+            view._namePlates = namePlates;
+            view.Build(root, phone);
+        }
+
+        private void Build(RectTransform root, bool phone)
+        {
+            float height = phone ? 96f : 76f;
+            float right = 20f + 3f * (height + 16f);
+            _buttonLabel = Kit.Button(root, "TurnQueueButton", "Turn Queue", Kit.ButtonStyle.Secondary, Toggle, phone ? 29f : 26f);
+            _button = (RectTransform)_buttonLabel.transform.parent;
+            _button.anchorMin = _button.anchorMax = _button.pivot = Vector2.one;
+            _button.anchoredPosition = new Vector2(-right, -20f);
+            _button.sizeDelta = new Vector2(phone ? 200f : 176f, height);
+            Kit.OnTop(_button.gameObject, 120);
+
+            _badges = Kit.Stretch(Kit.CreateRect("TurnNumbers", root));
+            for (int i = 0; i < _markers.Length; i++)
+            {
+                RectTransform badge = Kit.Circle(_badges, "Apostle" + (i + 1), BadgeSize, Kit.Field, Kit.GoldLine, 2f);
+                badge.anchorMin = badge.anchorMax = new Vector2(0.5f, 0.5f);
+                badge.pivot = new Vector2(0.5f, 0f);
+                badge.GetComponent<Image>().raycastTarget = false;
+                TMP_Text number = Kit.Label(badge, "Number", "", 48f, Kit.InterBold, Kit.Text);
+                Kit.Stretch(number.rectTransform);
+                _markers[i] = new Marker
+                {
+                    Rect = badge, Number = number, Border = badge.Find("Border").GetComponent<Image>()
+                };
+            }
+            _badges.gameObject.SetActive(false);
+        }
+
+        private void LateUpdate()
+        {
+            Match match = _controller.CurrentMatch;
+            bool available = match != null && !match.IsOver && !match.IsAwaitingPhaseStart
+                && match.CurrentApostle != null && !_controller.IsMenuOpen;
+            if (_button.gameObject.activeSelf != available)
+                _button.gameObject.SetActive(available);
+            if (!available)
+                SetShowing(false);
+            if (!_showing)
+                return;
+
+            Camera camera = Camera.main;
+            if (camera == null)
+            {
+                SetShowing(false);
+                return;
+            }
+
+            int remaining = match.Turns.GetDisplayTurns(match.Battlefield.Apostles, _order);
+            Rect area = _badges.rect;
+            for (int i = 0; i < _markers.Length; i++)
+                PlaceMarker(_markers[i], i + 1, remaining, camera, area);
+        }
+
+        private void PlaceMarker(Marker marker, int id, int remaining, Camera camera, Rect area)
+        {
+            int position = _order.IndexOf(id);
+            ApostleView piece = position >= 0 ? _controller.GetPieceView(id) : null;
+            if (marker.Piece != piece)
+            {
+                if (marker.Piece != null)
+                    marker.Piece.SetTurnQueueGlow(Color.clear);
+                marker.Piece = piece;
+            }
+
+            bool placed = piece != null && piece.gameObject.activeInHierarchy;
+            Vector3 viewport = placed ? camera.WorldToViewportPoint(piece.TopPoint) : Vector3.zero;
+            bool visible = viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f
+                && viewport.y >= 0f && viewport.y <= 1f;
+            if (marker.Rect.gameObject.activeSelf != visible)
+                marker.Rect.gameObject.SetActive(visible);
+            if (!placed)
+                return;
+
+            bool current = position == 0 && remaining > 0;
+            bool completed = position >= remaining;
+            Color accent = current ? Kit.GoldBright : Color.Lerp(BoardView.PlayerIndicatorColor(id), Color.white, 0.38f);
+            Color glow = accent;
+            glow.a = current ? 1f : completed ? 0.36f : 0.8f;
+            piece.SetTurnQueueGlow(glow);
+            if (!visible)
+                return;
+
+            if (marker.Position != position + 1)
+            {
+                marker.Position = position + 1;
+                marker.Number.SetText("{0}", marker.Position);
+            }
+            marker.Number.color = current ? Kit.GoldBright : completed ? Kit.Muted : Kit.Text;
+            marker.Border.color = completed ? Kit.Line : accent;
+            marker.Rect.anchoredPosition = area.min + Vector2.Scale(area.size, new Vector2(viewport.x, viewport.y))
+                + Vector2.up * BadgeGap;
+        }
+
+        private void Toggle() => SetShowing(!_showing);
+
+        private void SetShowing(bool show)
+        {
+            if (_showing == show)
+                return;
+            _showing = show;
+            _badges.gameObject.SetActive(show);
+            _buttonLabel.text = show ? "Hide Queue" : "Turn Queue";
+            if (_namePlates != null)
+                _namePlates.TurnQueueClearance = show ? BadgeSize + BadgeGap + 4f : 0f;
+            if (show)
+                return;
+            foreach (Marker marker in _markers)
+                if (marker.Piece != null)
+                    marker.Piece.SetTurnQueueGlow(Color.clear);
+        }
+
+        private void OnDisable() => SetShowing(false);
+    }
+}

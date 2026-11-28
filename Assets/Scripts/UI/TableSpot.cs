@@ -14,18 +14,19 @@ namespace SoulBind.UI
         {
             center = default;
             cardPixelHeight = 0f;
-            if (slot == null || camera == null)
+            if (slot == null)
                 return false;
 
             slot.GetWorldCorners(corners); // bottom-left, top-left, top-right, bottom-right
-            Vector3 bottom = camera.WorldToScreenPoint((corners[0] + corners[3]) * 0.5f);
-            Vector3 top = camera.WorldToScreenPoint((corners[1] + corners[2]) * 0.5f);
-            Vector3 middle = camera.WorldToScreenPoint(slot.position);
-            if (bottom.z <= 0f || top.z <= 0f || middle.z <= 0f)
+            Vector3 bottom = (corners[0] + corners[3]) * 0.5f;
+            Vector3 top = (corners[1] + corners[2]) * 0.5f;
+            if (camera != null && (camera.WorldToScreenPoint(bottom).z <= 0f
+                || camera.WorldToScreenPoint(top).z <= 0f || camera.WorldToScreenPoint(slot.position).z <= 0f))
                 return false; // behind the camera
 
-            center = middle;
-            cardPixelHeight = Vector2.Distance(bottom, top);
+            center = RectTransformUtility.WorldToScreenPoint(camera, slot.position);
+            cardPixelHeight = Vector2.Distance(RectTransformUtility.WorldToScreenPoint(camera, bottom),
+                RectTransformUtility.WorldToScreenPoint(camera, top));
             return true;
         }
 
@@ -40,9 +41,9 @@ namespace SoulBind.UI
             if (!TryGet(slot, camera, corners, out center, out cardPixelHeight))
                 return false;
 
-            Vector3 bottom = camera.WorldToScreenPoint((corners[0] + corners[3]) * 0.5f);
-            Vector3 top = camera.WorldToScreenPoint((corners[1] + corners[2]) * 0.5f);
-            Vector2 up = (Vector2)(top - bottom);
+            Vector2 bottom = RectTransformUtility.WorldToScreenPoint(camera, (corners[0] + corners[3]) * 0.5f);
+            Vector2 top = RectTransformUtility.WorldToScreenPoint(camera, (corners[1] + corners[2]) * 0.5f);
+            Vector2 up = top - bottom;
             screenAngle = Mathf.Atan2(up.y, up.x) * Mathf.Rad2Deg - 90f;
             return true;
         }

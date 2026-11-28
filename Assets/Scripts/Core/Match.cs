@@ -65,6 +65,8 @@ namespace SoulBind.Core
         /// </summary>
         public int LegendaryPlayCount { get; private set; }
         public ArcanaId LastLegendaryCard { get; private set; }
+        public int CardPlayCount { get; private set; }
+        public ArcanaId LastPlayedCard { get; private set; }
         public int LastLegendaryPlayerId { get; private set; }
 
         /// <summary>
@@ -672,6 +674,8 @@ namespace SoulBind.Core
             _pickedTargetId = card == ArcanaId.WheelOfFortune ? pickId : 0;
             LastSwapTargetId = 0;
             Deck.Discard(card);
+            CardPlayCount++;
+            LastPlayedCard = card;
             CurrentApostle.AddShield(definition.Defense);
             // Outside an attack the card's ATK is lost and only its DEF applies.
             if (Engagement == EngagementState.Engaged)

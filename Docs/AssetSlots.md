@@ -33,7 +33,10 @@ Normal frames live in `Assets/Art/Avatar/`. The `Corrupted/` subfolder supplies 
 appearance; `SevereCorrupted/` supplies the 10+ appearance. Assign severe frames in animation order
 to the matching **Severe Corruption frames** lists. Empty severe clips use the Corrupted frames,
 then the normal frames. If Severe Damaged Right is empty, Severe Damaged Left is mirrored.
-Import each frame as a Single sprite with Point filtering, no compression, and the existing avatar pivot.
+Import each frame as a Single sprite with Point filtering and no compression. The current 32 × 64
+severe frames use a custom pivot of `(0.5, 0.09375)` for Walk Up and Walk Down and `(0.5, 0.03125)`
+for the other clips. This places the resting robe near the center of the seat disc and preserves the
+vertical motion drawn into each clip.
 
 ## UI design: `Assets/Resources/UiSkin.asset`
 

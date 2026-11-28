@@ -26,6 +26,7 @@ namespace SoulBind.UI
         private const float BarLeft = 54f;
         private const float BarWidth = 138f;
         private const float GapAbovePiece = 28f;  // between the top of the piece and the plate
+        private const float FarOpacity = 0.07f;
         private const float PhoneScale = 1.2f;
         private const float BuffLineHeight = 22f;
         private const float TagGap = 2f;          // between the plate, or the buff line, and the tag
@@ -46,6 +47,7 @@ namespace SoulBind.UI
             public Image Frame;
             public Image SeatColor;
             public Button Button;
+            public bool Pickable;
             public TMP_Text Name;
             public TMP_Text Souls;
             public TMP_Text Tag;
@@ -56,6 +58,8 @@ namespace SoulBind.UI
             public Image VesselFillImage;
             public RectTransform CorruptionFill;
             public Image CorruptionFillImage;
+            public RectTransform SoulLockBadge;
+            public RectTransform CorruptionBadge;
             public ApostleView Piece;
             public float BuffRoom;  // height of the buff line above the plate, 0 when it is empty
         }
@@ -66,6 +70,8 @@ namespace SoulBind.UI
         private Canvas _canvas;
         private Transform _hudOwner;
         private BoardView.ColorVisionMode _shownPalette;
+
+        internal float TurnQueueClearance { get; set; }
 
         public static float EnemyOpacity
         {
@@ -149,7 +155,7 @@ namespace SoulBind.UI
             _canvas.enabled = _hudOwner.gameObject.activeInHierarchy;
             if (!_canvas.enabled) return;
             Camera cam = Camera.main;
-            if (cam == null || _canvas == null)
+            if (cam == null || Screen.width <= 0 || Screen.height <= 0)
                 return;
 
             Rect area = _root.rect;
@@ -163,7 +169,13 @@ namespace SoulBind.UI
                 board != null ? board.ReservedBottomFraction : 0f);
             float top = area.yMax - area.height * topInset - GapAbovePiece;
             float bottom = area.yMin + area.height * bottomInset;
+            float pieceGap = Mathf.Max(GapAbovePiece, TurnQueueClearance);
             float opacity = EnemyOpacity;
+            ApostleView viewer = _controller.GetPieceView(_controller.ViewerId);
+            float tileSize = board != null
+                ? Vector3.Distance(board.GetWorldPosition(default), board.GetWorldPosition(default(HexCoord).Neighbor(0)))
+                : 1f;
+            tileSize = Mathf.Max(0.01f, tileSize);
             BoardView.ColorVisionMode palette = BoardView.ColorVision;
             bool recolor = palette != _shownPalette;
             _shownPalette = palette;
@@ -178,8 +190,9 @@ namespace SoulBind.UI
 
                 // Follow the avatar, independently of where its hand is laid out.
                 bool placed = plate.Piece != null && plate.Piece.gameObject.activeInHierarchy;
-                Vector3 screen = placed ? cam.WorldToScreenPoint(plate.Piece.TopPoint) : Vector3.zero;
-                placed &= screen.z > 0f;
+                Vector3 viewport = placed ? cam.WorldToViewportPoint(plate.Piece.TopPoint) : Vector3.zero;
+                bool inView = viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f;
+                placed &= viewport.z > 0f && (inView || plate.Pickable);
                 // Your own plate would sit on your Capacity bar; your panel already shows the same.
                 bool yours = plate.ApostleId == _controller.ViewerId;
                 bool visible = placed && !yours && IsAlive(plate.ApostleId);
@@ -187,15 +200,16 @@ namespace SoulBind.UI
                     plate.Rect.gameObject.SetActive(visible);
                 if (!visible)
                     continue;
-                plate.Group.alpha = opacity;
+                float distance = viewer != null ? Vector3.Distance(viewer.transform.position, plate.Piece.transform.position) / tileSize : 0f;
+                float proximity = Mathf.InverseLerp(5f, 1.25f, distance);
+                plate.Group.alpha = (plate.Pickable ? 1f : Mathf.SmoothStep(FarOpacity, 1f, proximity)) * opacity;
 
                 // The camera canvas updates its world transform before rendering. Reading that
                 // transform here can lag a camera move; viewport coordinates avoid that dependency.
-                Vector3 viewport = cam.ScreenToViewportPoint(screen);
-                Vector2 local = _root.rect.min + Vector2.Scale(_root.rect.size, new Vector2(viewport.x, viewport.y));
+                Vector2 local = area.min + Vector2.Scale(area.size, new Vector2(viewport.x, viewport.y));
                 // Use the current height so compact and expanded plates both clear the turn strip.
                 float scale = plate.Rect.localScale.y;
-                Vector2 spot = local + new Vector2(0f, GapAbovePiece);
+                Vector2 spot = local + new Vector2(0f, pieceGap);
                 float half = plate.Rect.rect.width * scale / 2f;
                 float tagRoom = TagGap + plate.BuffRoom + plate.Tag.rectTransform.rect.height;
                 float upper = top - (plate.Rect.rect.height + tagRoom) * scale;
@@ -253,6 +267,8 @@ namespace SoulBind.UI
                 ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
                 SetFill(plate.VesselFill, plate.VesselFillImage, healthEnd);
                 ApostleHealthDisplay.ShowShield(plate.ShieldFill, plate.VesselFill, healthEnd, shieldEnd);
+                ApostleBarStatus.Show(plate.SoulLockBadge, !apostle.IsEliminated && apostle.IsSoullocked);
+                ApostleBarStatus.Show(plate.CorruptionBadge, !apostle.IsEliminated && apostle.IsCorrupted);
                 SetFill(plate.CorruptionFill, plate.CorruptionFillImage, (float)apostle.Corruption / GameConstants.MaxCorruption);
                 if (KeepsGameColours(plate.CorruptionFillImage))
                     plate.CorruptionFillImage.color = apostle.IsCorrupted ? CorruptedColor : CorruptionColor;
@@ -269,6 +285,7 @@ namespace SoulBind.UI
                 plate.BuffRoom = plate.Buffs.text.Length > 0 ? BuffLineHeight : 0f;
                 plate.Tag.rectTransform.anchoredPosition = new Vector2(0f, TagGap + plate.BuffRoom);
 
+                plate.Pickable = isPickable;
                 plate.Background.color = isPickable ? PickableColor : plate.Art != null ? Color.clear : GothicTheme.PanelColor;
                 plate.Frame.color = isCurrent ? GothicTheme.GoldBright : GothicTheme.GoldDim;
                 plate.Background.raycastTarget = true;
@@ -380,6 +397,8 @@ namespace SoulBind.UI
             Stretch(plate.Souls.rectTransform);
             plate.Souls.alignment = TextAlignmentOptions.Center;
             plate.Souls.color = SoulsColor;
+            plate.SoulLockBadge = ApostleBarStatus.Create(badge, "LOCK", UiKit.GoldBright, 36f, 14f);
+            UiKit.At(plate.SoulLockBadge, 2f, BadgeSize - 6f, 36f, 14f);
 
             plate.Name = NewText("Name", plate.Rect, PlayerNames.Get(apostleId), 16f, FontStyles.Bold);
             Place(plate.Name.rectTransform, BarLeft, 4f, BarWidth, 20f);
@@ -394,6 +413,8 @@ namespace SoulBind.UI
             plate.Vessel = NewText("Label", vessel, "", 12f, FontStyles.Bold);
             Stretch(plate.Vessel.rectTransform);
             plate.Vessel.alignment = TextAlignmentOptions.Center;
+            plate.CorruptionBadge = ApostleBarStatus.Create(vessel, "CORRUPTED", ApostleBarStatus.CorruptedTint, 66f, 16f);
+            plate.CorruptionBadge.anchoredPosition = new Vector2(70f, 0f);
 
             // A thin Corruption bar under the health bar.
             NewBar("CorruptionBar", plate.Rect, BarLeft, 46f, BarWidth, 8f, CorruptionColor,

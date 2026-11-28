@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using SoulBind.Core;
 using SoulBind.Managers;
@@ -35,10 +36,26 @@ namespace SoulBind.Online
         private ISession _session;
         private bool _leaving;
         private bool _listening;
+        private int _seatSaves;
+        private readonly HashSet<ulong> _lobbyConnections = new HashSet<ulong>();
 
         public bool InSession => _session != null;
         public bool IsHost => _session != null && _session.IsHost;
         public string Code => _session != null ? _session.Code : string.Empty;
+        public string Name => _session != null ? _session.Name : string.Empty;
+        public bool IsStarting { get; private set; }
+        public const int RoomNameLimit = 32;
+
+        public bool EveryoneConnected
+        {
+            get
+            {
+                NetworkManager network = NetworkManager.Singleton;
+                return IsHost && network != null && network.IsHost && network.IsListening
+                    && _lobbyConnections.Count + 1 == _session.Players.Count
+                    && _lobbyConnections.Count + 1 == network.ConnectedClientsIds.Count;
+            }
+        }
 
         /// <summary>
         /// One player in the room, for the lobby screen. Name is
@@ -50,19 +67,22 @@ namespace SoulBind.Online
             public readonly int Color; // the palette colour they picked, or SeatColors.None
             public readonly bool IsHost;
             public readonly bool IsYou;
+            public readonly bool IsReady;
 
-            public RoomPlayer(string name, int color, bool isHost, bool isYou)
+            public RoomPlayer(string name, int color, bool isHost, bool isYou, bool isReady)
             {
                 Name = name;
                 Color = color;
                 IsHost = isHost;
                 IsYou = isYou;
+                IsReady = isReady;
             }
         }
 
         // Names
         // The session player property that holds the typed name.
         private const string NameKey = "name";
+        private const string ReadyKey = "ready";
         // The session player property that holds the picked colour.
         private const string ColorKey = "color";
         private const string ColorRequestKey = "colorRequest";
@@ -77,7 +97,7 @@ namespace SoulBind.Online
         // Only the host grants colours. Existing assignments are reserved before processing requests.
         private async void Update()
         {
-            if (!IsHost || MatchStarted || _savingColors || Time.unscaledTime < _nextColorCheck)
+            if (!IsHost || MatchStarted || IsStarting || _savingColors || Time.unscaledTime < _nextColorCheck)
                 return;
             _nextColorCheck = Time.unscaledTime + 0.5f;
             ISession session = _session;
@@ -253,7 +273,7 @@ namespace SoulBind.Online
         /// Creates a room. A public room shows in everyone's room list; a private one
         /// can only be joined with its code. Returns null when it worked, or what went wrong.
         /// </summary>
-        public async Task<string> HostAsync(bool isPrivate)
+        public async Task<string> HostAsync(bool isPrivate, string name)
         {
             try
             {
@@ -261,7 +281,7 @@ namespace SoulBind.Online
                 EnsureNetworkManager();
                 SessionOptions options = new SessionOptions
                 {
-                    Name = RoomName(),
+                    Name = RoomName(name),
                     MaxPlayers = GameConstants.MaxPlayers,
                     IsPrivate = isPrivate,
                     PlayerProperties = NameProperty(),
@@ -380,7 +400,49 @@ namespace SoulBind.Online
                     if (player.Id == me && ApostleColors.LocalChoice != color)
                         ApostleColors.LocalChoice = color;
                 }
-                players.Add(new RoomPlayer(name, color, isHost, player.Id == me));
+                players.Add(new RoomPlayer(name, color, isHost, player.Id == me, isHost || PlayerIsReady(player)));
+            }
+        }
+
+        private static bool PlayerIsReady(IReadOnlyPlayer player) =>
+            player.Properties != null && player.Properties.TryGetValue(ReadyKey, out PlayerProperty ready)
+            && ready != null && ready.Value == "1";
+
+        public bool EveryoneReady
+        {
+            get
+            {
+                if (_session == null)
+                    return false;
+                foreach (IReadOnlyPlayer player in _session.Players)
+                    if (player.Id != _session.Host && !PlayerIsReady(player))
+                        return false;
+                return true;
+            }
+        }
+
+        public bool LocalReady => _session != null && _session.CurrentPlayer != null
+            && PlayerIsReady(_session.CurrentPlayer);
+
+        public async Task<string> SetReadyAsync(bool ready)
+        {
+            ISession session = _session;
+            if (session == null || session.CurrentPlayer == null || MatchStarted || IsStarting || session.IsHost)
+                return "Readiness can only be changed before the match begins.";
+            IPlayer player = session.CurrentPlayer;
+            bool previous = PlayerIsReady(player);
+            try
+            {
+                player.SetProperty(ReadyKey, new PlayerProperty(ready ? "1" : "0", VisibilityPropertyOptions.Member));
+                await session.SaveCurrentPlayerDataAsync();
+                return null;
+            }
+            catch (Exception e)
+            {
+                if (_session == session)
+                    player.SetProperty(ReadyKey, new PlayerProperty(previous ? "1" : "0", VisibilityPropertyOptions.Member));
+                Debug.LogWarning("OnlineSession: couldn't save readiness: " + e.Message);
+                return "Couldn't update readiness. Try again.";
             }
         }
 
@@ -388,7 +450,7 @@ namespace SoulBind.Online
         public async Task<string> SetAvatarColorAsync(int color)
         {
             ISession session = _session;
-            if (session == null || session.CurrentPlayer == null || MatchStarted)
+            if (session == null || session.CurrentPlayer == null || MatchStarted || IsStarting)
                 return "Choose a colour before the match starts.";
             if (color < 0 || color >= SeatColors.Count)
                 return "Choose a valid colour.";
@@ -442,9 +504,10 @@ namespace SoulBind.Online
         /// <summary>Host only: shares the number of Apostles with everyone in the room.</summary>
         public async void SetSeatCount(int seats)
         {
-            if (!IsHost || seats == _savedSeats)
+            if (!IsHost || IsStarting || seats == _savedSeats)
                 return;
             _savedSeats = seats;
+            _seatSaves++;
             try
             {
                 IHostSession host = _session.AsHost();
@@ -456,51 +519,90 @@ namespace SoulBind.Online
                 _savedSeats = 0; // try again on the next change
                 Debug.LogWarning("OnlineSession: couldn't share the seat count: " + e.Message);
             }
+            finally
+            {
+                _seatSaves--;
+            }
         }
 
-        // "Yves's room", or "SoulBind room" when no name is typed.
-        private static string RoomName()
+        private static string RoomName(string requested)
         {
+            string cleaned = string.Concat((requested ?? string.Empty).Where(c => !char.IsControl(c))).Trim();
+            if (cleaned.Length > 0)
+            {
+                int length = Mathf.Min(RoomNameLimit, cleaned.Length);
+                if (char.IsHighSurrogate(cleaned[length - 1]))
+                    length--;
+                if (length > 0)
+                    return cleaned.Substring(0, length);
+            }
             string name = PlayerNames.LocalName;
             return name.Length > 0 ? $"{name}'s room" : "SoulBind room";
         }
 
         /// <summary>Host only: takes everyone in the room to the match scene. seats includes the bots.</summary>
-        public string StartMatch(string gameSceneName, int seats, int turnSeconds)
+        public async Task<string> StartMatchAsync(string gameSceneName, int seats, int turnSeconds)
         {
             NetworkManager network = NetworkManager.Singleton;
-            if (!IsHost || network == null || !network.IsListening || network.SceneManager == null)
-                return "The connection isn't ready yet. Try again in a moment.";
+            if (!EveryoneConnected || network.SceneManager == null)
+                return "Wait for everyone in the room to finish connecting.";
+            if (!EveryoneReady)
+                return "Wait for all players to mark themselves ready.";
+            if (IsStarting || MatchStarted)
+                return "The match is starting.";
+            if (_seatSaves > 0)
+                return "Wait for the seat count to finish saving.";
             if (_savingColors || _colorsDirty)
                 return "Wait for avatar colours to finish saving.";
-            foreach (IReadOnlyPlayer player in _session.Players)
-            {
-                string requested = player.Properties.TryGetValue(ColorRequestKey, out PlayerProperty request)
-                    ? request.Value ?? string.Empty : string.Empty;
-                if (!TryAssignedColor(_session, player.Id, out _, out string confirmed) || requested != confirmed)
-                    return "Wait for everyone’s avatar colour to be confirmed.";
-            }
-
-            MatchSettings.SetOnline(Mathf.Max(seats, PlayerCount), turnSeconds);
-            LockRoom();
-            SceneEventProgressStatus status = network.SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
-            if (status != SceneEventProgressStatus.Started)
-                return $"Couldn't load '{gameSceneName}' ({status}). Is it in File > Build Settings?";
-            return null;
-        }
-
-        // A started match leaves the room list, so nobody tries to join it.
-        private async void LockRoom()
-        {
+            IHostSession host = _session.AsHost();
+            bool wasLocked = host.IsLocked;
+            IsStarting = true;
+            bool loading = false;
             try
             {
-                IHostSession host = _session.AsHost();
+                // Lock first, then check for anyone admitted just before the lock reached Lobby.
                 host.IsLocked = true;
                 await host.SavePropertiesAsync();
+                await host.RefreshAsync();
+                if (_session != host || network == null || network != NetworkManager.Singleton
+                    || !EveryoneConnected || network.SceneManager == null)
+                    return "The room changed while starting. Wait for everyone to connect and try again.";
+                if (!EveryoneReady)
+                    return "A player changed their readiness. Wait until everyone is ready.";
+                foreach (IReadOnlyPlayer player in host.Players)
+                {
+                    string requested = player.Properties.TryGetValue(ColorRequestKey, out PlayerProperty request)
+                        ? request.Value ?? string.Empty : string.Empty;
+                    if (!TryAssignedColor(host, player.Id, out _, out string confirmed) || requested != confirmed)
+                        return "Wait for everyone’s avatar colour to be confirmed.";
+                }
+
+                MatchSettings.SetOnline(Mathf.Max(seats, PlayerCount), turnSeconds);
+                SceneEventProgressStatus status = network.SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
+                loading = status == SceneEventProgressStatus.Started;
+                return loading ? null : $"Couldn't load '{gameSceneName}' ({status}).";
             }
             catch (Exception e)
             {
-                Debug.LogWarning("OnlineSession: couldn't lock the room: " + e.Message);
+                Debug.LogWarning("OnlineSession: couldn't start the match: " + e.Message);
+                return "Couldn't start the match. Try again.";
+            }
+            finally
+            {
+                if (!loading && _session == host)
+                {
+                    try
+                    {
+                        host.IsLocked = wasLocked;
+                        await host.SavePropertiesAsync();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning("OnlineSession: couldn't reopen the room: " + e.Message);
+                    }
+                }
+                if (!loading && _session == host)
+                    IsStarting = false;
             }
         }
 
@@ -510,6 +612,8 @@ namespace SoulBind.Online
             ISession session = _session;
             _session = null;
             MatchStarted = false;
+            IsStarting = false;
+            _lobbyConnections.Clear();
             _leaving = true;
             try
             {
@@ -569,10 +673,21 @@ namespace SoulBind.Online
 
             if (!_listening && NetworkManager.Singleton != null)
             {
-                NetworkManager.Singleton.OnClientStopped += OnNetworkStopped;
+                NetworkManager network = NetworkManager.Singleton;
+                network.OnClientStopped += OnNetworkStopped;
+                network.OnClientConnectedCallback += OnLobbyClientConnected;
+                network.OnClientDisconnectCallback += OnLobbyClientDisconnected;
                 _listening = true;
             }
         }
+
+        private void OnLobbyClientConnected(ulong clientId)
+        {
+            if (clientId != NetworkManager.ServerClientId && NetworkManager.Singleton.IsServer)
+                _lobbyConnections.Add(clientId);
+        }
+
+        private void OnLobbyClientDisconnected(ulong clientId) => _lobbyConnections.Remove(clientId);
 
         // Resets the session state after hosting or joining, ready for the match scene.
         private void AfterEntering()
@@ -582,6 +697,7 @@ namespace SoulBind.Online
             _colorsDirty = false;
             _nextColorCheck = 0f;
             MatchStarted = false;
+            IsStarting = false;
             _savedSeats = 0;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -593,7 +709,10 @@ namespace SoulBind.Online
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (_session != null && scene.buildIndex != 0)
+            {
                 MatchStarted = true;
+                IsStarting = false;
+            }
         }
 
         // The connection ended without this player leaving: the host left, or the network dropped.
@@ -616,7 +735,12 @@ namespace SoulBind.Online
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
             if (_listening && NetworkManager.Singleton != null)
-                NetworkManager.Singleton.OnClientStopped -= OnNetworkStopped;
+            {
+                NetworkManager network = NetworkManager.Singleton;
+                network.OnClientStopped -= OnNetworkStopped;
+                network.OnClientConnectedCallback -= OnLobbyClientConnected;
+                network.OnClientDisconnectCallback -= OnLobbyClientDisconnected;
+            }
             if (Instance == this)
                 Instance = null;
         }

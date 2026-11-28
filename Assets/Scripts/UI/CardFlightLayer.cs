@@ -62,6 +62,7 @@ namespace SoulBind.UI
         private CardView _cardPrefab;
         private RectTransform _backTemplate;
         private float _arcHeight;
+        private Vector2Int _flightViewport;
 
         /// <summary>How many cards are in the air.</summary>
         public int ActiveCount { get; private set; }
@@ -171,6 +172,8 @@ namespace SoulBind.UI
         // Starts a flight from where the card is now.
         private void Begin(Flight flight, Vector3 from, Quaternion fromRotation, float fromScale, float duration, Action landed)
         {
+            if (ActiveCount == 0)
+                _flightViewport = new Vector2Int(Screen.width, Screen.height);
             flight.From = from;
             flight.FromRotation = fromRotation;
             flight.FromScale = fromScale;
@@ -230,6 +233,7 @@ namespace SoulBind.UI
             flight.Card.SetDimmed(false);
             flight.StartFaceDown = startFaceDown && flight.Back != null;
             flight.EndFaceDown = endFaceDown && flight.Back != null;
+            flight.Card.SetFaceUp(!flight.StartFaceDown);
             if (flight.Back != null)
                 flight.Back.gameObject.SetActive(flight.StartFaceDown);
             return flight;
@@ -240,6 +244,21 @@ namespace SoulBind.UI
             UpdateEmbers(Time.deltaTime);
             if (ActiveCount == 0)
                 return;
+
+            Vector2Int viewport = new Vector2Int(Screen.width, Screen.height);
+            if (viewport != _flightViewport)
+            {
+                _flightViewport = viewport;
+                // The recorded screen coordinates are obsolete. Complete each pending hand/pile transfer.
+                foreach (Flight flight in _flights)
+                {
+                    if (flight.Active)
+                    {
+                        flight.Elapsed = flight.Duration;
+                        flight.IsPlay = false;
+                    }
+                }
+            }
 
             float delta = Time.deltaTime;
             for (int i = 0; i < _flights.Count; i++)
@@ -299,14 +318,12 @@ namespace SoulBind.UI
                 // Turns over halfway: one side shrinks to an edge, then the other grows out of it.
                 float turn = Mathf.Abs(Mathf.Cos(t * Mathf.PI));
                 rect.localScale = new Vector3(scale * turn, scale, 1f);
-                if (flight.Back != null)
-                    flight.Back.gameObject.SetActive(t < 0.5f ? flight.StartFaceDown : flight.EndFaceDown);
+                ShowFace(flight, t < 0.5f ? flight.StartFaceDown : flight.EndFaceDown);
             }
             else
             {
                 rect.localScale = new Vector3(scale, scale, 1f);
-                if (flight.Back != null)
-                    flight.Back.gameObject.SetActive(flight.StartFaceDown);
+                ShowFace(flight, flight.StartFaceDown);
             }
         }
 
@@ -358,7 +375,13 @@ namespace SoulBind.UI
             rect.position = position;
             rect.rotation = rotation;
             rect.localScale = new Vector3(scale * width, scale, 1f);
-            if (flight.Back != null)
+            ShowFace(flight, faceDown);
+        }
+
+        private static void ShowFace(Flight flight, bool faceDown)
+        {
+            flight.Card.SetFaceUp(!faceDown);
+            if (flight.Back != null && flight.Back.gameObject.activeSelf != faceDown)
                 flight.Back.gameObject.SetActive(faceDown);
         }
 

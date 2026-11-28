@@ -17,14 +17,18 @@ namespace SoulBind.UI
         private RectTransform _soulsClip, _corruptionClip;
         private ApostleHealthRing _ring;
         private TMP_Text _details;
-        private TMP_Text _fullStatus;
         private RectTransform _full, _compact, _healthFill;
         private RectTransform _shieldFill;
         private TMP_Text _compactHp;
         private TMP_Text _compactSouls, _compactCorruption;
+        private Image _compactHealthImage;
+        private RectTransform _fullSoulLock, _compactSoulLock, _fullCorruptionMark, _compactCorruptionMark;
         private bool _showDetails;
         private RectTransform _compactSoulFill, _compactCorruptionFill;
         private bool _alwaysExpanded;
+
+        /// <summary>The radial HP ring around the portrait, which the play queue lines its left edge up with.</summary>
+        internal RectTransform RingRect => _ring != null ? _ring.rectTransform : null;
 
         internal void AttachSeatMarker(RectTransform marker)
         {
@@ -46,7 +50,7 @@ namespace SoulBind.UI
             }
         }
 
-        public static ApostleHudArt Create(RectTransform parent, int id, float width, Sprite portrait = null, bool bottomRight = false)
+        public static ApostleHudArt Create(RectTransform parent, int id, float width, Sprite portrait = null, bool alwaysExpanded = false)
         {
             UiSkin skin = UiSkin.Current;
             if (skin == null || skin.ApostleHudFrame == null)
@@ -54,27 +58,40 @@ namespace SoulBind.UI
             RectTransform root = Rect("ApostleHudArt", parent, 0, -32f * width / 228f, 228, 128);
             root.localScale = Vector3.one * (width / 228f);
             var view = root.gameObject.AddComponent<ApostleHudArt>();
-            view._alwaysExpanded = bottomRight;
-            var interaction = parent.gameObject.AddComponent<ApostleHudExpansion>();
-            interaction.Initialize(view, bottomRight);
+            view._alwaysExpanded = alwaysExpanded;
+            if (!alwaysExpanded)
+                parent.gameObject.AddComponent<ApostleHudExpansion>().Initialize(view);
             // Display the exported frame intact; the portrait and stat layers cover it.
             Picture("Stone", root, skin.ApostleHudFrame, 0, 0, 256, 144);
             // A circular stencil keeps rectangular portraits inside the painted ring.
-            RectTransform mask = Rect("PortraitMask", root, 20, 35, 70, 70);
+            // 74 wide, centred on the ring (a 5-thick ring); ApostlePortraitSync keeps it fitted to the ring after that.
+            RectTransform mask = Rect("PortraitMask", root, 18f, 32.5f, 74f, 74f);
             var circle = mask.gameObject.AddComponent<ApostlePortraitMask>();
             circle.raycastTarget = false;
-            mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            Sprite colourPortrait = skin.GetApostlePortrait(ApostleColors.GetPaletteIndex(id));
-            if (colourPortrait != null) portrait = colourPortrait;
-            bool usesAvatar = portrait == null;
-            if (portrait == null)
+            // A dark backing, because the pixel avatar's transparent edges would otherwise show the stone.
+            circle.color = UiKit.Inset;
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            // The portrait is the live head of the board avatar (ApostlePortraitSync copies its frames).
+            // The painted portrait is only a fallback for when there is no avatar art.
+            AvatarSkin avatarSkin = AvatarSkin.Current;
+            bool live = avatarSkin != null && avatarSkin.HasFrames && avatarSkin.Idle[0] != null;
+            if (!live)
             {
-                AvatarSkin avatar = AvatarSkin.Current;
-                if (avatar != null && avatar.HasFrames) portrait = avatar.Idle[0];
+                Sprite colourPortrait = skin.GetApostlePortrait(ApostleColors.GetPaletteIndex(id));
+                if (colourPortrait != null) portrait = colourPortrait;
             }
-            Image face = Picture("Portrait", mask, portrait, 0, 0, 70, 70);
+            Image face = Picture("Portrait", mask, live ? null : portrait, 0, 0, 74, 74);
             face.preserveAspect = true;
-            face.color = usesAvatar ? ApostleColors.Get(id) : Color.white;
+            if (!live)
+                UiKit.Stretch(face.rectTransform); // the painted portrait fills the mask whatever size it grows to
+            face.color = live ? avatarSkin.Tinted(ApostleColors.Get(id)) : Color.white;
+            if (live)
+            {
+                // Same selective tint as the board avatar. Left on the default material if the shader is missing.
+                Material tintMaterial = AvatarTintMaterials.Ui(avatarSkin);
+                if (tintMaterial != null)
+                    face.material = tintMaterial;
+            }
             var ringRect = Rect("RadialHP", root, 13, 27, 84, 85);
             view._ring = ringRect.gameObject.AddComponent<ApostleHealthRing>();
             view._ring.raycastTarget = false;
@@ -91,9 +108,20 @@ namespace SoulBind.UI
             var hpOutline = view._hp.gameObject.AddComponent<Outline>();
             hpOutline.effectColor = new Color(.18f, .015f, .025f, 1);
             hpOutline.effectDistance = new Vector2(1, -1);
-            view._fullStatus = Label(root, "Status", "", 8, 124, 214, 20, 9);
+            // No status line under the art ("CORRUPTED • SOULS LOCKED" / "OUT"): the LOCK badge on the Souls bar
+            // and the "!" on the HP ring already say it.
             view._souls = Label(root, "Souls", "", 119, 53, 92, 14, 10);
             view._corruption = Label(root, "Corruption", "", 119, 70, 92, 14, 10);
+            view._fullSoulLock = ApostleBarStatus.Create(view._souls.rectTransform, "LOCK", UiKit.GoldBright, 29f, 13f);
+            view._fullCorruptionMark = ApostleBarStatus.Create(ringRect, "!", ApostleBarStatus.CorruptedTint, 16f, 16f);
+            UiKit.At(view._fullCorruptionMark, 0f, 4f, 16f, 16f);
+            // A glow behind the portrait for severe Corruption. Made before the loop below so it moves
+            // into _full with everything else.
+            Image glow = Picture("SevereGlow", root, MotionStyle.Glow, 55f - 37f * 1.35f, 69.5f - 37f * 1.35f,
+                74f * 1.35f, 74f * 1.35f);
+            glow.transform.SetSiblingIndex(mask.GetSiblingIndex());
+            root.gameObject.AddComponent<ApostlePortraitSync>()
+                .Initialize(id, face, mask, glow, live ? avatarSkin.Idle[0] : null, ringRect, view._ring);
             // Keep the painted HUD intact as the expanded view.
             view._full = Rect("FullStats", root, 0, 0, 256, 144);
             foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
@@ -103,7 +131,8 @@ namespace SoulBind.UI
             Picture("Track", view._compact, null, 0, 0, 228, 22).color = UiKit.Inset;
             RectTransform healthTrack = Rect("HealthTrack", view._compact, 3, 3, 222, 16);
             view._healthFill = UiKit.Stretch(Picture("Health", healthTrack, null, 0, 0, 222, 16).rectTransform);
-            view._healthFill.GetComponent<Image>().color = ApostleHealthRing.HealthColor;
+            view._compactHealthImage = view._healthFill.GetComponent<Image>();
+            view._compactHealthImage.color = ApostleHealthRing.HealthColor;
             view._shieldFill = ApostleHealthDisplay.CreateShield(view._healthFill);
             for (int i = 1; i < 5; i++)
                 Picture("Tick", view._compact, null, 3 + 222f * i / 5, 3, 2, 16).color = new Color(0, 0, 0, .65f);
@@ -118,6 +147,9 @@ namespace SoulBind.UI
             view._compactSouls = Label(view._compact, "Souls", "", 30, 23, 80, 22, 11);
             Picture("CorruptionIcon", view._compact, skin.ApostleHudCorruptionIcon, 120, 25, 18, 18);
             view._compactCorruption = Label(view._compact, "Corruption", "", 142, 23, 78, 22, 11);
+            view._compactSoulLock = ApostleBarStatus.Create(view._compactSouls.rectTransform, "LOCK", UiKit.GoldBright, 27f, 13f);
+            view._compactCorruptionMark = ApostleBarStatus.Create(view._compactHp.rectTransform, "CORRUPTED",
+                ApostleBarStatus.CorruptedTint, 66f, 16f);
             RectTransform tip = UiKit.Box(view._compact, "StatusDetails", UiKit.Panel, UiKit.GoldLine, 5f);
             UiKit.At(tip, 0, 47, 228, 24);
             tip.GetComponent<Image>().raycastTarget = false;
@@ -143,8 +175,15 @@ namespace SoulBind.UI
             ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
             _healthFill.anchorMax = new Vector2(healthEnd, 1f);
             ApostleHealthDisplay.ShowShield(_shieldFill, _healthFill, healthEnd, shieldEnd);
-            _ring.SetSegments(healthEnd, shieldEnd);
-            _fullStatus.text = apostle.IsEliminated ? "OUT" : apostle.IsSoullocked ? "CORRUPTED • SOULS LOCKED" : string.Empty;
+            bool corrupted = !apostle.IsEliminated && apostle.IsCorrupted;
+            bool soullocked = !apostle.IsEliminated && apostle.IsSoullocked;
+            _compactSouls.alignment = soullocked ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
+            _ring.SetSegments(healthEnd, shieldEnd, corrupted);
+            _compactHealthImage.color = corrupted ? ApostleBarStatus.CorruptedTint : ApostleHealthRing.HealthColor;
+            ApostleBarStatus.Show(_fullCorruptionMark, corrupted);
+            ApostleBarStatus.Show(_compactCorruptionMark, corrupted);
+            ApostleBarStatus.Show(_fullSoulLock, soullocked);
+            ApostleBarStatus.Show(_compactSoulLock, soullocked);
             _details.text = apostle.Corruption >= GameConstants.SevereCorruptionThreshold
                 ? $"Souls locked · −{GameConstants.SevereCorruptionDamage} HP per turn"
                 : apostle.IsSoullocked ? "Cannot gain Souls"
@@ -228,6 +267,31 @@ namespace SoulBind.UI
         }
     }
 
+    internal static class ApostleBarStatus
+    {
+        internal static readonly Color CorruptedTint = new Color32(197, 125, 246, 255);
+
+        internal static RectTransform Create(RectTransform bar, string text, Color tint, float width, float height)
+        {
+            RectTransform badge = UiKit.Box(bar, text + " Badge", UiKit.Field, tint, 4f);
+            badge.anchorMin = badge.anchorMax = badge.pivot = new Vector2(1f, 0.5f);
+            badge.anchoredPosition = new Vector2(-2f, 0f);
+            badge.sizeDelta = new Vector2(width, height);
+            badge.GetComponent<Image>().raycastTarget = false;
+            TMP_Text label = UiKit.Label(badge, "Status", text, height * 0.69f, UiKit.InterBold, tint);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            UiKit.Stretch(label.rectTransform);
+            badge.gameObject.SetActive(false);
+            return badge;
+        }
+
+        internal static void Show(RectTransform badge, bool visible)
+        {
+            if (badge != null && badge.gameObject.activeSelf != visible)
+                badge.gameObject.SetActive(visible);
+        }
+    }
+
     internal static class ApostleHealthDisplay
     {
         internal static readonly Color32 ShieldColor = new Color32(155, 210, 244, 255);
@@ -279,22 +343,38 @@ namespace SoulBind.UI
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class ApostleHealthRing : MaskableGraphic
     {
-        internal static readonly Color32 HealthColor = new Color32(154, 0, 0, 255);
+        internal static readonly Color HealthColor = new Color32(154, 0, 0, 255);
+        // The old ring was 8 thick. Thinner lets the portrait grow; ApostlePortraitSync refits the portrait
+        // to this, so it can be tried live in Play mode from the Inspector.
+        [SerializeField, Range(2f, 10f)] private float thickness = 5f;
         private float _health = 1;
         private float _shield = 1;
+        private bool _corrupted;
 
-        internal void SetSegments(float health, float shield)
+        public float Thickness => thickness;
+
+#if UNITY_EDITOR
+        protected override void OnValidate()
         {
-            if (Mathf.Approximately(_health, health) && Mathf.Approximately(_shield, shield)) return;
+            base.OnValidate();
+            SetVerticesDirty();
+        }
+#endif
+
+        internal void SetSegments(float health, float shield, bool corrupted)
+        {
+            if (Mathf.Approximately(_health, health) && Mathf.Approximately(_shield, shield) && _corrupted == corrupted)
+                return;
             _health = health;
             _shield = shield;
+            _corrupted = corrupted;
             SetVerticesDirty();
         }
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
             DrawArc(mesh, 0f, 1f, new Color(.18f, .025f, .035f, 1));
-            DrawArc(mesh, 0f, _health, HealthColor); // Red sampled from apostle_hud_frame.png.
+            DrawArc(mesh, 0f, _health, _corrupted ? ApostleBarStatus.CorruptedTint : HealthColor);
             DrawArc(mesh, _health, _shield, ApostleHealthDisplay.ShieldColor);
         }
         private void DrawArc(VertexHelper mesh, float from, float to, Color tint)
@@ -307,19 +387,18 @@ namespace SoulBind.UI
             int steps = Mathf.CeilToInt(96f * to);
             for (int i = first; i < steps; i++)
             {
-                // Remaining HP runs counterclockwise from 6 o'clock, so lost HP opens
-                // clockwise from the bottom of the portrait.
-                float a = -Mathf.PI / 2 + Mathf.PI * 2 * Mathf.Max(i / 96f, from);
-                float b = -Mathf.PI / 2 + Mathf.PI * 2 * Mathf.Min((i + 1) / 96f, to);
+                // Draw the remaining HP clockwise so the gap grows from 6 o'clock up the right side.
+                float a = -Mathf.PI / 2 - Mathf.PI * 2 * Mathf.Max(i / 96f, from);
+                float b = -Mathf.PI / 2 - Mathf.PI * 2 * Mathf.Min((i + 1) / 96f, to);
                 int start = mesh.currentVertCount;
                 Vector2 pointA = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                 Vector2 pointB = new Vector2(Mathf.Cos(b), Mathf.Sin(b));
                 mesh.AddVert(r.center + pointA * radius, tint, Vector2.zero);
-                mesh.AddVert(r.center + pointA * (radius - 8), tint, Vector2.zero);
-                mesh.AddVert(r.center + pointB * (radius - 8), tint, Vector2.zero);
+                mesh.AddVert(r.center + pointA * (radius - thickness), tint, Vector2.zero);
+                mesh.AddVert(r.center + pointB * (radius - thickness), tint, Vector2.zero);
                 mesh.AddVert(r.center + pointB * radius, tint, Vector2.zero);
-                mesh.AddTriangle(start, start + 1, start + 2);
-                mesh.AddTriangle(start, start + 2, start + 3);
+                mesh.AddTriangle(start, start + 2, start + 1);
+                mesh.AddTriangle(start, start + 3, start + 2);
             }
         }
     }
@@ -333,26 +412,17 @@ namespace SoulBind.UI
         private Canvas _canvas;
         private MatchController _controller;
         private bool _expanded;
-        private bool _ownHud;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetState() => _active = null;
-        public void Initialize(ApostleHudArt art, bool bottomRight)
+        public void Initialize(ApostleHudArt art)
         {
-            _ownHud = bottomRight;
             _art = art;
             _rect = (RectTransform)transform;
             _canvas = GetComponentInParent<Canvas>();
             _controller = FindAnyObjectByType<MatchController>();
-            if (bottomRight)
-            {
-                Vector2 delta = new Vector2(1, 0) - _rect.pivot;
-                _rect.anchoredPosition += Vector2.Scale(delta, _rect.rect.size);
-                _rect.pivot = new Vector2(1, 0);
-            }
         }
         private void Expand(bool expanded)
         {
-            if (expanded && _ownHud) return;
             if (expanded && _controller != null && _controller.IsChoosingComboTarget) return;
             if (expanded && _active != null && _active != this) _active.Expand(false);
             _expanded = expanded;

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace SoulBind.UI
 {
     /// <summary>
-    /// Moves the match HUD in from the screen's edges once, at the start: past a camera notch or a
+    /// Moves the match HUD in from the screen's edges: past a camera notch or a
     /// rounded corner (the safe area), plus a margin on phones. Anything pinned to an edge or a corner
     /// moves in; anything stretched across the screen is looked inside instead. On a PC with no notch
     /// and no margin nothing moves.
@@ -13,7 +13,7 @@ namespace SoulBind.UI
         private const int MaxDepth = 3; // stretched layers looked inside (canvas > HUD > overlay > button)
 
         /// <summary>Insets every edge-pinned piece under root. margin is in canvas pixels.</summary>
-        public static void Apply(RectTransform root, Vector2 margin)
+        public static void Apply(RectTransform root, Vector2 margin, ref Vector4 appliedInset)
         {
             if (root == null || Screen.width <= 0 || Screen.height <= 0)
                 return;
@@ -28,9 +28,11 @@ namespace SoulBind.UI
                 safe.yMin * perPixelY + margin.y,
                 (Screen.width - safe.xMax) * perPixelX + margin.x,
                 (Screen.height - safe.yMax) * perPixelY + margin.y);
-            if (inset.sqrMagnitude < 0.01f)
+            Vector4 change = inset - appliedInset;
+            if (change.sqrMagnitude < 0.01f)
                 return;
-            Walk(root, inset, 0);
+            Walk(root, change, 0);
+            appliedInset = inset;
         }
 
         // Pushes every edge-anchored child in from the screen edge, a few levels deep.

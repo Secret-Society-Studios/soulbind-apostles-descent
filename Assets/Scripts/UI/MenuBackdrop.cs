@@ -1,3 +1,4 @@
+using SoulBind.Managers;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,6 +20,8 @@ namespace SoulBind.UI
 
         private RenderTexture _blurred;
         private RectTransform _picture;
+        private readonly Image[] _ash = new Image[28];
+        private readonly Vector2[] _ashOrigins = new Vector2[28];
 
         /// <summary>Puts the blurred, dimmed picture under everything in parent.</summary>
         public static void Create(RectTransform parent, Sprite art, Color dim)
@@ -33,8 +36,24 @@ namespace SoulBind.UI
 
             var backdrop = root.gameObject.AddComponent<MenuBackdrop>();
             backdrop.Build(art, dim);
+            backdrop.BuildAsh();
         }
 
+        private void BuildAsh()
+        {
+            var random = new System.Random(714);
+            for (int i = 0; i < _ash.Length; i++)
+            {
+                RectTransform rect = UiKit.CreateRect("Ash", transform);
+                _ashOrigins[i] = new Vector2((float)random.NextDouble(), (float)random.NextDouble());
+                float size = Mathf.Lerp(2f, i % 4 == 0 ? 13f : 6f, (float)random.NextDouble());
+                rect.sizeDelta = Vector2.one * size;
+                Image mote = rect.gameObject.AddComponent<Image>();
+                mote.sprite = MotionStyle.Glow;
+                mote.raycastTarget = false;
+                _ash[i] = mote;
+            }
+        }
         private void Build(Sprite art, Color dim)
         {
             _blurred = Blur(art);
@@ -108,10 +127,27 @@ namespace SoulBind.UI
 
         private void Update()
         {
-            if (_picture == null)
-                return;
-            float sway = Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f / DriftSeconds);
-            _picture.anchoredPosition = new Vector2(sway * DriftShare * _picture.rect.width, 0f);
+            float time = Time.unscaledTime;
+            if (_picture != null)
+            {
+                float sway = Mathf.Sin(time * Mathf.PI * 2f / DriftSeconds);
+                _picture.anchoredPosition = new Vector2(sway * DriftShare * _picture.rect.width, 0f);
+            }
+            for (int i = 0; i < _ash.Length; i++)
+            {
+                Image mote = _ash[i];
+                mote.enabled = GraphicsQuality.AnimateUi;
+                if (!mote.enabled)
+                    continue;
+                float speed = 0.014f + i % 7 * 0.0016f;
+                float x = Mathf.Repeat(_ashOrigins[i].x - time * speed * 0.7f + 0.007f * Mathf.Sin(time * 0.5f + i), 1f);
+                float y = Mathf.Repeat(_ashOrigins[i].y + time * speed, 1f);
+                float fade = Mathf.Clamp01(Mathf.Min(x, 1f - x, y, 1f - y) * 15f);
+                RectTransform rect = mote.rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(x, y);
+                rect.anchoredPosition = Vector2.zero;
+                mote.color = new Color(0.91f, 0.92f, 0.95f, fade * (i % 4 == 0 ? 0.19f : 0.48f));
+            }
         }
 
         private void OnDestroy()

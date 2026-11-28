@@ -123,6 +123,7 @@ namespace SoulBind.Managers
 
         /// <summary>True on the host until NetworkMatch has seated everyone and started the match.</summary>
         public bool IsWaitingForOnlineStart => _online == OnlineRole.Waiting;
+        internal int LastReceivedSnapshotSequence => _lastSequence;
 
         public Match CurrentMatch { get; private set; }
 
@@ -147,7 +148,9 @@ namespace SoulBind.Managers
         private float _hostTimerRemaining;
         private double _hostTimerSample = double.NegativeInfinity;
         private bool _hostTimerAdvancing;
-        internal bool IsTimerAdvancing => !IsPaused && !StrikeDisplay.Active
+        internal PhaseRotationView PhaseRotation { get; set; }
+        private bool IsShowingPhaseRotation => PhaseRotation != null && PhaseRotation.IsRevealing;
+        internal bool IsTimerAdvancing => !IsPaused && !StrikeDisplay.Active && !IsShowingPhaseRotation
             && !MatchCamera.IsIntroPlaying && !OpeningHandsDealing;
         internal bool CanPlayTimerCues => IsTimerAdvancing && (_online != OnlineRole.Client || _hostTimerAdvancing);
 
@@ -353,7 +356,8 @@ namespace SoulBind.Managers
         /// True when it is this screen's player's turn, so cards, moves and buttons work. Everything
         /// waits while a Strike plays out card by card.
         /// </summary>
-        public bool IsLocalTurn => CanAct && !OpeningHandsDealing && !StrikeDisplay.Active && (!botsPlayOthers || CurrentMatch.CurrentApostle.Id == localApostleId);
+        public bool IsLocalTurn => CanAct && !OpeningHandsDealing && !StrikeDisplay.Active && !IsShowingPhaseRotation
+            && (!botsPlayOthers || CurrentMatch.CurrentApostle.Id == localApostleId);
 
         /// <summary>True when this screen's player must choose the turn direction for the next Phase.</summary>
         public bool IsLocalPhaseChooser =>
@@ -812,10 +816,16 @@ namespace SoulBind.Managers
                 UpdateSpawnDraft();
                 return;
             }
+            if (IsShowingPhaseRotation)
+            {
+                CancelBoardPress();
+                return;
+            }
             UpdateTurnTimer();
             UpdatePendingOnlineMove();
             UpdateWalk();
             RunBots();
+            // While the discard list is open, taps on it must not reach the board behind it.
             if (!IsLocalTurn || IsMenuOpen || DiscardViewer.IsAnyOpen)
             {
                 CancelBoardPress();
@@ -837,7 +847,8 @@ namespace SoulBind.Managers
                 {
                     if (!PcControls.Pressed(keyboard, (PcControls.Action)direction))
                         continue;
-                    HexCoord neighbor = CurrentMatch.CurrentApostle.Position.Neighbor(direction);
+                    HexCoord origin = CurrentMatch.CurrentApostle.Position;
+                    HexCoord neighbor = PcControls.MoveFromScreen(origin, direction, boardView, Camera.main);
                     if (_legalDestinations.Contains(neighbor))
                     {
                         ClearMoveTarget();
@@ -926,6 +937,8 @@ namespace SoulBind.Managers
         {
             if (!IsLocalTurn)
                 return "Not your turn";
+            if (IsTutorial && _tutorialAllowed != TutorialActions.All && !IsTutorialCardAvailable(card))
+                return "Follow the tutorial step";
             if (CurrentMatch.Engagement == EngagementState.Disengaged)
                 return "No more cards after Strike";
             int cap = CardCatalog.Get(card).Cap;
@@ -1271,9 +1284,17 @@ namespace SoulBind.Managers
             return HexCoord.Distance(destination, _moveGoal) == HexCoord.Distance(from, _moveGoal) - 1;
         }
 
-        // Choosing a direction is always allowed, so the tutorial can never get stuck between Phases.
+        private bool IsTutorialCardAvailable(ArcanaId card)
+        {
+            bool attack = (_tutorialAllowed & TutorialActions.Attack) != 0;
+            return (attack || (_tutorialAllowed & TutorialActions.Cards) != 0)
+                && TutorialMatch.CanQueueCard(attack, CurrentMatch.AttackCards.Count, card);
+        }
+
         private bool IsAllowedInTutorial(MatchCommand command)
         {
+            if (_tutorialAllowed == TutorialActions.All)
+                return true;
             switch (command.Kind)
             {
                 case CommandKind.Move:
@@ -1282,12 +1303,15 @@ namespace SoulBind.Managers
                     return !_hasMoveGoal || IsStepTowardGoal(command.Destination);
                 case CommandKind.PlayCard:
                     bool attacking = command.TargetId != 0 || CurrentMatch.Engagement == EngagementState.Engaged;
-                    return (_tutorialAllowed & (attacking ? TutorialActions.Attack : TutorialActions.Cards)) != 0;
+                    return IsTutorialCardAvailable(command.Card)
+                        && (_tutorialAllowed & (attacking ? TutorialActions.Attack : TutorialActions.Cards)) != 0;
                 case CommandKind.ReturnCard:
+                case CommandKind.ReorderQueue:
+                    return false;
                 case CommandKind.PlayQueued:
-                    return (_tutorialAllowed & (TutorialActions.Cards | TutorialActions.Attack)) != 0;
+                    return (_tutorialAllowed & TutorialActions.ResolveCombo) != 0;
                 case CommandKind.Strike:
-                    return (_tutorialAllowed & TutorialActions.Attack) != 0;
+                    return (_tutorialAllowed & TutorialActions.Attack) != 0 && CurrentMatch.AttackCards.Count == 2;
                 case CommandKind.EndTurn:
                     return (_tutorialAllowed & TutorialActions.EndTurn) != 0;
                 default:
@@ -1365,12 +1389,26 @@ namespace SoulBind.Managers
 
         public void ReturnQueuedCard(int index)
         {
-            if (!IsLocalTurn)
+            ReturnQueuedCard(index, null);
+        }
+
+        internal void ReturnQueuedCard(int index, RectTransform source)
+        {
+            if (!IsLocalTurn || index < 0 || index >= CurrentMatch.AttackCards.Count)
                 return;
 
-            Submit(MatchCommand.ReturnCard(index));
+            if (source != null && Hands != null)
+                Hands.TrackQueueReturn(source, CurrentMatch.AttackCards[index], CurrentMatch.AttackCards.Count);
+            if (Submit(MatchCommand.ReturnCard(index)) != CommandResult.Applied && Hands != null)
+                Hands.ClearQueueReturn();
             if (IsOnlineClient)
                 AfterStateChange();
+        }
+
+        internal void TryReturnQueueCardToHand(int index, RectTransform source, Vector2 point, Camera camera)
+        {
+            if (Hands != null && Hands.IsOverYourHand(point, camera))
+                ReturnQueuedCard(index, source);
         }
 
         /// <summary>Resolves the cards waiting in the queue outside an attack.</summary>
@@ -1408,6 +1446,16 @@ namespace SoulBind.Managers
             Submit(MatchCommand.ChooseDirection(direction));
             if (IsOnlineClient)
                 AfterStateChange();
+        }
+
+        internal void RefreshAfterPhaseRotation()
+        {
+            if (CurrentMatch == null)
+                return;
+            RefreshHighlights();
+            RefreshAttackMarks();
+            Hint = BuildHint();
+            StateChanged?.Invoke();
         }
 
 #if UNITY_EDITOR
@@ -1984,11 +2032,19 @@ namespace SoulBind.Managers
             for (int i = 0; i < apostles.Count && i < _lastVessel.Length; i++)
             {
                 ApostleState apostle = apostles[i];
+                int vessel = apostle.Vessel - _lastVessel[i];
+                int corruption = apostle.Corruption - _lastCorruption[i];
+                if (_statsTaken && !apostle.IsEliminated)
+                {
+                    if (vessel > 0)
+                        PlayArcanaOnPiece(ArcanaEffect.Heal, _views[i], delay: delay);
+                    if (corruption < 0)
+                        PlayArcanaOnPiece(ArcanaEffect.Purify, _views[i], delay: delay + (vessel > 0 ? 0.2f : 0f));
+                }
                 if (_statsTaken && _numbers != null)
                 {
                     Vector3 above = _discTargets[i] + new Vector3(0f, 0.45f, -2f); // in front of the standing pieces
                     int line = 0;
-                    int vessel = apostle.Vessel - _lastVessel[i];
                     if (vessel != 0)
                         _numbers.Show(above + Vector3.up * (0.4f * line++), vessel > 0 ? $"+{vessel}" : vessel.ToString(),
                             vessel > 0 ? new Color(0.50f, 0.85f, 0.60f) : new Color(0.90f, 0.14f, 0.18f), delay);
@@ -1996,7 +2052,6 @@ namespace SoulBind.Managers
                     if (souls != 0)
                         _numbers.Show(above + Vector3.up * (0.4f * line++), souls > 0 ? $"+{souls} Soul" : $"{souls} Soul",
                             new Color(0.95f, 0.78f, 0.35f), delay);
-                    int corruption = apostle.Corruption - _lastCorruption[i];
                     if (corruption != 0)
                         _numbers.Show(above + Vector3.up * (0.4f * line), corruption > 0 ? $"+{corruption} Corr" : $"{corruption} Corr",
                             new Color(0.68f, 0.42f, 0.95f), delay);
@@ -2130,7 +2185,6 @@ namespace SoulBind.Managers
 
                 // No size pop for the Apostle whose turn it is: a slow aura under its piece instead.
                 view.SetActiveTurn(false);
-                view.SetHoldsPosture(apostle == CurrentMatch.CurrentApostle && !CurrentMatch.IsOver);
                 view.SetCorruption(apostle.Corruption);
                 view.SetFrozen(timeStopper != 0 && apostle.Id != timeStopper);
                 if (apostle.Id == timeStopper)
@@ -2179,7 +2233,7 @@ namespace SoulBind.Managers
                 int index = IndexOfApostle(effect.ApostleId);
                 if (index >= 0 && index < _views.Count)
                 {
-                    PlayOnBoard(ClipFor(effect.Kind), _views[index].transform.position, _views[index].transform, Color.white);
+                    PlayRecordedEffect(effect.Kind, _views[index]);
                     switch (effect.Kind)
                     {
                         case MatchEffectKind.HealTile: FlyStat(index, effect.ApostleId, SpecialTileType.Heal, effect.Amount); break;
@@ -2203,20 +2257,33 @@ namespace SoulBind.Managers
                 _matchHud.FlyStat(_discTargets[sourceIndex] + Vector3.back * 0.45f, recipientId, type, amount, firstChip, delay);
         }
 
-        private static FrameClip ClipFor(MatchEffectKind kind)
+        private void PlayRecordedEffect(MatchEffectKind kind, ApostleView piece)
         {
             FxLibrary fx = FxLibrary.Current;
-            if (fx == null)
-                return default;
+            FrameClip fallback = default;
             switch (kind)
             {
-                case MatchEffectKind.Buff: return fx.BuffEffect;
-                case MatchEffectKind.Debuff: return fx.DebuffEffect;
-                case MatchEffectKind.Corrupt: return fx.CorruptionAura;
-                case MatchEffectKind.HealTile: return fx.HealAura;
-                case MatchEffectKind.PurifyTile: return fx.PurifyAura;
-                default: return fx.SoulPick;
+                case MatchEffectKind.Buff:
+                    if (!PlayArcanaOnPiece(ArcanaEffect.Buff, piece) && fx != null)
+                        fallback = fx.BuffEffect;
+                    break;
+                case MatchEffectKind.Debuff:
+                case MatchEffectKind.Corrupt:
+                    if (!PlayArcanaOnPiece(ArcanaEffect.Debuff, piece) && fx != null)
+                        fallback = kind == MatchEffectKind.Corrupt ? fx.CorruptionAura : fx.DebuffEffect;
+                    break;
+                // Both tiles and cards use the actual change in Vessel or Corruption.
+                case MatchEffectKind.HealTile:
+                case MatchEffectKind.PurifyTile:
+                    if ((_frameFx == null || !_frameFx.HasArcanaEffects) && fx != null)
+                        fallback = kind == MatchEffectKind.HealTile ? fx.HealAura : fx.PurifyAura;
+                    break;
+                default:
+                    if (fx != null)
+                        fallback = fx.SoulPick;
+                    break;
             }
+            PlayOnBoard(fallback, piece.transform.position, piece.transform, Color.white);
         }
 
         private static AudioClip SoundFor(MatchEffectKind kind)
@@ -2233,6 +2300,86 @@ namespace SoulBind.Managers
                 case MatchEffectKind.PurifyTile: return sounds.Purify;
                 default: return sounds.SoulGained;
             }
+        }
+
+        // Aura colours shown behind your piece while a card is dragged over the play queue.
+        private static readonly Color AuraSlash = new Color(0.95f, 0.3f, 0.3f);    // attacks: red
+        private static readonly Color AuraHeal = new Color(0.4f, 0.95f, 0.5f);     // healing: green
+        private static readonly Color AuraPurify = new Color(0.75f, 0.9f, 1f);     // cleansing: pale blue-white
+        private static readonly Color AuraBuff = UiKit.GoldBright;                 // boosts: gold
+        private static readonly Color AuraDebuff = new Color(0.7f, 0.35f, 0.95f);  // curses: purple
+
+        // Tints your piece with the card's colour while it is dragged; null clears it. Only an aura, no animation.
+        internal void ShowCardAuraOnAvatar(ArcanaId? card)
+        {
+            ApostleView piece = GetPieceView(ViewerId);
+            if (piece == null)
+                return;
+            if (!card.HasValue)
+            {
+                piece.SetPreviewAura(null, ArcanaEffect.Slash);
+                return;
+            }
+            if (!piece.gameObject.activeInHierarchy)
+                return;
+
+            ArcanaEffect effect = EffectOf(card.Value);
+            switch (effect)
+            {
+                case ArcanaEffect.Slash: piece.SetPreviewAura(AuraSlash, effect); break;
+                case ArcanaEffect.Heal: piece.SetPreviewAura(AuraHeal, effect); break;
+                case ArcanaEffect.Purify: piece.SetPreviewAura(AuraPurify, effect); break;
+                case ArcanaEffect.Debuff: piece.SetPreviewAura(AuraDebuff, effect); break;
+                default: piece.SetPreviewAura(AuraBuff, effect); break;
+            }
+        }
+
+        private static ArcanaEffect EffectOf(ArcanaId card)
+        {
+            switch (card)
+            {
+                case ArcanaId.Empress:
+                case ArcanaId.Star:
+                case ArcanaId.Sun:
+                case ArcanaId.Judgement:
+                    return ArcanaEffect.Heal;
+                case ArcanaId.Fool:
+                case ArcanaId.Strength:
+                    return ArcanaEffect.Purify;
+                case ArcanaId.Justice:
+                case ArcanaId.Devil:
+                case ArcanaId.Tower:
+                case ArcanaId.Moon:
+                    return ArcanaEffect.Debuff;
+                case ArcanaId.World: // an attack card, so it previews as one
+                case ArcanaId.Magician:
+                case ArcanaId.Chariot:
+                case ArcanaId.Emperor:
+                case ArcanaId.Lovers:
+                case ArcanaId.Death:
+                    return ArcanaEffect.Slash;
+                default:
+                    return ArcanaEffect.Buff;
+            }
+        }
+
+        private bool PlayArcanaOnPiece(ArcanaEffect effect, ApostleView piece, bool preview = false,
+            bool flip = false, float delay = 0f)
+        {
+            if (_frameFx == null || !piece.gameObject.activeInHierarchy)
+                return false;
+
+            AvatarSkin skin = AvatarSkin.Current;
+            float height = skin != null ? skin.Height : 1.1f;
+            Transform anchor = piece.transform;
+            if (effect == ArcanaEffect.Clock)
+            {
+                Camera cam = Camera.main;
+                Vector3 up = cam != null ? cam.transform.up : Vector3.up;
+                return _frameFx.PlayArcana(effect, anchor.position + up * (height * 0.55f), height * 1.45f,
+                    preview: preview);
+            }
+            return _frameFx.PlayArcana(effect, anchor.position, height * 1.6f, anchor, preview, flip, delay);
         }
 
         // Effect art is drawn at the avatar's pixel size, so a frame scales with the avatar.

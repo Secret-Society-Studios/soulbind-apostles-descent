@@ -39,6 +39,7 @@ namespace SoulBind.EditorTools
         private const string HudName = "MatchHud";
         private const string PileName = "DiscardPile";
         private const string DrawPileName = "DrawPile";
+        private const string CardTableName = "Card Table";
 
         private const float PortraitWidth = 280f;
         private const float PortraitHeight = 96f;
@@ -223,21 +224,21 @@ namespace SoulBind.EditorTools
             Transform oldScreenPile = hudRoot.Find(PileName);
             if (oldScreenPile != null)
                 Undo.DestroyObjectImmediate(oldScreenPile.gameObject);
-            foreach (GameObject sceneRoot in hudRoot.gameObject.scene.GetRootGameObjects())
-            {
-                if (sceneRoot.GetComponent<DiscardPileView>() != null)
-                    Undo.DestroyObjectImmediate(sceneRoot);
-            }
+            Scene scene = hudRoot.gameObject.scene;
+            RemoveSceneViews<DiscardPileView>(scene);
 
             var pileObject = new GameObject(PileName, typeof(RectTransform));
-            SceneManager.MoveGameObjectToScene(pileObject, hudRoot.gameObject.scene);
+            SceneManager.MoveGameObjectToScene(pileObject, scene);
             Undo.RegisterCreatedObjectUndo(pileObject, "Add Discard Pile");
             Canvas pileCanvas = pileObject.AddComponent<Canvas>();
             pileCanvas.renderMode = RenderMode.WorldSpace;
-            pileCanvas.sortingOrder = 5; // above the table and mat sprites
+            pileCanvas.sortingOrder = 55;
             var pile = (RectTransform)pileObject.transform;
             pile.sizeDelta = new Vector2(CardWidth + 60f, CardHeight + 80f);
-            pile.localScale = Vector3.one * (2.4f / CardHeight); // DiscardPileView sets the real size and place
+            // DiscardPileView uses this resting pose when it parents the canvas to the camera.
+            pile.localPosition = new Vector3(0.7f, 0.0179f, 1f);
+            pile.localRotation = Quaternion.Euler(0f, 0f, 20.973f);
+            pile.localScale = Vector3.one * 0.0010565f;
 
             // The glow sits behind everything, a little larger than a card.
             RectTransform glowRect = CreateRect("Glow", pile);
@@ -305,21 +306,21 @@ namespace SoulBind.EditorTools
         // Like the discard pile: a World Space canvas lying on the table, placed by DrawPileView at runtime.
         private static DrawPileView BuildDrawPile(Scene scene, MatchController controller)
         {
-            foreach (GameObject sceneRoot in scene.GetRootGameObjects())
-            {
-                if (sceneRoot.GetComponent<DrawPileView>() != null)
-                    Undo.DestroyObjectImmediate(sceneRoot);
-            }
+            RemoveSceneViews<DrawPileView>(scene);
 
             var pileObject = new GameObject(DrawPileName, typeof(RectTransform));
-            SceneManager.MoveGameObjectToScene(pileObject, scene);
-            Undo.RegisterCreatedObjectUndo(pileObject, "Add Draw Pile");
+            bool onHud = PlaceInCardTable(pileObject, scene, "Add Draw Pile");
             Canvas pileCanvas = pileObject.AddComponent<Canvas>();
-            pileCanvas.renderMode = RenderMode.WorldSpace;
-            pileCanvas.sortingOrder = 5; // above the table and mat sprites
+            pileCanvas.renderMode = onHud ? RenderMode.ScreenSpaceOverlay : RenderMode.WorldSpace;
+            pileCanvas.sortingOrder = onHud ? 0 : 5;
             var pile = (RectTransform)pileObject.transform;
             pile.sizeDelta = new Vector2(CardWidth + 60f, CardHeight + 80f);
-            pile.localScale = Vector3.one * (2.4f / CardHeight); // DrawPileView sets the real size and place
+            if (onHud)
+            {
+                pile.anchorMin = pile.anchorMax = Vector2.zero;
+                pile.anchoredPosition = new Vector2(240f, 130f);
+            }
+            pile.localScale = Vector3.one * ((onHud ? 190f : 2.4f) / CardHeight);
 
             RectTransform slot = CreateRect("Slot", pile);
             Centered(slot, new Vector2(CardWidth, CardHeight));
@@ -361,6 +362,7 @@ namespace SoulBind.EditorTools
 
             DrawPileView view = pileObject.AddComponent<DrawPileView>();
             var so = new SerializedObject(view);
+            so.FindProperty("showPile").boolValue = !onHud;
             so.FindProperty("matchController").objectReferenceValue = controller;
             so.FindProperty("cardBackTemplate").objectReferenceValue = back;
             so.FindProperty("stack").objectReferenceValue = stack;
@@ -432,22 +434,32 @@ namespace SoulBind.EditorTools
         private static void BuildTableHands(Scene scene, MatchController controller, CardView cardPrefab,
             DrawPileView drawPile, CardView preview, TMP_Text previewReason)
         {
+            RemoveSceneViews<TableHandsView>(scene);
             DiscardPileView discardPile = null;
             foreach (GameObject sceneRoot in scene.GetRootGameObjects())
             {
-                if (sceneRoot.GetComponent<TableHandsView>() != null)
-                    Undo.DestroyObjectImmediate(sceneRoot);
-                else if (discardPile == null)
-                    discardPile = sceneRoot.GetComponentInChildren<DiscardPileView>(true);
+                discardPile = sceneRoot.GetComponentInChildren<DiscardPileView>(true);
+                if (discardPile != null)
+                    break;
             }
 
             var handsObject = new GameObject("TableHands", typeof(RectTransform));
-            SceneManager.MoveGameObjectToScene(handsObject, scene);
-            Undo.RegisterCreatedObjectUndo(handsObject, "Set Up Table Hands");
+            bool onHud = PlaceInCardTable(handsObject, scene, "Set Up Table Hands");
             Canvas canvas = handsObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.sortingOrder = 6;
+            canvas.renderMode = onHud ? RenderMode.ScreenSpaceOverlay : RenderMode.WorldSpace;
+            canvas.sortingOrder = onHud ? 0 : 6;
             handsObject.AddComponent<GraphicRaycaster>();
+
+            RectTransform handAnchor = null;
+            if (onHud)
+            {
+                handsObject.transform.SetAsLastSibling();
+                Stretch((RectTransform)handsObject.transform, 0f, 0f, 0f, 0f);
+                handAnchor = CreateRect("Player Hand Anchor", handsObject.transform);
+                handAnchor.anchorMin = handAnchor.anchorMax = handAnchor.pivot = new Vector2(0.5f, 0f);
+                handAnchor.anchoredPosition = new Vector2(-120f, 70f);
+                handAnchor.sizeDelta = new Vector2(650f, 205f);
+            }
 
             TableHandsView view = handsObject.AddComponent<TableHandsView>();
             var so = new SerializedObject(view);
@@ -457,7 +469,38 @@ namespace SoulBind.EditorTools
             so.FindProperty("discardPile").objectReferenceValue = discardPile;
             so.FindProperty("preview").objectReferenceValue = preview;
             so.FindProperty("previewReason").objectReferenceValue = previewReason;
+            so.FindProperty("handAnchor").objectReferenceValue = handAnchor;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void RemoveSceneViews<T>(Scene scene) where T : Component
+        {
+            foreach (GameObject sceneRoot in scene.GetRootGameObjects())
+            {
+                foreach (T view in sceneRoot.GetComponentsInChildren<T>(true))
+                {
+                    if (view != null)
+                        Undo.DestroyObjectImmediate(view.gameObject);
+                }
+            }
+        }
+
+        private static bool PlaceInCardTable(GameObject view, Scene scene, string undoName)
+        {
+            SceneManager.MoveGameObjectToScene(view, scene);
+            Undo.RegisterCreatedObjectUndo(view, undoName);
+            foreach (GameObject sceneRoot in scene.GetRootGameObjects())
+            {
+                if (!sceneRoot.TryGetComponent(out Canvas canvas) || canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                    continue;
+                Transform table = canvas.transform.Find(CardTableName);
+                if (table == null)
+                    continue;
+                Undo.SetTransformParent(view.transform, table, undoName);
+                view.transform.SetAsFirstSibling();
+                return true;
+            }
+            return false;
         }
 
         /// <summary>

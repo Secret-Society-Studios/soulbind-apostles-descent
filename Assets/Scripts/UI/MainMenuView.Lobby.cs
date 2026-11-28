@@ -34,6 +34,7 @@ namespace SoulBind.UI
 
         private GameObject _lobbyScreen;
         private TMP_Text _lobbyCode;
+        private TMP_Text _lobbyName;
         private TMP_Text _copyLabel;
         private TMP_Text _seatsTaken;
         private TMP_Text _seatsHint;
@@ -47,7 +48,10 @@ namespace SoulBind.UI
         private readonly TMP_Text[] _lobbyTimerChoices = new TMP_Text[OnlineTurnDurations.Length];
         private TMP_Text _lobbyHint;
         private TMP_Text _lobbyStatus;
-        private GameObject _startButton;
+        private Button _startButton;
+        private TMP_Text _readyLabel;
+        private Button _readyButton;
+        private bool _savingReady;
         private readonly SeatCard[] _seatCards = new SeatCard[GameConstants.MaxPlayers];
         private readonly List<OnlineSession.RoomPlayer> _roomPlayers = new List<OnlineSession.RoomPlayer>(6);
         private readonly int[] _wantedColors = new int[SeatColors.Count];
@@ -62,7 +66,7 @@ namespace SoulBind.UI
         private async void PickLobbyColor(int color)
         {
             OnlineSession session = OnlineSession.Instance;
-            if (_savingLobbyColor || session == null || !session.InSession || session.MatchStarted)
+            if (_savingLobbyColor || session == null || !session.InSession || session.MatchStarted || session.IsStarting)
                 return;
             _savingLobbyColor = true;
             foreach (Button button in _avatarColorButtons)
@@ -82,13 +86,19 @@ namespace SoulBind.UI
         }
 
         // Host only: starts the match with the chosen number of seats.
-        private void StartOnline()
+        private async void StartOnline()
         {
             OnlineSession session = OnlineSession.Instance;
-            if (session == null || !session.IsHost)
+            if (session == null || !session.IsHost || session.IsStarting || _savingLobbyColor)
                 return;
-            string error = session.StartMatch(gameSceneName, _players, _onlineTurnSeconds);
-            _lobbyStatus.text = error ?? "Starting...";
+            _lobbyStatus.text = "Starting...";
+            _startButton.interactable = false;
+            string error = await session.StartMatchAsync(gameSceneName, _players, _onlineTurnSeconds);
+            if (this != null && session.InSession && error != null)
+            {
+                _lobbyStatus.text = error;
+                ShowLobby(session, true);
+            }
         }
 
         // Leaves the room and goes back to the online screen.
@@ -103,6 +113,8 @@ namespace SoulBind.UI
         private void ChangeSeats(int delta)
         {
             OnlineSession session = OnlineSession.Instance;
+            if (session != null && session.IsStarting)
+                return;
             int min = Mathf.Max(2, session != null ? session.PlayerCount : 1);
             _players = Mathf.Clamp(_players + delta, min, GameConstants.MaxPlayers);
             ShowPlayers();
@@ -141,7 +153,7 @@ namespace SoulBind.UI
 
             session.GetRoomPlayers(_roomPlayers);
             int joined = Mathf.Max(session.PlayerCount, _roomPlayers.Count);
-            if (session.IsHost && _players < joined)
+            if (session.IsHost && !session.IsStarting && _players < joined)
             {
                 _players = Mathf.Min(joined, GameConstants.MaxPlayers);
                 ShowPlayers();
@@ -152,9 +164,12 @@ namespace SoulBind.UI
 
             // Skip the redraw when nothing that is shown has changed.
             _lobbyKey.Clear();
-            _lobbyKey.Append(session.Code).Append('|').Append(seats).Append('|').Append(joined);
+            _lobbyKey.Append(session.Code).Append('|').Append(session.Name).Append('|').Append(seats)
+                .Append('|').Append(joined).Append('|').Append(session.EveryoneConnected).Append('|').Append(session.IsStarting)
+                .Append('|').Append(_savingReady);
             for (int i = 0; i < _roomPlayers.Count; i++)
-                _lobbyKey.Append('|').Append(_roomPlayers[i].Name).Append(_roomPlayers[i].IsHost ? '*' : '-').Append(_roomPlayers[i].Color);
+                _lobbyKey.Append('|').Append(_roomPlayers[i].Name).Append(_roomPlayers[i].IsHost ? '*' : '-')
+                    .Append(_roomPlayers[i].Color).Append(_roomPlayers[i].IsReady);
             if (!force && _lobbyKey.Length == _shownLobby.Length && KeyMatches())
                 return;
             _shownLobby = _lobbyKey.ToString();
@@ -177,13 +192,16 @@ namespace SoulBind.UI
         private void DrawLobby(OnlineSession session, int seats, int joined)
         {
             bool host = session.IsHost;
+            bool connected = session.EveryoneConnected;
             int bots = Mathf.Max(0, seats - joined);
             _lobbyCode.text = session.Code;
+            _lobbyName.text = session.Name;
             _copyLabel.text = "Copy";
             _seatsTaken.text = $"{joined} of {seats} seats taken";
             _seatsHint.text = host
-                ? "Open seats are played by bots when the match starts"
-                : "Waiting for the host to start the match";
+                ? connected ? session.EveryoneReady ? "Everyone is ready" : "Waiting for players to ready up"
+                    : "Waiting for players to finish connecting"
+                : session.LocalReady ? "Waiting for the host to start the match" : "Select Ready when you're set";
 
             // The same sharing out the host does when the match starts.
             for (int i = 0; i < _wantedColors.Length; i++)
@@ -204,7 +222,11 @@ namespace SoulBind.UI
             _lobbyBots.text = bots == 0 ? "None" : $"{bots} (open seats)";
             _lobbyHost.text = HostName();
             _lobbyTimerOptions.SetActive(host);
-            _startButton.SetActive(host);
+            _startButton.gameObject.SetActive(host);
+            _startButton.interactable = connected && session.EveryoneReady && !session.IsStarting;
+            _readyButton.gameObject.SetActive(!host);
+            _readyButton.interactable = !_savingReady && !session.IsStarting && !session.MatchStarted;
+            _readyLabel.text = _savingReady ? "Saving…" : session.LocalReady ? "Unready" : "Ready";
             _lobbyHint.text = host
                 ? "Share the code. Players who join take the next open seat, in their own colour if it is free."
                 : "The host picks the number of Apostles and starts the match.";
@@ -255,7 +277,8 @@ namespace SoulBind.UI
             if (player.IsHost)
                 ShowTag(card, "HOST", Kit.Gold, Kit.PlayText);
             else
-                ShowTag(card, "READY", Kit.ReadyFill, Kit.ReadyText);
+                ShowTag(card, player.IsReady ? "READY" : "JOINED", player.IsReady ? Kit.ReadyFill : Kit.OpenFill,
+                    player.IsReady ? Kit.ReadyText : Kit.Muted);
         }
 
         // Sets a seat card's tag, such as HOST or BOT.
@@ -304,6 +327,11 @@ namespace SoulBind.UI
             _copyLabel = Kit.Button(frame, "Copy", "Copy", Kit.ButtonStyle.Secondary, CopyCode, 16f, 8f,
                 distinguishMenuStyles: true);
             Kit.At((RectTransform)_copyLabel.transform.parent, 408f, 62f, 100f, 44f);
+            _lobbyName = Kit.Label(frame, "RoomName", "", 19f, Kit.Display, Kit.Text, TextAlignmentOptions.Left);
+            Kit.At(_lobbyName.rectTransform, 128f, 111f, 575f, 27f);
+            _lobbyName.richText = false;
+            _lobbyName.textWrappingMode = TextWrappingModes.NoWrap;
+            _lobbyName.overflowMode = TextOverflowModes.Ellipsis;
 
             _seatsTaken = Kit.Label(frame, "SeatsTaken", "", 22f, Kit.Display, Kit.Text, TextAlignmentOptions.Right);
             Kit.At(_seatsTaken.rectTransform, 724f, 46f, 500f, 30f);
@@ -320,7 +348,32 @@ namespace SoulBind.UI
 
             BuildMatchPanel(frame);
             BuildLobbyColors(frame);
+            _readyLabel = Kit.Button(frame, "Ready", "Ready", Kit.ButtonStyle.Primary, ToggleLobbyReady, 18f,
+                distinguishMenuStyles: true);
+            _readyButton = _readyLabel.GetComponentInParent<Button>();
+            Kit.At((RectTransform)_readyButton.transform, 278f, 622f, 205f, 50f);
             _lobbyScreen.SetActive(false);
+        }
+
+        private async void ToggleLobbyReady()
+        {
+            OnlineSession session = OnlineSession.Instance;
+            if (_savingReady || session == null)
+                return;
+            _savingReady = true;
+            _readyButton.interactable = false;
+            try
+            {
+                string error = await session.SetReadyAsync(!session.LocalReady);
+                if (this != null && error != null)
+                    _lobbyStatus.text = error;
+            }
+            finally
+            {
+                _savingReady = false;
+                if (this != null && OnlineSession.Instance == session && session.InSession)
+                    ShowLobby(session, true);
+            }
         }
 
         // Every player can change their own preference without leaving the room.
@@ -422,7 +475,7 @@ namespace SoulBind.UI
             TMP_Text start = Kit.Button(panel, "Start", "Start Match", Kit.ButtonStyle.Primary, StartOnline, 21f,
                 distinguishMenuStyles: true);
             Kit.At((RectTransform)start.transform.parent, 26f, 340f, 278f, 60f);
-            _startButton = start.transform.parent.gameObject;
+            _startButton = start.transform.parent.GetComponent<Button>();
             TMP_Text leave = Kit.Button(panel, "Leave", "Leave room", Kit.ButtonStyle.Secondary, LeaveRoom, 15f,
                 distinguishMenuStyles: true);
             Kit.At((RectTransform)leave.transform.parent, 26f, 412f, 278f, 48f);

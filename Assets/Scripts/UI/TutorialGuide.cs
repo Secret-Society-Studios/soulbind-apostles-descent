@@ -76,8 +76,8 @@ namespace SoulBind.UI
             {
                 Title = "3  Combo: use the cards",
                 Text = $"The play queue glows: Radiance gives +{ElementCombo.RadianceShield} DEF. " +
-                       "Press Play queued cards above End Turn to use the cards.",
-                Allowed = TutorialActions.Cards, Done = Check.EmptyQueue
+                       "Press the ATK / DEF button above End Turn to use the cards.",
+                Allowed = TutorialActions.ResolveCombo, Done = Check.EmptyQueue
             },
             new Step
             {

@@ -34,6 +34,9 @@ namespace SoulBind.UI
         private Match _openingDealMatch;
         private Coroutine _openingDeal;
         private MatchHud _matchHud;
+        private Vector2 _screenLayoutSize;
+        private Vector2Int _screenResolution;
+        private float _screenRightClearance;
         private PlayQueue CardQueue => _matchHud != null ? _matchHud.CardQueue : null;
         public bool IsDealingOpeningHand { get; private set; }
 
@@ -50,13 +53,15 @@ namespace SoulBind.UI
         [SerializeField, Range(0.3f, 1f)] private float mobilePreviewScale = 0.85f;
         [Tooltip("Tick to see the phone preview size while testing in the Editor.")]
         [SerializeField] private bool previewMobileInEditor;
-        [Tooltip("How far above the middle of the screen the card preview sits.")]
+        [Tooltip("Gap between the hovered card and its preview, in canvas pixels.")]
         [SerializeField] private float previewRaise = 40f;
 
         [Header("Hands on the screen")]
         [Tooltip("On: your hand lies along the bottom of the screen with the Capacity bar, and the others' " +
                  "card counts are on their name plates. Off: every hand lies on the table around the board.")]
         [SerializeField] private bool handsOnScreen = true;
+        [Tooltip("Move this RectTransform to place your hand on the HUD. Its pivot marks the bottom of the hand.")]
+        [SerializeField] private RectTransform handAnchor;
         [Tooltip("Your cards' size on a computer screen (1 = 252 pixels tall on a 1080-pixel-high screen).")]
         [SerializeField, Range(0.3f, 1.2f)] private float pcCardScale = 0.8f;
         [Tooltip("Your cards' size on a phone, where the screen is only a few inches tall. Tablets fall between.")]
@@ -64,13 +69,13 @@ namespace SoulBind.UI
         [Tooltip("Tick to see the phone hand size while testing in the Editor.")]
         [SerializeField] private bool handPhoneInEditor;
         [Tooltip("How wide your hand may get at the PC size, in pixels of a 1080-pixel-high screen. " +
-                 "It shrinks with the cards, and never runs under the draw pile or your profile.")]
+                 "It shrinks with the cards and leaves room for the piles and right-side controls.")]
         [SerializeField] private float pcHandWidth = 1300f;
-        [Tooltip("Room kept free on the left (draw pile) and right (your profile), same pixels.")]
+        [Tooltip("Room kept free on the left (draw pile) and right (queue controls), same pixels.")]
         [SerializeField] private float screenLeftClear = 280f, screenRightClear = 360f;
-        [Tooltip("Your hand's middle, left (-) or right (+) of the screen's middle, clear of your profile.")]
+        [Tooltip("Your hand's middle, left (-) or right (+) of the screen's middle.")]
         [SerializeField] private float screenHandOffset = -120f;
-        [SerializeField] private float screenBottomMargin = 12f;
+        [SerializeField] private float screenBottomMargin = 70f;
 
         [Header("Cards on the table")]
         [Tooltip("Height of an opponent's card on the table, in world units (a hex tile is about 1).")]
@@ -184,6 +189,7 @@ namespace SoulBind.UI
         private readonly Vector3[] _corners = new Vector3[4];
         private RectTransform _rect;
         private Camera _camera;
+        private Vector2 _lastHandAnchorPosition;
         private CardFlightLayer _flights;
         private Seat _yours;
         private Match _builtFor;
@@ -195,21 +201,24 @@ namespace SoulBind.UI
         private bool _ready;
         private CardView _hovered;
         private CardView _dragged;
+        private (Vector2 Point, float Height, float Angle, ArcanaId Card, int QueueCount, float Expires) _queueReturn;
+        private ArcanaId? _shownAura; // the card whose aura is on the piece now, null for none
         // The card whose preview stays up after a tap, until the preview itself is tapped.
         private bool _hasPinned;
         private ArcanaId _pinned;
         private CardView _pinnedFace; // the copy that was tapped: another copy of the card stays down
         private CanvasGroup _previewGroup;
         private Camera _previewCamera;
-        // Your Capacity, like an XP bar just above your hand: one pip per point, lit while unspent.
+        // One pip per point of Capacity, lit while unspent.
         private const int MaxCapacityPips = 16;
-        private const float CapacityBarWidth = 600f;
-        private const float CapacityBarHeight = 22f;
-        private const float CapacityGap = 16f; // between the tray and the bar
+        private const float CapacityBarWidth = 340f;
+        private const float CapacityBarHeight = 18f;
+        private const float CapacityGap = 12f;
         private static readonly Color CapacityLit = UiKit.GoldBright;
         private static readonly Color CapacitySpent = new Color(0.10f, 0.09f, 0.08f, 0.9f);
         private readonly List<UnityEngine.UI.Image> _capacityPips = new List<UnityEngine.UI.Image>(MaxCapacityPips);
         private RectTransform _capacityBar;
+        private int _dragCapacityCost;
         private TMP_Text _capacityText;
         // Under a pinned preview: a tap anywhere else closes it, and never reaches the board.
         private GameObject _previewBlocker;
@@ -235,7 +244,7 @@ namespace SoulBind.UI
                     previewReason.rectTransform.SetParent(foreground, false);
                     previewReason.raycastTarget = false;
                 }
-                CenterPreview();
+                ConfigurePreview();
                 _previewBlocker = CreatePreviewBlocker();
                 preview.gameObject.SetActive(false);
             }
@@ -244,15 +253,12 @@ namespace SoulBind.UI
             ShrinkPreviewOnPhones();
         }
 
-        // The preview sits in the middle of the screen, a little high,
-        // so the hand along the bottom stays visible.
-        private void CenterPreview()
+        private void ConfigurePreview()
         {
             var middle = new Vector2(0.5f, 0.5f);
             RectTransform rect = preview.Rect;
             rect.anchorMin = rect.anchorMax = middle;
             rect.pivot = middle;
-            rect.anchoredPosition = new Vector2(0f, previewRaise);
             rect.SetAsLastSibling();
             if (previewReason == null)
                 return;
@@ -261,9 +267,49 @@ namespace SoulBind.UI
             RectTransform reason = previewReason.rectTransform;
             reason.anchorMin = reason.anchorMax = middle;
             reason.pivot = new Vector2(0.5f, 1f);
-            float half = rect.rect.height * 0.5f * rect.localScale.y;
-            reason.anchoredPosition = new Vector2(0f, previewRaise - half - 10f);
             reason.SetAsLastSibling();
+        }
+
+        private void PositionPreview()
+        {
+            if (preview == null || !preview.gameObject.activeInHierarchy)
+                return;
+
+            CardView source = _hovered;
+            if (source == null && _hasPinned && _yours != null)
+            {
+                // Hand slots are reused, so the pinned copy can move when another card leaves.
+                if (_pinnedFace == null || !_pinnedFace.gameObject.activeSelf || _pinnedFace.CardId != _pinned)
+                    _pinnedFace = _yours.Faces.Find(face => face.gameObject.activeSelf && face.CardId == _pinned);
+                source = _pinnedFace;
+            }
+            if (source == null || !source.gameObject.activeInHierarchy)
+                return;
+
+            RectTransform rect = preview.Rect;
+            var parent = (RectTransform)rect.parent;
+            RectTransform card = source.Rect;
+            Vector2 cardTop = RectTransformUtility.WorldToScreenPoint(_camera, card.TransformPoint(card.rect.center));
+            cardTop.y = HighestOnScreen(card, _camera);
+            Rect safe = Screen.safeArea;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, cardTop, _previewCamera, out Vector2 anchor)
+                || !RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, safe.min, _previewCamera, out Vector2 min)
+                || !RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, safe.max, _previewCamera, out Vector2 max))
+                return;
+
+            const float edgeGap = 12f;
+            const float reasonGap = 10f;
+            Vector2 half = Vector2.Scale(rect.rect.size, rect.localScale) * 0.5f;
+            RectTransform reason = previewReason != null ? previewReason.rectTransform : null;
+            bool showReason = reason != null && reason.gameObject.activeSelf;
+            float below = showReason ? reason.rect.height * reason.localScale.y + reasonGap : 0f;
+            float halfWidth = showReason ? Mathf.Max(half.x, reason.rect.width * reason.localScale.x * 0.5f) : half.x;
+            Vector2 position = new Vector2(
+                Mathf.Clamp(anchor.x, min.x + halfWidth + edgeGap, max.x - halfWidth - edgeGap),
+                Mathf.Clamp(anchor.y + previewRaise + below + half.y, min.y + below + half.y + edgeGap, max.y - half.y - edgeGap));
+            rect.anchoredPosition = position;
+            if (showReason)
+                reason.anchoredPosition = position - Vector2.up * (half.y + reasonGap);
         }
 
         // A clear full-screen layer just under the preview.
@@ -313,7 +359,6 @@ namespace SoulBind.UI
         }
 
         // On a phone the big PC preview covers too much of the board, so it is drawn smaller there.
-        // It shrinks toward its right edge, and the "can't play" line moves up to stay just under it.
         private void ShrinkPreviewOnPhones()
         {
             bool phone = Application.isMobilePlatform || (Application.isEditor && previewMobileInEditor);
@@ -326,8 +371,6 @@ namespace SoulBind.UI
                 return;
 
             RectTransform reason = previewReason.rectTransform;
-            float bottom = rect.anchoredPosition.y - rect.rect.height * rect.pivot.y * rect.localScale.y;
-            reason.anchoredPosition = new Vector2(reason.anchoredPosition.x, bottom - 10f);
             reason.sizeDelta = new Vector2(rect.rect.width * rect.localScale.x, reason.sizeDelta.y);
         }
 
@@ -363,15 +406,22 @@ namespace SoulBind.UI
                 return;
             }
 
-            _camera = Camera.main;
             _rect = (RectTransform)transform;
             Canvas canvas = GetComponent<Canvas>();
             if (canvas == null)
                 canvas = gameObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            // Above the piles, so a dragged card passes over them. On the screen, above the pieces too.
-            canvas.sortingOrder = handsOnScreen ? 60 : 6;
-            canvas.worldCamera = _camera;
+            bool onHud = handsOnScreen && ScreenPlane.IsOnOverlay(canvas);
+            if (!onHud)
+            {
+                if (ScreenPlane.IsOnOverlay(canvas))
+                    transform.SetParent(null, false);
+                _camera = Camera.main;
+                canvas.renderMode = RenderMode.WorldSpace;
+                canvas.sortingOrder = handsOnScreen ? 60 : 6;
+                canvas.worldCamera = _camera;
+            }
+            else
+                canvas.sortingOrder = 0;
             if (GetComponent<GraphicRaycaster>() == null)
                 gameObject.AddComponent<GraphicRaycaster>(); // your cards can be hovered, clicked and dragged
 
@@ -387,9 +437,9 @@ namespace SoulBind.UI
                 EventSystem.current.pixelDragThreshold = Mathf.Max(EventSystem.current.pixelDragThreshold,
                     Mathf.RoundToInt(Screen.dpi * 0.08f));
 
-            if (handsOnScreen)
+            if (handsOnScreen && !onHud)
                 ScreenPlane.Fill(_rect, _camera);
-            else
+            else if (!handsOnScreen)
                 PlaceOnTable();
             _ready = true;
             Refresh();
@@ -707,6 +757,23 @@ namespace SoulBind.UI
                 Layout(seat, match, false);
 
                 int slots = seat.SlotCount(maxCardsShown);
+                if (seat.IsYours && added > flying && hand.Count > 0 && _queueReturn.Expires > Time.unscaledTime
+                    && match.AttackCards.Count < _queueReturn.QueueCount && hand[hand.Count - 1] == _queueReturn.Card)
+                {
+                    CardView face = seat.Faces[hand.Count - 1];
+                    if (RectTransformUtility.ScreenPointToWorldPointInRectangle(seat.Root, _queueReturn.Point, _camera, out Vector3 world))
+                    {
+                        face.Rect.position = world;
+                        face.Rect.localScale = Vector3.one * seat.CardScale;
+                        if (handsOnScreen && TableSpot.TryGet(face.Rect, _camera, _corners, out _, out float height) && height > 0f)
+                        {
+                            face.Rect.localScale *= _queueReturn.Height / height;
+                            face.Rect.localRotation = Quaternion.Euler(0f, 0f, _queueReturn.Angle);
+                        }
+                        face.Rect.SetAsLastSibling();
+                    }
+                    ClearQueueReturn();
+                }
                 for (int j = 0; j < flying; j++)
                     FlyToSeat(seat, match, Mathf.Clamp(slots - flying + j, 0, Mathf.Max(0, slots - 1)), hand.Count - flying + j);
             }
@@ -821,30 +888,33 @@ namespace SoulBind.UI
 
         // ---------- Hands on the screen ----------
 
-        // Yours along the bottom, beside your profile. The others' hands are kept (cards still fly from
+        // Yours along the bottom. The others' hands are kept (cards still fly from
         // them) but hidden just above the top edge: their card counts show on their name plates.
         private void PlaceOnScreen(Seat seat, int n, int count)
         {
-            float half = _rect.sizeDelta.y / 2f;
+            float half = _rect.rect.height / 2f;
             if (seat.IsYours)
             {
                 float scale = YourScreenScale();
                 seat.CardScale = scale;
                 float depth = CardHeight * scale + 2f * trayPadding + LabelHeight;
                 seat.Root.sizeDelta = new Vector2(YourHandWidth(scale), depth);
-                float y = -half + screenBottomMargin + depth / 2f - LabelHeight / 2f;
-                seat.Root.anchoredPosition = new Vector2(screenHandOffset, y);
+                Vector2 anchor = HandPosition();
+                seat.Root.anchoredPosition = anchor + Vector2.up * ((depth - LabelHeight) / 2f);
                 return;
             }
 
             seat.CardScale = 0.35f;
-            float width = _rect.sizeDelta.x;
+            float width = _rect.rect.width;
             float x = -width / 2f + width * n / Mathf.Max(1, count);
             seat.Root.sizeDelta = new Vector2(400f, CardHeight * 0.35f);
             seat.Root.anchoredPosition = new Vector2(x, half + CardHeight);
-            CanvasGroup hide = seat.Root.gameObject.AddComponent<CanvasGroup>();
-            hide.alpha = 0f;
-            hide.blocksRaycasts = false;
+            if (seat.Root.GetComponent<CanvasGroup>() == null)
+            {
+                CanvasGroup hide = seat.Root.gameObject.AddComponent<CanvasGroup>();
+                hide.alpha = 0f;
+                hide.blocksRaycasts = false;
+            }
         }
 
         // Phones get smaller cards, computers bigger ones, by how tall the screen really is in inches:
@@ -853,22 +923,61 @@ namespace SoulBind.UI
         {
             if (Application.isEditor && handPhoneInEditor)
                 return phoneCardScale;
+            if (!Application.isMobilePlatform)
+                return pcCardScale;
             float inches = Screen.dpi > 0f ? Screen.height / Screen.dpi : 0f;
             if (inches <= 0f)
-                return Application.isMobilePlatform ? phoneCardScale : pcCardScale;
+                return phoneCardScale;
             float t = Mathf.InverseLerp(3f, 7f, inches);
             return Mathf.Lerp(phoneCardScale, pcCardScale, t);
         }
 
-        // As wide as the PC width allows at this card size, but clear of the draw pile and your profile.
+        // As wide as the PC width allows at this card size, with room for the draw pile and controls.
         private float YourHandWidth(float scale)
         {
             float wanted = pcHandWidth * scale / Mathf.Max(0.01f, pcCardScale);
-            float half = _rect.sizeDelta.x / 2f;
-            float rightClearance = Mathf.Max(screenRightClear, _matchHud != null ? _matchHud.PlayerInfoRightClearance : 0f);
-            float right = 2f * (half - rightClearance - screenHandOffset);
-            float left = 2f * (half - screenLeftClear + screenHandOffset);
+            float half = _rect.rect.width / 2f;
+            float handX = HandPosition().x;
+            float rightClearance = RightClearance();
+            float right = 2f * (half - rightClearance - handX);
+            float left = 2f * (half - screenLeftClear + handX);
             return Mathf.Max(CardWidth * scale, Mathf.Min(wanted, Mathf.Min(left, right)));
+        }
+
+        private float RightClearance() =>
+            Mathf.Max(screenRightClear, _matchHud != null ? _matchHud.RightColumnClearance : 0f);
+
+        private Vector2 HandPosition() => handAnchor != null
+            ? (Vector2)_rect.InverseTransformPoint(handAnchor.position)
+            : new Vector2(screenHandOffset, -_rect.rect.height / 2f + screenBottomMargin);
+
+        private void LateUpdate()
+        {
+            PositionPreview();
+            if (!handsOnScreen || _builtFor == null)
+                return;
+            Vector2 size = _rect.rect.size;
+            Vector2Int resolution = new Vector2Int(Screen.width, Screen.height);
+            if (_screenResolution != resolution)
+            {
+                _screenResolution = resolution;
+                EndDrag();
+            }
+            Vector2 anchor = HandPosition();
+            float clearance = RightClearance();
+            if (size == _screenLayoutSize && anchor == _lastHandAnchorPosition
+                && Mathf.Abs(clearance - _screenRightClearance) < 0.2f)
+                return;
+
+            _screenLayoutSize = size;
+            _lastHandAnchorPosition = anchor;
+            _screenRightClearance = clearance;
+            for (int i = 0; i < _seats.Count; i++)
+            {
+                Seat seat = _seats[i];
+                PlaceOnScreen(seat, i, _seats.Count);
+                Layout(seat, _builtFor, true);
+            }
         }
 
         // Cards standing up from the table only make sense on the table.
@@ -924,7 +1033,7 @@ namespace SoulBind.UI
             rect.GetWorldCorners(Corners);
             float top = float.MinValue;
             for (int i = 0; i < 4; i++)
-                top = Mathf.Max(top, cam.WorldToScreenPoint(Corners[i]).y);
+                top = Mathf.Max(top, RectTransformUtility.WorldToScreenPoint(cam, Corners[i]).y);
             return top;
         }
 
@@ -1035,6 +1144,11 @@ namespace SoulBind.UI
         {
             _capacityPips.Clear();
             _capacityBar = CreateRect("CapacityBar", seat.Root);
+            RectTransform plate = UiKit.Stretch(UiKit.Box(_capacityBar, "Dark Backing",
+                new Color32(18, 15, 19, 255), UiKit.GoldLine, 6f));
+            plate.offsetMin = new Vector2(-10f, -31f);
+            plate.offsetMax = new Vector2(10f, 7f);
+            plate.GetComponent<Image>().raycastTarget = false;
             for (int i = 0; i < MaxCapacityPips; i++)
             {
                 RectTransform pip = CreateRect("Pip" + (i + 1), _capacityBar);
@@ -1062,9 +1176,10 @@ namespace SoulBind.UI
             var text = (TextMeshProUGUI)textRect.gameObject.AddComponent(typeof(TextMeshProUGUI));
             if (UiKit.InterSemiBold != null)
                 text.font = UiKit.InterSemiBold;
-            text.fontSize = 30f;
+            text.fontSize = 20f;
             text.fontStyle = FontStyles.Bold;
-            text.alignment = TextAlignmentOptions.Bottom;
+            text.alignment = TextAlignmentOptions.Center;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
             text.color = CapacityLit;
             text.raycastTarget = false;
             _capacityText = text;
@@ -1095,12 +1210,12 @@ namespace SoulBind.UI
 
             // Use the space reserved for the hand so adding or removing cards cannot resize the bar.
             float width = Mathf.Min(CapacityBarWidth, seat.Root.rect.width);
-            float top = seat.Tray.anchoredPosition.y + seat.Tray.sizeDelta.y / 2f;
+            float bottom = seat.Tray.anchoredPosition.y - seat.Tray.sizeDelta.y / 2f;
             _capacityBar.sizeDelta = new Vector2(width, CapacityBarHeight);
-            _capacityBar.anchoredPosition = new Vector2(0f, top + CapacityGap + CapacityBarHeight / 2f);
+            _capacityBar.anchoredPosition = new Vector2(0f, bottom - CapacityGap - CapacityBarHeight / 2f);
 
             int pips = Mathf.Clamp(maximum, 1, MaxCapacityPips);
-            float gap = 6f;
+            float gap = 2f;
             float pipWidth = (width - gap * (pips - 1)) / pips;
             for (int i = 0; i < _capacityPips.Count; i++)
             {
@@ -1122,21 +1237,39 @@ namespace SoulBind.UI
                     pip.color = on ? lit : CapacitySpent;
             }
 
-            // The number sits above the middle of the bar, like Minecraft's level.
             RectTransform textRect = _capacityText.rectTransform;
-            textRect.sizeDelta = new Vector2(width, 40f);
-            textRect.anchoredPosition = new Vector2(0f, CapacityBarHeight / 2f + 24f);
-            _capacityText.text = $"CAPACITY {remaining}/{maximum}";
-            _capacityText.color = lit;
+            textRect.sizeDelta = new Vector2(CapacityBarWidth, 24f);
+            textRect.anchoredPosition = new Vector2(0f, -CapacityBarHeight / 2f - 15f);
+            string capacityLabel = $"CAPACITY {remaining}/{maximum}";
+            if (_dragged != null)
+                capacityLabel += $"  ·  COST {_dragCapacityCost}";
+            _capacityText.text = capacityLabel;
+            _capacityText.color = yourTurn ? CapacityLit : UiKit.Gold;
+            if (_dragCapacityCost > 0)
+                PulseCapacityCost(remaining);
+        }
+
+        private void PulseCapacityCost(int remaining)
+        {
+            int end = Mathf.Min(remaining, _capacityPips.Count);
+            int start = Mathf.Clamp(remaining - _dragCapacityCost, 0, end);
+            float amount = GraphicsQuality.AnimateUi
+                ? 0.5f + 0.5f * Mathf.Cos(Time.unscaledTime * 10f)
+                : 1f;
+            Color tint = Color.Lerp(new Color(0.30f, 0.20f, 0.16f), new Color(1f, 0.63f, 0.24f), amount);
+            for (int i = start; i < end; i++)
+                _capacityPips[i].color = tint;
         }
 
         // ---------- Your cards: lifting, hovering, clicking and dragging ----------
 
         private void Update()
         {
-            if (_dragged != null && matchController.GetUnplayableReason(_dragged.CardId) != null)
+            if (_dragged != null && !CanDrag(_dragged.CardId))
                 EndDrag();
             if (matchController != null && matchController.IsPaused) return;
+            if (_dragCapacityCost > 0 && matchController.CurrentMatch is Match dragMatch && dragMatch.CurrentCapacity != null)
+                PulseCapacityCost(dragMatch.CurrentCapacity.Remaining);
             if (!_playingCard && _playOrder.Count > 0)
                 PlayNextCard();
             TickSwapMarks(Time.unscaledDeltaTime);
@@ -1467,12 +1600,14 @@ namespace SoulBind.UI
         // Picks a playable card up to drag it to the queue.
         private void OnDragStarted(CardView card, PointerEventData eventData)
         {
-            // Cards that can't be played (dimmed) stay in the hand.
-            if (_dragged != null || matchController.GetUnplayableReason(card.CardId) != null
-                || matchController.IsChoosingComboTarget)
+            if (_dragged != null || !CanDrag(card.CardId))
                 return;
 
             _dragged = card;
+            _dragCapacityCost = CardCatalog.Get(card.CardId).Cap;
+            if (_yours != null)
+                ShowCapacity(_yours, matchController.CurrentMatch);
+            _shownAura = null;
             matchController.SetDraggedAttackCard(card.CardId);
             _hasPinned = false; // the board should be clear while dragging
             EndHover();
@@ -1480,6 +1615,9 @@ namespace SoulBind.UI
             card.GetComponent<CanvasGroup>().blocksRaycasts = false;
             FollowPointer(card, eventData);
         }
+
+        private bool CanDrag(ArcanaId card) => !matchController.IsChoosingComboTarget && !matchController.IsMenuOpen
+            && matchController.GetUnplayableReason(card) == null;
 
         // Moves the dragged card with the pointer.
         private void OnDragged(CardView card, PointerEventData eventData)
@@ -1493,10 +1631,17 @@ namespace SoulBind.UI
         {
             if (card != _dragged)
                 return;
+            if (handsOnScreen && _screenResolution != new Vector2Int(Screen.width, Screen.height))
+            {
+                EndDrag();
+                return;
+            }
             PlayQueue queue = CardQueue;
             bool overQueue = queue != null && queue.ContainsDrop(eventData.position);
             EndDrag();
 
+            if (matchController.GetUnplayableReason(card.CardId) != null)
+                return;
             if (overQueue)
             {
                 matchController.DropCardOnQueue(card.CardId);
@@ -1515,7 +1660,7 @@ namespace SoulBind.UI
         }
 
         // True when the point is over your hand area.
-        private bool IsOverYourHand(Vector2 screenPoint, Camera eventCamera)
+        internal bool IsOverYourHand(Vector2 screenPoint, Camera eventCamera)
         {
             if (_yours == null || _yours.Tray == null)
                 return false;
@@ -1530,11 +1675,21 @@ namespace SoulBind.UI
                     eventData.pressEventCamera != null ? eventData.pressEventCamera : _camera, out Vector3 world))
                 card.Rect.position = world;
 
+            bool overPile = discardPile != null && discardPile.ContainsScreenPoint(eventData.position);
+            bool playable = matchController.GetUnplayableReason(card.CardId) == null;
             if (discardPile != null)
-                discardPile.SetDragging(true, discardPile.ContainsScreenPoint(eventData.position));
+                discardPile.SetDragging(playable ? card.CardId : (ArcanaId?)null, overPile);
             PlayQueue queue = CardQueue;
+            bool overQueue = queue != null && queue.ContainsDrop(eventData.position);
             if (queue != null)
-                queue.ShowDropGuide(true, queue.ContainsDrop(eventData.position));
+                queue.ShowDropGuide(playable, overQueue);
+            // Only an aura while dragging (no animation); ask the controller only when it changes.
+            ArcanaId? wanted = playable && overQueue && !overPile ? card.CardId : (ArcanaId?)null;
+            if (wanted != _shownAura)
+            {
+                _shownAura = wanted;
+                matchController.ShowCardAuraOnAvatar(wanted);
+            }
         }
 
         // Ends the drag so the card catches taps again.
@@ -1546,14 +1701,33 @@ namespace SoulBind.UI
             if (group != null)
                 group.blocksRaycasts = true;
             _dragged = null;
+            _dragCapacityCost = 0;
+            if (_yours != null && matchController != null && matchController.CurrentMatch != null)
+                ShowCapacity(_yours, matchController.CurrentMatch);
             if (matchController != null)
+            {
                 matchController.SetDraggedAttackCard(null);
+                matchController.ShowCardAuraOnAvatar(null);
+            }
+            _shownAura = null;
             PlayQueue queue = CardQueue;
             if (queue != null)
                 queue.ShowDropGuide(false);
             if (discardPile != null)
-                discardPile.SetDragging(false, false);
+                discardPile.SetDragging(null);
         }
+
+        internal void TrackQueueReturn(RectTransform source, ArcanaId card, int count)
+        {
+            Canvas canvas = source.GetComponentInParent<Canvas>().rootCanvas;
+            Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            if (!TableSpot.TryGet(source, camera, _corners, out _, out float height, out float angle))
+                return;
+            Vector2 center = RectTransformUtility.WorldToScreenPoint(camera, source.TransformPoint(source.rect.center));
+            _queueReturn = (center, height, angle, card, count, Time.unscaledTime + 5f);
+        }
+
+        internal void ClearQueueReturn() => _queueReturn = default;
 
         // ---------- Flying cards ----------
 

@@ -59,6 +59,9 @@ namespace SoulBind.Tests.EditMode
             Assert.IsFalse(MatchCommand.TryDecode(buffer, 0, out _));
             Assert.IsFalse(MatchCommand.TryDecode(new byte[3], 0, out _), "Too short");
 
+            buffer[0] = 8; // The retired discard command must stay invalid.
+            Assert.IsFalse(MatchCommand.TryDecode(buffer, 0, out _));
+
             buffer[0] = (byte)CommandKind.PlayCard;
             buffer[5] = 99; // no such card
             Assert.IsFalse(MatchCommand.TryDecode(buffer, 0, out _));

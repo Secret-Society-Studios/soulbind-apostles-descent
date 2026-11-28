@@ -43,7 +43,7 @@ namespace SoulBind.UI
         private const float SoulsBarTop = 72f;
         private const float SoulsBarHeight = 16f;
 
-        private const float BuffListGap = 6f;      // between the buff list and the panel
+        private const float BuffListGap = 6f;
         private static readonly Color BuffListBackground = new Color(0.07f, 0.06f, 0.05f, 0.85f);
 
         private bool _hasPortrait;
@@ -53,6 +53,8 @@ namespace SoulBind.UI
         public static readonly Vector2 ReadableSize = new Vector2(420f, 207f);
         private RectTransform _soulsFill;
         private RectTransform _shieldFill;
+        private RectTransform _soulLockBadge;
+        private RectTransform _corruptionBadge;
         private TMP_Text _soulsText;
         private Image _vesselImage;
         private Image _corruptionImage;
@@ -100,6 +102,11 @@ namespace SoulBind.UI
             _vesselImage = FillImage(vesselFill);
             _corruptionImage = FillImage(corruptionFill);
             _soulsImage = FillImage(_soulsFill);
+            if (vesselFill != null)
+                _corruptionBadge = ApostleBarStatus.Create((RectTransform)vesselFill.parent, "CORRUPTED",
+                    ApostleBarStatus.CorruptedTint, 68f, 16f);
+            if (_soulsFill != null)
+                _soulLockBadge = ApostleBarStatus.Create((RectTransform)_soulsFill.parent, "LOCK", UiKit.GoldBright, 38f, 16f);
         }
 
         // The Souls bar is a copy of the Vessel bar, made at runtime so the HUD needs no rebuild.
@@ -125,8 +132,7 @@ namespace SoulBind.UI
 
         }
 
-        // Buffs in force or starting next round, one a line, left of the panel (the action buttons fill
-        // the space above it). Made at runtime so the HUD needs no rebuild, and it never catches clicks.
+        // Buffs in force or starting next round, one per line beside the player panel.
         private void CreateBuffList()
         {
             if (_buffList != null)
@@ -168,23 +174,34 @@ namespace SoulBind.UI
             _buffList.SetActive(false);
         }
 
-        /// <summary>A larger layout for the local player's bottom-right panel.</summary>
+        /// <summary>A larger layout for the local player's corner panel.</summary>
         public void UseReadableLayout()
         {
             if (_readableLayout)
                 return;
             _readableLayout = true;
-            _hudArt = ApostleHudArt.Create((RectTransform)transform, ApostleId, ReadableSize.x,
-                colorStripe != null ? colorStripe.sprite : null, true);
+            var rect = (RectTransform)transform;
+            _hudArt = ApostleHudArt.Create(rect, ApostleId, ReadableSize.x,
+                colorStripe != null ? colorStripe.sprite : null, alwaysExpanded: true);
+            var buffs = (RectTransform)_buffList.transform;
+            buffs.pivot = new Vector2(0f, 1f);
+            buffs.anchoredPosition = new Vector2(0f, -BuffListGap);
+            float artLift = 0f;
             if (_hudArt != null)
             {
+                var artRect = (RectTransform)_hudArt.transform;
+                artLift = 170f - artRect.anchoredPosition.y;
+                artRect.anchoredPosition += Vector2.up * artLift;
+                buffs.anchoredPosition += Vector2.up * artLift;
                 foreach (Transform child in transform)
                     if (child != _hudArt.transform && child != _buffList.transform &&
                         (statusText == null || child != statusText.transform))
                         child.gameObject.SetActive(false);
-                if (background != null) { background.sprite = null; background.color = Color.clear; background.raycastTarget = true; }
+                // The readable layout is your own panel. Its invisible background covered 420 x 207, far more
+                // than the art, and swallowed board taps under the empty part. You never pick yourself as a
+                // combo target (the only use of a portrait click), so it doesn't need to catch clicks at all.
+                if (background != null) { background.sprite = null; background.color = Color.clear; background.raycastTarget = false; }
             }
-            RectTransform rect = (RectTransform)transform;
             rect.sizeDelta = ReadableSize;
             LayoutElement layout = GetComponent<LayoutElement>();
             if (layout != null)
@@ -197,11 +214,18 @@ namespace SoulBind.UI
             PlaceReadableText(nameText, 12f, 10f, 220f, 26f, 20f, TextAlignmentOptions.Left);
             PlaceReadableText(statusText, 240f, 12f, 128f, 22f, 14f, TextAlignmentOptions.Right);
             PlaceReadableBar(vesselFill, vesselText, 42f, 286f);
+            if (vesselText != null)
+            {
+                vesselText.enableAutoSizing = true;
+                vesselText.fontSizeMin = 13f;
+                vesselText.fontSizeMax = 20f;
+                vesselText.overflowMode = TextOverflowModes.Ellipsis;
+            }
             PlaceReadableBar(corruptionFill, corruptionText, 76f, 286f);
             PlaceReadableBar(_soulsFill, _soulsText, 110f, 286f);
             PlaceReadableText(statsText, 278f, 110f, 90f, 28f, 20f, TextAlignmentOptions.Right);
             if (_hudArt != null)
-                PlaceReadableText(statusText, 140f, -26f, 228f, 22f, 14f, TextAlignmentOptions.Right);
+                PlaceReadableText(statusText, 140f, -26f - artLift, 228f, 22f, 14f, TextAlignmentOptions.Right);
         }
 
         private static void PlaceReadableBar(RectTransform fill, TMP_Text label, float top, float width)
@@ -284,6 +308,8 @@ namespace SoulBind.UI
             ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
             SetFill(vesselFill, _vesselImage, healthEnd);
             ApostleHealthDisplay.ShowShield(_shieldFill, vesselFill, healthEnd, shieldEnd);
+            ApostleBarStatus.Show(_corruptionBadge, !apostle.IsEliminated && apostle.IsCorrupted);
+            ApostleBarStatus.Show(_soulLockBadge, !apostle.IsEliminated && apostle.IsSoullocked);
             if (vesselText != null)
                 vesselText.text = $"Vessel {vessel}/{GameConstants.MaxVessel}{ApostleHealthDisplay.ShieldAmount(defense)}";
 
@@ -296,11 +322,7 @@ namespace SoulBind.UI
 
             SetFill(_soulsFill, _soulsImage, (float)souls / GameConstants.SoulsToAwaken);
             if (_soulsText != null)
-            {
-                _soulsText.text = apostle.IsSoullocked
-                    ? $"Souls {souls}/{GameConstants.SoulsToAwaken}  LOCKED"
-                    : $"Souls {souls}/{GameConstants.SoulsToAwaken}";
-            }
+                _soulsText.text = $"Souls {souls}/{GameConstants.SoulsToAwaken}";
 
             if (statsText != null)
                 statsText.text = _soulsFill != null ? string.Empty : $"Souls {souls}/{GameConstants.SoulsToAwaken}";

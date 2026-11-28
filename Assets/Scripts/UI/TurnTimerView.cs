@@ -17,7 +17,7 @@ namespace SoulBind.UI
     public sealed class TurnTimerView : MonoBehaviour
     {
         // Sizes in canvas pixels (the canvas is 1920 x 1080).
-        private const float TurnIconWidth = 110f;
+        private const float TurnIconWidth = 58f;
         private const float WarnSeconds = 10f;  // red from here down
         private const float PulseSeconds = 5f;  // and pulsing from here down
 
@@ -28,10 +28,6 @@ namespace SoulBind.UI
         private RectTransform _fill;
         private Image _fillImage;
         private TMP_Text _seconds;
-        private TMP_Text _direction;
-        private Match _directionMatch;
-        private int _directionChooser;
-        private float _directionClearAt;
         private int _shownSeconds = -1;  // -1 = nothing shown yet
         private readonly List<int> _remainingTurns = new List<int>(6);
         private readonly RectTransform[] _turnChips = new RectTransform[6];
@@ -50,17 +46,11 @@ namespace SoulBind.UI
         // Creates the turn timer on the HUD.
         public static TurnTimerView Create(RectTransform turnPanel, MatchController controller)
         {
-            RectTransform rect = Kit.At(Kit.CreateRect("TurnTimer", turnPanel), 14f, 6f, 76f, 64f);
+            RectTransform rect = Kit.At(Kit.CreateRect("TurnTimer", turnPanel), turnPanel.rect.width - 90f, -3f, 76f, 60f);
             TurnTimerView view = rect.gameObject.AddComponent<TurnTimerView>();
             view._controller = controller;
             view.Build(rect);
             view.BuildOrder(turnPanel);
-            view._direction = Kit.Label(turnPanel, "DirectionCallout", "", 19f, Kit.InterBold, Kit.GoldBright);
-            Kit.At(view._direction.rectTransform, 0f, -28f, turnPanel.rect.width, 26f);
-            view._direction.outlineColor = new Color32(12, 6, 11, 255);
-            view._direction.outlineWidth = 0.24f;
-            controller.StateChanged += view.RefreshDirection;
-            view.RefreshDirection();
             return view;
         }
 
@@ -77,7 +67,7 @@ namespace SoulBind.UI
             Kit.At(_seconds.rectTransform, 0f, 8f, 76f, 34f);
 
             // The bar along the bottom: a dark track and a fill that shrinks from the right.
-            RectTransform track = Kit.At(Kit.CreateRect("Track", root), 4f, 52f, 68f, 4f);
+            RectTransform track = Kit.At(Kit.CreateRect("Track", root), 4f, 46f, 68f, 4f);
             Image trackImage = track.gameObject.AddComponent<Image>();
             trackImage.color = Kit.Inset;
             trackImage.raycastTarget = false;
@@ -106,8 +96,8 @@ namespace SoulBind.UI
                     source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
                 _facePortrait.name = "ApostleFacePortrait";
             }
-            _orderRoot = Kit.At(Kit.CreateRect("ApostleTurnQueue", turnPanel), 350f, 6f,
-                TurnIconWidth * _turnChips.Length, 64f);
+            _orderRoot = Kit.At(Kit.CreateRect("ApostleTurnQueue", turnPanel), 14f, 56f,
+                TurnIconWidth * _turnChips.Length, 46f);
             _orderGroup = _orderRoot.gameObject.AddComponent<CanvasGroup>();
             _orderGroup.blocksRaycasts = false;
             _orderGroup.interactable = false;
@@ -115,23 +105,23 @@ namespace SoulBind.UI
             for (int i = 0; i < _turnChips.Length; i++)
             {
                 RectTransform chip = Kit.At(Kit.CreateRect("Turn" + i, _orderRoot),
-                    i * TurnIconWidth, 0f, TurnIconWidth, 64f);
+                    i * TurnIconWidth, 0f, TurnIconWidth, 46f);
                 _turnChips[i] = chip;
                 _turnPositions[i] = Kit.Label(chip, "Position", "", 13f, Kit.InterBold, Kit.Soft, TextAlignmentOptions.Left);
-                Kit.At(_turnPositions[i].rectTransform, 43f, 9f, 67f, 20f);
+                Kit.At(_turnPositions[i].rectTransform, 27f, 3f, 31f, 20f);
                 RectTransform portrait = Kit.Box(chip, "Portrait", Kit.Inset, Kit.Line, 8f, 2f);
-                Kit.At(portrait, 0f, 13f, 36f, 36f);
+                Kit.At(portrait, 0f, 0f, 25f, 25f);
                 Kit.UseFrame(portrait);
                 portrait.GetComponent<Image>().raycastTarget = false;
                 _turnBorders[i] = portrait.Find("Border").GetComponent<Image>();
-                RectTransform art = Kit.At(Kit.CreateRect("Apostle", portrait), 3f, 3f, 30f, 30f);
+                RectTransform art = Kit.At(Kit.CreateRect("Apostle", portrait), 2f, 2f, 21f, 21f);
                 _turnIcons[i] = art.gameObject.AddComponent<Image>();
                 _turnIcons[i].preserveAspect = true;
                 _turnIcons[i].raycastTarget = false;
                 _turnInitials[i] = Kit.Label(portrait, "Initial", "", 16f, Kit.Display, Kit.Text);
                 Kit.Stretch(_turnInitials[i].rectTransform);
                 _turnNames[i] = Kit.Label(chip, "Name", "", 14f, Kit.InterSemiBold, Kit.Text, TextAlignmentOptions.Left);
-                Kit.At(_turnNames[i].rectTransform, 43f, 29f, 65f, 22f);
+                Kit.At(_turnNames[i].rectTransform, 0f, 25f, 53f, 18f);
                 _turnNames[i].textWrappingMode = TextWrappingModes.NoWrap;
                 _turnNames[i].overflowMode = TextOverflowModes.Ellipsis;
             }
@@ -144,11 +134,6 @@ namespace SoulBind.UI
             var match = _controller != null ? _controller.CurrentMatch : null;
             bool visible = match != null && !match.IsOver;
             bool running = _controller != null && _controller.IsTurnTimerRunning;
-            if (_directionClearAt > 0f && Time.unscaledTime >= _directionClearAt)
-            {
-                _directionClearAt = 0f;
-                _direction.text = string.Empty;
-            }
             _group.alpha = visible && running ? 1f : 0f;
             _orderGroup.alpha = visible ? 1f : 0f;
             if (!visible)
@@ -181,36 +166,6 @@ namespace SoulBind.UI
             {
                 _shownSeconds = whole;
                 _seconds.SetText("{0}s", whole);
-            }
-        }
-
-        private void RefreshDirection()
-        {
-            if (StrikeDisplay.Active)
-                return;
-            Match match = _controller.CurrentMatch;
-            if (match != _directionMatch || match == null || match.IsOver)
-            {
-                _directionMatch = match;
-                _directionChooser = 0;
-                _directionClearAt = 0f;
-                _direction.text = string.Empty;
-            }
-            if (match == null || match.IsOver)
-                return;
-            if (match.IsAwaitingPhaseStart)
-            {
-                _directionChooser = match.GetNextPhaseChooserId();
-                _directionClearAt = 0f;
-                _direction.text = _controller.IsLocalPhaseChooser ? "You choose the turn direction"
-                    : $"{PlayerNames.Get(_directionChooser)} is choosing the turn direction";
-            }
-            else if (_directionChooser != 0)
-            {
-                string name = _directionChooser == _controller.ViewerId ? "You" : PlayerNames.Get(_directionChooser);
-                _direction.text = $"{name} chose {match.Turns.Direction}";
-                _directionClearAt = Time.unscaledTime + MotionStyle.Seconds(3f);
-                _directionChooser = 0;
             }
         }
 
@@ -275,8 +230,6 @@ namespace SoulBind.UI
 
         private void OnDestroy()
         {
-            if (_controller != null)
-                _controller.StateChanged -= RefreshDirection;
             if (_orderRoot != null)
                 Destroy(_orderRoot.gameObject);
             if (_facePortrait != null)

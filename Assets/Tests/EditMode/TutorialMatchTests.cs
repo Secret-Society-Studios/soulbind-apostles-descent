@@ -52,8 +52,20 @@ namespace SoulBind.Tests.EditMode
             Assert.AreEqual(TutorialMatch.StartingSouls, Get(match, TutorialMatch.YouId).Souls);
         }
 
+        [TestCase(false, 0, ArcanaId.Chariot, false)]
+        [TestCase(false, 0, ArcanaId.Magician, true)]
+        [TestCase(false, 1, ArcanaId.Magician, false)]
+        [TestCase(false, 1, ArcanaId.Lovers, true)]
+        [TestCase(true, 0, ArcanaId.Chariot, true)]
+        [TestCase(true, 1, ArcanaId.Magician, true)]
+        [TestCase(true, 2, ArcanaId.Magician, false)]
+        public void LessonOnlyAcceptsTheNextCard(bool attack, int queued, ArcanaId card, bool allowed)
+        {
+            Assert.AreEqual(allowed, TutorialMatch.CanQueueCard(attack, queued, card));
+        }
+
         [Test]
-        public void WholeScript_EndsAwakened()
+        public void WholeScript_EndsInAscension()
         {
             TutorialMatch.Setup setup = Make();
             Match match = setup.Match;
@@ -81,6 +93,30 @@ namespace SoulBind.Tests.EditMode
             Assert.AreEqual(GameConstants.SoulsToAwaken, you.Souls);
             Assert.IsTrue(match.Ascension.HasAwakened);
             Assert.AreEqual(TutorialMatch.YouId, match.Ascension.AwakenedId);
+
+            // The third round can end before there is enough Capacity to reach Ascension.
+            for (int turn = 0; turn < 8 && !match.IsOver; turn++)
+            {
+                if (match.IsAwaitingPhaseStart)
+                    match.BeginNextPhase(TurnDirection.Forward);
+                if (match.CurrentApostle.Id == TutorialMatch.YouId)
+                {
+                    var reachable = new List<HexCoord>();
+                    match.GetReachableTiles(reachable);
+                    HexCoord closest = you.Position;
+                    foreach (HexCoord tile in reachable)
+                    {
+                        if (HexCoord.Distance(tile, match.Ascension.Tile) < HexCoord.Distance(closest, match.Ascension.Tile))
+                            closest = tile;
+                    }
+                    if (closest != you.Position)
+                        WalkTo(match, closest);
+                }
+                if (!match.IsOver)
+                    match.EndTurn();
+            }
+            Assert.AreEqual(MatchEndReason.Ascension, match.EndReason);
+            Assert.AreEqual(TutorialMatch.YouId, match.WinnerId);
         }
 
         // A free tile next to both, so one step puts you beside the enemy.

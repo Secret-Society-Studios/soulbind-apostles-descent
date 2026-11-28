@@ -185,6 +185,8 @@ namespace SoulBind.Managers
             int stolenSouls = 0;
             int soulChips = 0;
             int attackerId = CurrentMatch.Battlefield.Apostles[_lungeIndex].Id;
+            Camera camera = Camera.main;
+            Vector3 screenRight = camera != null ? camera.transform.right : Vector3.right;
 
             for (int h = 0; h < _impactViews.Count; h++)
             {
@@ -221,11 +223,13 @@ namespace SoulBind.Managers
                     continue;
 
                 _defended[view] = StrikeDisplay.ShownDefense(CurrentMatch.Battlefield.Apostles[view]) > 0;
+                bool slashPlayed = PlayArcanaOnPiece(ArcanaEffect.Slash, _views[view],
+                    flip: Vector3.Dot(_lungeDirection, screenRight) < 0f);
                 Vector3 above = _discTargets[view] + new Vector3(0f, 0.45f, -2f); // in front of the standing pieces
                 if (damage > 0)
                 {
                     _views[view].PlayDamaged(-_lungeDirection);
-                    if (_effects != null)
+                    if (!slashPlayed && _effects != null)
                         _effects.Strike(_discTargets[view], _lungeDirection, apostleDiameter * 1.4f);
                     if (_numbers != null)
                         _numbers.Show(above, breakthrough ? $"<color=#A9D8FF>DEF broken</color>\n{-damage}" : (-damage).ToString(),
@@ -248,7 +252,6 @@ namespace SoulBind.Managers
                 if (_numbers != null)
                 {
                     Vector3 above = _discTargets[_lungeIndex] + new Vector3(0f, 0.45f, -2f);
-                    Camera camera = Camera.main;
                     above += (camera != null ? camera.transform.up : Vector3.up) * 0.65f;
                     string unit = stolenSouls == 1 ? "Soul" : "Souls";
                     _numbers.Show(above, $"{stolenSouls} {unit} stolen", new Color(1f, 0.81f, 0.33f),
@@ -277,10 +280,10 @@ namespace SoulBind.Managers
             if (CurrentMatch == null)
                 return;
 
-            // Damage and stolen Souls already played. Any other stat changes still get their usual cues.
+            // Damage already played. Keep positive Vessel changes so healing can still get its cue.
             IReadOnlyList<ApostleState> apostles = CurrentMatch.Battlefield.Apostles;
             for (int i = 0; i < apostles.Count && i < _lastVessel.Length; i++)
-                _lastVessel[i] = apostles[i].Vessel;
+                _lastVessel[i] = Mathf.Min(_lastVessel[i], apostles[i].Vessel);
 
             SyncViews(); // anyone eliminated falls now
             boardView.ShowAscensionTile(CurrentMatch.Ascension.HasAwakened, CurrentMatch.Ascension.Tile);

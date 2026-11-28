@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System;
 using SoulBind.Core;
 using TMPro;
 using UnityEngine;
@@ -11,101 +11,50 @@ namespace SoulBind.UI
 
     /// <summary>
     /// The How to Play popup, opened from main-menu Settings or the match's Menu.
-    /// Tabs across the top (Goal, Turn, Cards, Combos, Corruption, Tiles); each has a small
-    /// demo to tap, a Reset button, a short rules paragraph, and Back / Close / Next.
+    /// Six pages (Goal, Turn, Stats, Tiles, Elements, Cards): a tab strip on top, a picture box,
+    /// a short caption, and Close / page dots / Next underneath. Each picture is drawn from the
+    /// game's own art slots and falls back to drawn shapes when a slot is empty.
     /// Built at runtime under the canvas it is opened on, once, and reused.
-    /// The numbers in the text come from GameConstants and the card list, so they stay true.
+    /// Every number comes from GameConstants, ElementCombo and CardCatalog, so the text stays true.
     /// </summary>
     public sealed class HelpPopup : MonoBehaviour
     {
         // Sizes in canvas pixels (the canvas is 1920 x 1080).
         private const float BoxWidth = 1160f;
-        private const float BoxHeight = 780f;
-        private const float DemoWidth = 1060f;
-        private const float DemoHeight = 330f;
-        private const float ChipWidth = 190f;
-        private const float ChipHeight = 86f;
-        private const float HandRowY = 58f;   // the hand's row in the Cards and Combos demos
-        private const float QueueRowY = -52f; // the queue's row, under it
-        private const int ChipCount = 4;
+        private const float BoxHeight = 760f;
+        private const float Margin = 60f;
+        private const float ContentWidth = BoxWidth - 2f * Margin; // 1040
+        private const float TabHeight = 56f;
+        private const float PictureTop = 96f;
+        private const float PictureHeight = 380f;
+        private const float CaptionTop = 492f;
+        private const float CaptionHeight = 130f;
+        private const float FooterTop = 650f;
+        private const float FooterHeight = 64f;
+        private const int LitPips = 5; // how many pips the Turn picture shows as still unspent
 
-        private static readonly Color DimColor = UiKit.Scrim;
-        private static readonly Color DemoColor = UiKit.Inset;
-        private static readonly Color ChipColor = UiKit.Raised;
-        private static readonly Color SubText = UiKit.Soft;
-        private static readonly Color SoulsColor = UiKit.Gold;
-        private static readonly Color CorruptionColor = UiKit.Corruption;
-        private static readonly Color CorruptedColor = UiKit.SevereCorruption;
-        private static readonly Color VesselColor = UiKit.Vessel;
+        private static readonly string[] TabNames = { "GOAL", "TURN", "STATS", "TILES", "ELEMENTS", "CARDS" };
+        private static readonly string[] ElementNames = { "RADIANCE", "CELESTE", "CRIMSON", "NOCTURNE" };
+
+        // The board's own tile colours (BoardView's defaults), so the Tiles picture matches the map.
+        private static readonly Color HealColor = new Color(0.90f, 0.40f, 0.45f);
         private static readonly Color PurifyColor = new Color(0.50f, 0.75f, 0.95f);
-        private static readonly Color FactColor = UiKit.Raised;
-        private const int MaxFacts = 4;
-        private const float FactsTop = 165f + DemoHeight + 22f; // below the demo, from the box's top
-        private const float FactHeight = 150f;
-        private const float FactGap = 14f;
+        private static readonly Color SoulColor = new Color(0.68f, 0.45f, 0.90f);
 
-        private enum Demo { Goal, Turn, Cards, Combos, Corruption, Tiles }
+        private static readonly Color StoneColor = new Color(0.42f, 0.40f, 0.38f);
+        private static readonly Color StoneSide = new Color(0.22f, 0.20f, 0.19f);
+        private static readonly Color DimDot = new Color(UiKit.Line.r, UiKit.Line.g, UiKit.Line.b, 1f);
 
-        private sealed class Tab
-        {
-            public string Name;
-            public string Instruction;
-            public Fact[] Facts;
-            public Demo Demo;
-        }
-
-        // One key rule as a small card: a big coloured number or word, and one short line under it.
-        private sealed class Fact
-        {
-            public string Big;
-            public string Line;
-            public Color Color;
-
-            public Fact(string big, string line, Color color)
-            {
-                Big = big;
-                Line = line;
-                Color = color;
-            }
-        }
-
-        private sealed class FactCard
-        {
-            public RectTransform Rect;
-            public Image Stripe;
-            public TMP_Text Big;
-            public TMP_Text Line;
-        }
-
-        private sealed class Chip
-        {
-            public RectTransform Rect;
-            public Image Background;
-            public Image Ring;
-            public TMP_Text Label;
-        }
-
-        // The demo cards, read from the card list.
-        private static readonly ArcanaId[] CardsDemo = { ArcanaId.Magician, ArcanaId.Death, ArcanaId.Star, ArcanaId.Fool };
-        private static readonly ArcanaId[] CombosDemo = { ArcanaId.Magician, ArcanaId.Empress, ArcanaId.Chariot, ArcanaId.Strength };
-
-        private Tab[] _tabs;
-        private readonly Chip[] _chips = new Chip[ChipCount];
-        private readonly Image[] _tabImages = new Image[6];
-        private readonly List<int> _queue = new List<int>(ChipCount); // chip indices, in play order
-        private TMP_Text _instruction;
-        private TMP_Text _info;
-        private readonly FactCard[] _facts = new FactCard[MaxFacts];
+        private readonly Image[] _tabFills = new Image[6];
+        private readonly TMP_Text[] _tabLabels = new TMP_Text[6];
+        private readonly Image[] _dots = new Image[6];
+        private readonly RectTransform[] _pages = new RectTransform[6];
+        private string[] _captions;
+        private TMP_Text _caption;
         private TMP_Text _nextLabel;
-        private GameObject _back;
-        private GameObject _bar;
-        private RectTransform _barFill;
-        private Image _barFillImage;
-        private TMP_Text _barText;
-        private int _tab;
-        private int _step;
+        private int _page;
 
-        /// <summary>Opens the popup on this canvas (made the first time), at the first tab.</summary>
+        /// <summary>Opens the popup on this canvas (made the first time), always on the Goal page.</summary>
         public static void Open(Transform canvasRoot)
         {
             if (canvasRoot == null)
@@ -114,558 +63,473 @@ namespace SoulBind.UI
             HelpPopup popup = existing != null ? existing.GetComponent<HelpPopup>() : Create(canvasRoot);
             popup.gameObject.SetActive(true);
             popup.transform.SetAsLastSibling();
-            popup.ShowTab(0);
+            popup.ShowPage(0);
         }
 
         // Builds the popup once under the canvas.
         private static HelpPopup Create(Transform canvasRoot)
         {
-            var go = new GameObject("HelpPopup", typeof(RectTransform));
-            go.layer = canvasRoot.gameObject.layer;
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(canvasRoot, false);
-            Stretch(rect);
-            UiKit.OnTop(go); // over the play queue, name plates and hand, which have their own canvases
-            HelpPopup popup = go.AddComponent<HelpPopup>();
-            popup._tabs = BuildTabs();
+            RectTransform rect = UiKit.CreateRect("HelpPopup", canvasRoot);
+            UiKit.Stretch(rect);
+            UiKit.OnTop(rect.gameObject); // over the play queue, name plates and hand, which have their own canvases
+            HelpPopup popup = rect.gameObject.AddComponent<HelpPopup>();
             popup.Build(rect);
             return popup;
         }
 
-        // ---------- The text ----------
+        // ---------- Pages and buttons ----------
 
-        // The help topics, each with its facts and demo.
-        private static Tab[] BuildTabs()
+        // Shows one page: lights its tab and dot, swaps the picture and the caption.
+        private void ShowPage(int index)
         {
-            Color gold = GothicTheme.GoldBright;
-            return new[]
+            _page = Mathf.Clamp(index, 0, _pages.Length - 1);
+            for (int i = 0; i < _pages.Length; i++)
             {
-                new Tab
-                {
-                    Name = "Goal", Demo = Demo.Goal,
-                    Instruction = "1. Tap the enemy to steal a Soul",
-                    Facts = new[]
-                    {
-                        new Fact($"{GameConstants.SoulsToAwaken} Souls", "Reach it to become Awakened, then step on the Ascension tile to win.", SoulsColor),
-                        new Fact("Last one", "Or be the last Apostle standing.", gold),
-                        new Fact($"{GameConstants.StartingVessel} Vessel", "Your health. At 0 you are out.", VesselColor),
-                    },
-                },
-                new Tab
-                {
-                    Name = "Turn", Demo = Demo.Turn,
-                    Instruction = "Tap each step of a turn",
-                    Facts = new[]
-                    {
-                        new Fact($"{GameConstants.Phase1Capacity} · {GameConstants.Phase2To3Capacity} · {GameConstants.Phase4PlusCapacity}",
-                            "Capacity each turn: Phase 1, Phases 2-3, Phase 4 on.", gold),
-                        new Fact($"{GameConstants.MoveCapacityCost} per step", "Moving costs Capacity. Cards cost their CAP.", SoulsColor),
-                        new Fact("1 attack", "At most one attack each turn.", CorruptedColor),
-                        new Fact($"+{GameConstants.CardsDrawnPerTurn} card", $"Drawn when you end your turn. Over {GameConstants.MaxHandSize} cards: +{GameConstants.HandOverLimitCorruption} Corruption.", PurifyColor),
-                    },
-                },
-                new Tab
-                {
-                    Name = "Cards", Demo = Demo.Cards,
-                    Instruction = "1. Tap a card to queue it   2. Tap it again to take it back",
-                    Facts = new[]
-                    {
-                        new Fact("Queue", "Tap cards to queue them. Tap again to take one back.", gold),
-                        new Fact("ATK vs DEF", "Drag onto an enemy next to you, then press ATTACK.", CorruptedColor),
-                        new Fact($"+{GameConstants.SoulsStolenPerAttack} Soul", $"For each DEF you break, plus +{GameConstants.AttackCorruption} Corruption.", SoulsColor),
-                        new Fact("PLAY", "No attack? PLAY uses just their DEF and effects.", PurifyColor),
-                    },
-                },
-                new Tab
-                {
-                    Name = "Combos", Demo = Demo.Combos,
-                    Instruction = "Queue two cards of the same element",
-                    Facts = new[]
-                    {
-                        new Fact($"+{ElementCombo.RadianceShield} DEF", "Radiance", CardView.GetElementColor(Element.Radiance)),
-                        new Fact($"-{ElementCombo.CelesteCorruptionReduction} Corr.", "Celeste", CardView.GetElementColor(Element.Celeste)),
-                        new Fact($"+{ElementCombo.CrimsonAttack} ATK", "Crimson, in an attack", CardView.GetElementColor(Element.Crimson)),
-                        new Fact($"+{ElementCombo.NocturneCorruption} Corr.", "Nocturne, to a foe you pick", CardView.GetElementColor(Element.Nocturne)),
-                    },
-                },
-                new Tab
-                {
-                    Name = "Corruption", Demo = Demo.Corruption,
-                    Instruction = "Tap to gain or lose Corruption",
-                    Facts = new[]
-                    {
-                        new Fact($"{GameConstants.CorruptionThreshold}", $"Corrupted: -{GameConstants.CorruptedDamage} Vessel each turn, no Souls.", CorruptionColor),
-                        new Fact($"{GameConstants.SevereCorruptionThreshold}", $"Severe: -{GameConstants.SevereCorruptionDamage} Vessel each turn.", CorruptedColor),
-                        new Fact("0 Souls", $"Dropping to 0 Souls adds +{GameConstants.ZeroSoulCorruption} Corruption.", SoulsColor),
-                        new Fact("Clean it", "Celeste cards and Purify tiles lower it.", PurifyColor),
-                    },
-                },
-                new Tab
-                {
-                    Name = "Tiles", Demo = Demo.Tiles,
-                    Instruction = "Tap a tile to see what it does",
-                    Facts = new[]
-                    {
-                        new Fact($"+{GameConstants.HealTileAmount} Vessel", "Heal tile", VesselColor),
-                        new Fact($"-{GameConstants.PurifyTileAmount} Corr.", "Purify tile", PurifyColor),
-                        new Fact($"+{GameConstants.SoulTileAmount} Souls", "Soul tile", SoulsColor),
-                        new Fact("Every Phase", "Used tiles come back on free tiles.", gold),
-                    },
-                },
-            };
+                bool on = i == _page;
+                _pages[i].gameObject.SetActive(on);
+                _tabFills[i].color = on ? UiKit.Gold : UiKit.Raised;
+                _tabLabels[i].color = on ? UiKit.PlayText : UiKit.Soft;
+                _dots[i].color = on ? UiKit.Gold : DimDot;
+            }
+            _caption.text = _captions[_page];
+            _nextLabel.text = _page == _pages.Length - 1 ? "DONE" : "NEXT";
         }
 
-        // ---------- Tabs and buttons ----------
-
-        // Shows one topic: lights its tab, fills the fact cards and resets the demo.
-        private void ShowTab(int index)
-        {
-            _tab = Mathf.Clamp(index, 0, _tabs.Length - 1);
-            Tab tab = _tabs[_tab];
-            for (int i = 0; i < _tabImages.Length; i++)
-                UiKit.StyleButton(_tabImages[i].GetComponent<Button>(),
-                    i == _tab ? UiKit.ButtonStyle.Outline : UiKit.ButtonStyle.Secondary);
-            _instruction.text = tab.Instruction;
-            ShowFacts(tab.Facts);
-            _back.SetActive(_tab > 0);
-            _nextLabel.text = _tab == _tabs.Length - 1 ? "Done" : "Next";
-            ResetDemo();
-        }
-
-        // Goes to the next topic, or closes after the last one.
+        // Goes to the next page, or closes after the last one.
         private void Next()
         {
-            if (_tab >= _tabs.Length - 1)
+            if (_page >= _pages.Length - 1)
                 Close();
             else
-                ShowTab(_tab + 1);
+                ShowPage(_page + 1);
         }
 
-        // Hides the popup.
+        // Hides the popup. Escape is handled by MatchOverlay, which looks for this object by name.
         private void Close() => gameObject.SetActive(false);
-
-        // ---------- The demo ----------
-
-        // Starts the current topic's demo from the beginning.
-        private void ResetDemo()
-        {
-            _step = 0;
-            _queue.Clear();
-            Render();
-        }
-
-        // Moves the demo on when the player taps one of its chips.
-        private void OnChip(int index)
-        {
-            switch (_tabs[_tab].Demo)
-            {
-                case Demo.Goal:
-                    if (13 + _step < GameConstants.SoulsToAwaken)
-                        _step++;
-                    break;
-                case Demo.Turn:
-                case Demo.Tiles:
-                    _step = index + 1;
-                    break;
-                case Demo.Cards:
-                case Demo.Combos:
-                    ToggleQueued(index);
-                    break;
-                case Demo.Corruption:
-                    _step = Mathf.Clamp(_step + (index == 0 ? 1 : -1), 0, 15);
-                    break;
-            }
-            Render();
-        }
-
-        // Queues a hand card, or takes a queued one back. The Cards demo keeps to Phase 1's Capacity.
-        private void ToggleQueued(int index)
-        {
-            if (_queue.Remove(index))
-                return;
-            if (_tabs[_tab].Demo == Demo.Cards && QueuedCap() + CardCatalog.Get(CardsDemo[index]).Cap > GameConstants.Phase1Capacity)
-            {
-                _step = -1; // "not enough Capacity", until the next tap
-                return;
-            }
-            _step = 0;
-            _queue.Add(index);
-        }
-
-        // Total Capacity of the cards queued in the demo.
-        private int QueuedCap()
-        {
-            int cap = 0;
-            for (int i = 0; i < _queue.Count; i++)
-                cap += CardCatalog.Get(CardsDemo[_queue[i]]).Cap;
-            return cap;
-        }
-
-        // Hides every demo piece, then draws the current topic's demo.
-        private void Render()
-        {
-            for (int i = 0; i < _chips.Length; i++)
-                _chips[i].Rect.gameObject.SetActive(false);
-            _bar.SetActive(false);
-
-            switch (_tabs[_tab].Demo)
-            {
-                case Demo.Goal: RenderGoal(); break;
-                case Demo.Turn: RenderTurn(); break;
-                case Demo.Cards: RenderQueue(CardsDemo, true); break;
-                case Demo.Combos: RenderQueue(CombosDemo, false); break;
-                case Demo.Corruption: RenderCorruption(); break;
-                case Demo.Tiles: RenderTiles(); break;
-            }
-        }
-
-        // Demo: tapping adds Souls until the Apostle Awakens.
-        private void RenderGoal()
-        {
-            int souls = Mathf.Min(13 + _step, GameConstants.SoulsToAwaken);
-            ShowBar($"Souls {souls}/{GameConstants.SoulsToAwaken}", (float)souls / GameConstants.SoulsToAwaken, SoulsColor, -110f, -10f);
-            ShowChip(0, "Enemy\nDEF 0", new Color(0.42f, 0.07f, 0.10f, 1f), 330f, -10f, false);
-            _info.text = souls >= GameConstants.SoulsToAwaken ? "AWAKENED! Now reach the Ascension tile to win."
-                : _step == 0 ? "Break an enemy's DEF in an attack to steal a Soul."
-                : $"Stolen! {GameConstants.SoulsToAwaken - souls} more to Awaken.";
-        }
-
-        // Demo: the four steps of a turn, one note each.
-        private void RenderTurn()
-        {
-            string[] steps = { "1  Move", "2  Play cards", "3  Attack", "4  End turn" };
-            string[] notes =
-            {
-                "Tap a step.",
-                $"Move to a neighbouring tile for {GameConstants.MoveCapacityCost} Capacity. Not while attacking.",
-                "Play cards into the queue: tap them to take them back until you commit.",
-                "Drag a card onto an adjacent enemy, add more, then press ATTACK. Once per turn.",
-                "Anything still queued resolves, you draw a card, and the next Apostle goes.",
-            };
-            for (int i = 0; i < steps.Length; i++)
-                ShowChip(i, steps[i], ChipColor, -3f * (ChipWidth + 30f) / 2f + i * (ChipWidth + 30f), 10f, _step == i + 1);
-            _info.text = notes[Mathf.Clamp(_step, 0, notes.Length - 1)];
-        }
-
-        // Hand on the top row, the queue in play order on the bottom row.
-        private void RenderQueue(ArcanaId[] cards, bool countCapacity)
-        {
-            float step = ChipWidth + 24f;
-            float left = -1.5f * step;
-            int attack = 0;
-            for (int i = 0; i < cards.Length; i++)
-            {
-                CardDefinition card = CardCatalog.Get(cards[i]);
-                int slot = _queue.IndexOf(i);
-                bool queued = slot >= 0;
-                float x = queued ? left + slot * step : left + i * step;
-                float y = queued ? QueueRowY : HandRowY;
-                string label = $"<b>{card.Name}</b>\nA{card.Attack} D{card.Defense} C{card.Cap}";
-                ShowChip(i, label, CardView.GetElementColor(card.Element) * 0.75f, x, y, queued);
-                if (queued)
-                    attack += card.Attack;
-            }
-
-            if (countCapacity)
-            {
-                _info.text = _step < 0 ? "Not enough Capacity for that one."
-                    : _queue.Count == 0 ? "Hand above, queue below."
-                    : $"Queued {_queue.Count} · ATK {attack} · Capacity left {GameConstants.Phase1Capacity - QueuedCap()}/{GameConstants.Phase1Capacity}";
-                return;
-            }
-
-            // Combos: any element queued twice.
-            string combos = string.Empty;
-            for (int e = 0; e < ElementCombo.ElementCount; e++)
-            {
-                var element = (Element)e;
-                int count = 0;
-                for (int i = 0; i < _queue.Count; i++)
-                {
-                    if (CardCatalog.Get(cards[_queue[i]]).Element == element)
-                        count++;
-                }
-                if (count >= ElementCombo.CardsNeeded)
-                    combos += (combos.Length > 0 ? "   " : string.Empty) + ComboText(element);
-            }
-            _info.text = combos.Length > 0 ? combos : "Hand above, queue below. Match two elements.";
-        }
-
-        // The line shown when a demo combo of an element fires.
-        private static string ComboText(Element element)
-        {
-            switch (element)
-            {
-                case Element.Radiance: return $"RADIANCE COMBO: +{ElementCombo.RadianceShield} DEF";
-                case Element.Celeste: return $"CELESTE COMBO: -{ElementCombo.CelesteCorruptionReduction} Corruption";
-                case Element.Crimson: return $"CRIMSON COMBO: +{ElementCombo.CrimsonAttack} ATK";
-                default: return $"NOCTURNE COMBO: +{ElementCombo.NocturneCorruption} Corruption to a foe";
-            }
-        }
-
-        // Demo: Corruption rises until it hits the threshold.
-        private void RenderCorruption()
-        {
-            int corruption = _step;
-            bool corrupted = corruption >= GameConstants.CorruptionThreshold;
-            ShowBar($"Corruption {corruption}", (float)corruption / GameConstants.MaxCorruption,
-                corrupted ? CorruptedColor : CorruptionColor, 0f, 55f);
-            ShowChip(0, "Break a DEF\n+1", ChipColor, -150f, -50f, false);
-            ShowChip(1, "Celeste combo\n-1", CardView.GetElementColor(Element.Celeste) * 0.75f, 150f, -50f, false);
-            _info.text = corruption >= GameConstants.SevereCorruptionThreshold
-                    ? $"Severely Corrupted: -{GameConstants.SevereCorruptionDamage} Vessel every turn, no Souls."
-                : corrupted ? $"Corrupted: -{GameConstants.CorruptedDamage} Vessel every turn, and no Souls."
-                : $"Safe below {GameConstants.CorruptionThreshold}.";
-        }
-
-        // Demo: what each special tile does.
-        private void RenderTiles()
-        {
-            ShowChip(0, "Heal", new Color(0.20f, 0.55f, 0.30f, 1f), -260f, 30f, _step == 1);
-            ShowChip(1, "Purify", new Color(0.25f, 0.45f, 0.75f, 1f), 0f, 30f, _step == 2);
-            ShowChip(2, "Soul", new Color(0.70f, 0.55f, 0.20f, 1f), 260f, 30f, _step == 3);
-            switch (_step)
-            {
-                case 1: _info.text = $"Heal: +{GameConstants.HealTileAmount} Vessel."; break;
-                case 2: _info.text = $"Purify: -{GameConstants.PurifyTileAmount} Corruption."; break;
-                case 3: _info.text = $"Soul: +{GameConstants.SoulTileAmount} Souls (not while Soullocked)."; break;
-                default: _info.text = "Tap a tile."; break;
-            }
-        }
-
-        // Shows one demo chip at a spot, lit when it is the active one.
-        private void ShowChip(int index, string label, Color color, float x, float y, bool lit)
-        {
-            Chip chip = _chips[index];
-            chip.Rect.gameObject.SetActive(true);
-            chip.Rect.anchoredPosition = new Vector2(x, y);
-            chip.Background.color = color;
-            chip.Ring.color = lit ? GothicTheme.GoldBright : GothicTheme.GoldDim;
-            chip.Label.text = label;
-        }
-
-        // x, y: the bar's middle, from the demo panel's middle.
-        private void ShowBar(string label, float fraction, Color color, float x, float y)
-        {
-            _bar.SetActive(true);
-            ((RectTransform)_bar.transform).anchoredPosition = new Vector2(x, y);
-            _barFill.anchorMax = new Vector2(Mathf.Clamp01(fraction), 1f);
-            _barFillImage.color = color;
-            _barText.text = label;
-        }
 
         // ---------- Building ----------
 
-        // Builds the dim layer, the box, the tabs, the fact cards and the demo area.
         private void Build(RectTransform root)
         {
             // Dims the screen and catches every tap behind the box.
-            Image dim = AddImage(root.gameObject, DimColor);
+            Image dim = root.gameObject.AddComponent<Image>();
+            dim.color = UiKit.Scrim;
             dim.raycastTarget = true;
 
-            RectTransform box = NewRect("Box", root);
-            box.anchorMin = box.anchorMax = new Vector2(0.5f, 0.5f);
+            RectTransform box = UiKit.Box(root, "Box", UiKit.Panel, UiKit.GoldLine, 14f, 2f);
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
+            box.anchoredPosition = Vector2.zero;
             box.sizeDelta = new Vector2(BoxWidth, BoxHeight);
-            Image panel = AddImage(box.gameObject, Color.white);
-            panel.raycastTarget = true;
-            GothicTheme.StylePanel(panel, true);
 
-            TMP_Text title = NewText("Title", box, "HOW TO PLAY", 36f, FontStyles.Bold);
-            Place(title.rectTransform, 0f, -40f, BoxWidth, 50f);
-            title.color = GothicTheme.Gold;
-            title.characterSpacing = 6f;
+            BuildTabs(box);
 
-            // The tabs.
-            float tabWidth = (DemoWidth - 5f * 10f) / 6f;
-            for (int i = 0; i < _tabs.Length && i < _tabImages.Length; i++)
+            RectTransform picture = UiKit.Box(box, "Picture", UiKit.Inset, UiKit.GoldLine, 4f, 2f);
+            UiKit.At(picture, Margin, PictureTop, ContentWidth, PictureHeight);
+
+            _captions = new[]
+            {
+                $"COLLECT {GameConstants.SoulsToAwaken} SOULS TO AWAKEN, THEN REACH THE ASCENSION HEX. OR BE THE LAST APOSTLE STANDING.",
+                $"SPEND CAPACITY TO MOVE ({GameConstants.MoveCapacityCost} PER STEP), PLAY CARDS AND ATTACK. CAPACITY GROWS EVERY PHASE: {GameConstants.Phase1Capacity} · {GameConstants.Phase2To3Capacity} · {GameConstants.Phase4PlusCapacity}.",
+                $"VESSEL IS YOUR HEALTH. SOULS WIN THE GAME. CORRUPTION HURTS: -{GameConstants.CorruptedDamage} VESSEL A TURN FROM {GameConstants.CorruptionThreshold}, -{GameConstants.SevereCorruptionDamage} FROM {GameConstants.SevereCorruptionThreshold}.",
+                "STEP ON TILES TO HEAL, CLEANSE OR GAIN SOULS. THEY RETURN EVERY PHASE.",
+                $"PLAY {ElementCombo.CardsNeeded} CARDS OF THE SAME ELEMENT IN ONE TURN TO TRIGGER ITS COMBO.",
+                "EACH CARD HAS ITS OWN POWER. TAP A CARD IN GAME TO READ IT.",
+            };
+
+            Action<RectTransform>[] builders = { BuildGoal, BuildTurn, BuildStats, BuildTiles, BuildElements, BuildCards };
+            for (int i = 0; i < builders.Length; i++)
+            {
+                RectTransform page = UiKit.Stretch(UiKit.CreateRect("Page" + TabNames[i], picture));
+                builders[i](page);
+                _pages[i] = page;
+            }
+
+            _caption = UiKit.Label(box, "Caption", "", 26f, UiKit.Display, UiKit.Soft, TextAlignmentOptions.TopLeft);
+            UiKit.At(_caption.rectTransform, Margin, CaptionTop, ContentWidth, CaptionHeight);
+            _caption.enableAutoSizing = true;
+            _caption.fontSizeMin = 18f;
+            _caption.fontSizeMax = 26f;
+            _caption.lineSpacing = 6f;
+
+            BuildFooter(box);
+        }
+
+        // The six tabs, equal width, with a thin gold line between them.
+        private void BuildTabs(RectTransform box)
+        {
+            float width = ContentWidth / TabNames.Length;
+            for (int i = 0; i < TabNames.Length; i++)
             {
                 int index = i;
-                Button tab = NewButton("Tab" + _tabs[i].Name, box, _tabs[i].Name, 22f,
-                    -DemoWidth / 2f + tabWidth / 2f + i * (tabWidth + 10f), -110f, tabWidth, 50f, () => ShowTab(index));
-                _tabImages[i] = (Image)tab.targetGraphic;
+                RectTransform tab = UiKit.CreateRect("Tab" + TabNames[i], box);
+                UiKit.At(tab, Margin + i * width, 20f, width, TabHeight);
+                Image fill = tab.gameObject.AddComponent<Image>();
+                fill.raycastTarget = true;
+                Button button = tab.gameObject.AddComponent<Button>();
+                button.targetGraphic = fill;
+                button.transition = Selectable.Transition.None;
+                button.onClick.AddListener(() => ShowPage(index));
+                _tabFills[i] = fill;
+
+                TMP_Text label = UiKit.Label(tab, "Label", TabNames[i], 20f, UiKit.Display, UiKit.Soft);
+                UiKit.Stretch(label.rectTransform, 2f);
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                _tabLabels[i] = label;
+
+                if (i > 0)
+                {
+                    RectTransform line = UiKit.CreateRect("Separator" + i, box);
+                    UiKit.At(line, Margin + i * width - 1f, 20f, 2f, TabHeight);
+                    Image lineImage = line.gameObject.AddComponent<Image>();
+                    lineImage.color = UiKit.GoldLine;
+                    lineImage.raycastTarget = false;
+                }
             }
-
-            // The demo panel, with its instruction and Reset.
-            RectTransform demo = NewRect("Demo", box);
-            Place(demo, 0f, -165f - DemoHeight / 2f, DemoWidth, DemoHeight);
-            AddImage(demo.gameObject, DemoColor);
-            _instruction = NewText("Instruction", demo, "", 22f, FontStyles.Bold);
-            Place(_instruction.rectTransform, -60f, DemoHeight / 2f - 26f, DemoWidth - 160f, 36f);
-            _instruction.alignment = TextAlignmentOptions.MidlineLeft;
-            _instruction.color = GothicTheme.GoldBright;
-            NewButton("Reset", demo, "Reset", 20f, DemoWidth / 2f - 70f, DemoHeight / 2f - 28f, 120f, 40f, ResetDemo);
-
-            for (int i = 0; i < _chips.Length; i++)
-                _chips[i] = BuildChip(demo, i);
-
-            _bar = NewRect("Bar", demo).gameObject;
-            var bar = (RectTransform)_bar.transform;
-            Place(bar, -110f, -10f, 560f, 36f);
-            AddImage(_bar, new Color(0f, 0f, 0f, 0.6f));
-            _barFill = NewRect("Fill", bar);
-            _barFill.anchorMin = Vector2.zero;
-            _barFill.anchorMax = Vector2.one;
-            _barFill.offsetMin = _barFill.offsetMax = Vector2.zero;
-            _barFillImage = AddImage(_barFill.gameObject, SoulsColor);
-            _barText = NewText("Label", bar, "", 20f, FontStyles.Bold);
-            Stretch(_barText.rectTransform);
-            _barText.alignment = TextAlignmentOptions.Center;
-
-            _info = NewText("Info", demo, "", 22f, FontStyles.Normal);
-            Place(_info.rectTransform, 0f, -DemoHeight / 2f + 26f, DemoWidth - 40f, 40f);
-            _info.color = SubText;
-
-            // The key rules, as a row of small cards instead of a paragraph.
-            for (int i = 0; i < _facts.Length; i++)
-                _facts[i] = BuildFact(box, i);
-
-            // Back, Close, Next.
-            float y = -BoxHeight + 55f;
-            _back = NewButton("Back", box, "Back", 26f, -300f, y, 200f, 60f, () => ShowTab(_tab - 1)).gameObject;
-            NewButton("Close", box, "Close", 26f, 0f, y, 200f, 60f, Close);
-            Button next = NewButton("Next", box, "Next", 26f, 300f, y, 200f, 60f, Next);
-            _nextLabel = next.GetComponentInChildren<TMP_Text>();
         }
 
-        // Builds one fact card with its coloured stripe, title and text.
-        private FactCard BuildFact(RectTransform box, int index)
+        // Close on the left, the page dots in the middle, Next (or Done) on the right.
+        private void BuildFooter(RectTransform box)
         {
-            var fact = new FactCard { Rect = NewRect("Fact" + (index + 1), box) };
-            AddImage(fact.Rect.gameObject, FactColor);
-            // A coloured stripe along the top ties the card to its colour.
-            RectTransform stripe = NewRect("Stripe", fact.Rect);
-            stripe.anchorMin = new Vector2(0f, 1f);
-            stripe.anchorMax = Vector2.one;
-            stripe.pivot = new Vector2(0.5f, 1f);
-            stripe.offsetMin = new Vector2(0f, -6f);
-            stripe.offsetMax = Vector2.zero;
-            fact.Stripe = AddImage(stripe.gameObject, Color.white);
+            TMP_Text close = UiKit.Button(box, "Close", "CLOSE", UiKit.ButtonStyle.Secondary, Close, 24f);
+            UiKit.At((RectTransform)close.transform.parent, Margin, FooterTop, 200f, FooterHeight);
 
-            fact.Big = NewText("Big", fact.Rect, "", 34f, FontStyles.Bold);
-            fact.Big.textWrappingMode = TextWrappingModes.NoWrap;
-            fact.Big.enableAutoSizing = true;
-            fact.Big.fontSizeMin = 20f;
-            fact.Big.fontSizeMax = 34f;
-            fact.Line = NewText("Line", fact.Rect, "", 19f, FontStyles.Normal);
-            fact.Line.color = GothicTheme.TextColor;
-            fact.Line.textWrappingMode = TextWrappingModes.Normal;
-            fact.Line.alignment = TextAlignmentOptions.Top;
-            return fact;
-        }
+            TMP_Text next = UiKit.Button(box, "Next", "NEXT", UiKit.ButtonStyle.Primary, Next, 24f);
+            UiKit.At((RectTransform)next.transform.parent, BoxWidth - Margin - 200f, FooterTop, 200f, FooterHeight);
+            _nextLabel = next;
 
-        // Shows this tab's facts side by side, as wide as the demo panel above them.
-        private void ShowFacts(Fact[] facts)
-        {
-            int count = Mathf.Min(facts != null ? facts.Length : 0, _facts.Length);
-            float width = count > 0 ? (DemoWidth - FactGap * (count - 1)) / count : 0f;
-            for (int i = 0; i < _facts.Length; i++)
+            const float dot = 18f;
+            const float gap = 16f;
+            float rowWidth = _dots.Length * dot + (_dots.Length - 1) * gap;
+            float left = (BoxWidth - rowWidth) / 2f;
+            for (int i = 0; i < _dots.Length; i++)
             {
-                FactCard card = _facts[i];
-                bool used = i < count;
-                card.Rect.gameObject.SetActive(used);
-                if (!used)
-                    continue;
-                float x = -DemoWidth / 2f + width / 2f + i * (width + FactGap);
-                Place(card.Rect, x, -FactsTop - FactHeight / 2f, width, FactHeight);
-                Place(card.Big.rectTransform, 0f, FactHeight / 2f - 40f, width - 24f, 46f);
-                Place(card.Line.rectTransform, 0f, -24f, width - 28f, 76f);
-                card.Stripe.color = facts[i].Color;
-                card.Big.color = facts[i].Color;
-                card.Big.text = facts[i].Big;
-                card.Line.text = facts[i].Line;
+                RectTransform rect = UiKit.CreateRect("Dot" + (i + 1), box);
+                UiKit.At(rect, left + i * (dot + gap), FooterTop + (FooterHeight - dot) / 2f, dot, dot);
+                Image image = rect.gameObject.AddComponent<Image>();
+                image.raycastTarget = false;
+                _dots[i] = image;
             }
         }
 
-        // Builds one tappable demo chip.
-        private Chip BuildChip(RectTransform demo, int index)
+        // ---------- Page 1: Goal ----------
+
+        private void BuildGoal(RectTransform page)
         {
-            var chip = new Chip { Rect = NewRect("Chip" + (index + 1), demo) };
-            chip.Rect.anchorMin = chip.Rect.anchorMax = new Vector2(0.5f, 0.5f);
-            chip.Rect.sizeDelta = new Vector2(ChipWidth, ChipHeight);
-            chip.Background = AddImage(chip.Rect.gameObject, ChipColor);
-            chip.Background.raycastTarget = true;
-            chip.Ring = GothicTheme.AddThemeFrame(chip.Rect, GothicTheme.GoldDim, 3f);
-            Button button = chip.Rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = chip.Background;
-            button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(() => OnChip(index));
-            chip.Label = NewText("Label", chip.Rect, "", 20f, FontStyles.Normal);
-            Stretch(chip.Label.rectTransform);
-            chip.Label.alignment = TextAlignmentOptions.Center;
-            return chip;
+            Sprite soul = UiSkin.Current != null ? UiSkin.Current.ApostleHudSoulIcon : null;
+            TMP_Text number = Text(page, "Souls", $"{GameConstants.SoulsToAwaken}", 130f, UiKit.GoldBright, 50f, 120f, 340f, 150f);
+            number.textWrappingMode = TextWrappingModes.NoWrap;
+            Icon(page, "SoulIcon", soul, UiKit.Gold, -150f, 120f, 110f);
+
+            // The route: Apostle on a stone hex, a dotted line, the gold Ascension hex.
+            const float rowY = -60f;
+            Hex(page, "StartHex", StoneColor, StoneSide, -340f, rowY, 170f, 150f, 22f);
+            AvatarSkin avatar = AvatarSkin.Current;
+            Sprite idle = avatar != null && avatar.Idle != null && avatar.Idle.Length > 0 ? avatar.Idle[0] : null;
+            if (idle != null)
+                Pic(page, "Apostle", idle, Color.white, -340f, rowY + 34f, 128f, 128f);
+            else
+                Block(page, "ApostleDot", UiKit.Soft, -340f, rowY + 30f, 40f, 70f);
+
+            const int dots = 13;
+            for (int i = 0; i < dots; i++)
+                Block(page, "Trail" + i, UiKit.Gold, -230f + i * (460f / (dots - 1)), rowY, 12f, 12f);
+
+            Hex(page, "AscensionHex", UiKit.Gold, UiKit.PlayFill, 340f, rowY, 170f, 150f, 22f);
+
+            Text(page, "StartLabel", "START", 22f, UiKit.Soft, -340f, -165f, 260f, 34f);
+            Text(page, "AscensionLabel", "ASCENSION HEX", 22f, UiKit.GoldBright, 340f, -165f, 300f, 34f);
         }
 
-        // ---------- Layout helpers (positions from the parent's top centre, in pixels) ----------
+        // ---------- Page 2: Turn ----------
 
-        // Box children are placed from the box's top centre; demo children from the demo's centre.
-        private static void Place(RectTransform rect, float x, float y, float width, float height)
+        private void BuildTurn(RectTransform page)
         {
-            bool inBox = rect.parent != null && rect.parent.name == "Box";
-            rect.anchorMin = rect.anchorMax = inBox ? new Vector2(0.5f, 1f) : new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
+            UiSkin skin = UiSkin.Current;
+            Sprite lit = skin != null ? skin.CapacityPipLit : null;
+            Sprite spent = skin != null ? skin.CapacityPipSpent : null;
+            const float pip = 52f;
+            const float gap = 16f;
+            int count = GameConstants.Phase1Capacity;
+            float left = -(count * pip + (count - 1) * gap) / 2f + pip / 2f;
+            for (int i = 0; i < count; i++)
+            {
+                bool on = i < LitPips;
+                Sprite sprite = on ? lit : spent;
+                float x = left + i * (pip + gap);
+                if (sprite != null)
+                    Pic(page, "Pip" + i, sprite, Color.white, x, 120f, pip, pip);
+                else
+                    Block(page, "Pip" + i, on ? UiKit.Gold : UiKit.Raised, x, 120f, pip * 0.8f, pip * 0.8f);
+            }
+
+            // Three steps of a turn, with "+" between them.
+            const float iconY = -35f;
+            const float iconSize = 112f; // 7 x the 16 px sword, so the pixels stay square
+            BuildChevrons(page, -300f, iconY, iconSize);
+
+            CardArtLibrary art = CardArtLibrary.Current;
+            Sprite back = art != null ? art.Back : null;
+            if (back != null)
+                Pic(page, "PlayIcon", back, Color.white, 0f, iconY, iconSize * 0.75f, iconSize);
+            else
+                DrawnCard(page, "PlayIcon", 0f, iconY, iconSize * 0.75f, iconSize, null);
+
+            Sprite sword = EffectIcons.Get(ArcanaEffect.Slash);
+            if (sword != null)
+                Pic(page, "AttackIcon", sword, Color.white, 300f, iconY, iconSize, iconSize);
+            else
+                Block(page, "AttackIcon", UiKit.SevereCorruption, 300f, iconY, 24f, iconSize);
+
+            Text(page, "Plus1", "+", 64f, UiKit.Gold, -150f, iconY, 70f, 90f);
+            Text(page, "Plus2", "+", 64f, UiKit.Gold, 150f, iconY, 70f, 90f);
+            Text(page, "MoveLabel", "MOVE", 28f, UiKit.Text, -300f, -130f, 260f, 40f);
+            Text(page, "PlayLabel", "PLAY", 28f, UiKit.Text, 0f, -130f, 260f, 40f);
+            Text(page, "AttackLabel", "ATTACK", 28f, UiKit.Text, 300f, -130f, 260f, 40f);
+        }
+
+        // A double chevron pointing right, drawn from four bars, in place of an arrow sprite.
+        private static void BuildChevrons(RectTransform page, float cx, float cy, float size)
+        {
+            float arm = size * 0.5f;
+            float rise = size * 0.17f;
+            for (int c = 0; c < 2; c++)
+            {
+                float x = cx + (c - 0.5f) * size * 0.42f;
+                // A tall bar turned 45 degrees each way makes the two arms of a ">".
+                Block(page, "Chevron" + c + "Up", UiKit.Gold, x, cy + rise, 16f, arm, 45f);
+                Block(page, "Chevron" + c + "Down", UiKit.Gold, x, cy - rise, 16f, arm, -45f);
+            }
+        }
+
+        // ---------- Page 3: Stats ----------
+
+        private void BuildStats(RectTransform page)
+        {
+            UiSkin skin = UiSkin.Current;
+            Column(page, 0, -340f, skin != null ? skin.ApostleHudHeart : null, UiKit.Vessel,
+                "VESSEL", $"{GameConstants.StartingVessel} AT START");
+            Column(page, 1, 0f, skin != null ? skin.ApostleHudSoulIcon : null, UiKit.Gold,
+                "SOULS", $"{GameConstants.SoulsToAwaken} TO AWAKEN");
+            Column(page, 2, 340f, skin != null ? skin.ApostleHudCorruptionIcon : null, UiKit.Corruption,
+                "CORRUPTION", $"{GameConstants.CorruptionThreshold} AND {GameConstants.SevereCorruptionThreshold} CHANGE YOU");
+        }
+
+        // One stat: a big icon (or a coloured dot when the slot is empty), a bold name, a soft line.
+        private void Column(RectTransform page, int index, float x, Sprite icon, Color color, string name, string line)
+        {
+            Icon(page, "StatIcon" + index, icon, color, x, 55f, 130f);
+            Text(page, "StatName" + index, name, 38f, UiKit.Text, x, -50f, 320f, 56f);
+            Text(page, "StatLine" + index, line, 22f, UiKit.Soft, x, -115f, 320f, 80f);
+        }
+
+        // ---------- Page 4: Tiles ----------
+
+        private void BuildTiles(RectTransform page)
+        {
+            // The sprites live on the BoardView, which may not exist (the main menu has none).
+            BoardView board = FindAnyObjectByType<BoardView>();
+            SpecialTileType[] types = { SpecialTileType.Heal, SpecialTileType.Purify, SpecialTileType.Soul };
+            Color[] colors = { HealColor, PurifyColor, SoulColor };
+            string[] names = { "HEAL", "PURIFY", "SOUL" };
+            string[] lines =
+            {
+                $"+{GameConstants.HealTileAmount} VESSEL",
+                $"-{GameConstants.PurifyTileAmount} CORRUPTION",
+                $"+{GameConstants.SoulTileAmount} SOULS",
+            };
+
+            for (int i = 0; i < 3; i++)
+            {
+                float x = (i - 1) * 340f;
+                Color side = new Color(colors[i].r * 0.5f, colors[i].g * 0.5f, colors[i].b * 0.5f, 1f);
+                Hex(page, "Tile" + names[i], colors[i], side, x, 65f, 190f, 170f, 24f);
+
+                Sprite art = board != null ? board.SpecialArt(types[i]) : null;
+                if (art != null)
+                    Pic(page, "TileArt" + names[i], art, Color.white, x, 78f, 110f, 110f);
+                else
+                    DrawTileIcon(page, i, x, 78f);
+
+                Text(page, "TileName" + i, names[i], 34f, UiKit.Text, x, -55f, 320f, 50f);
+                Text(page, "TileLine" + i, lines[i], 22f, UiKit.Soft, x, -105f, 320f, 40f);
+            }
+            Text(page, "TileReturn", "RETURN EVERY PHASE", 22f, UiKit.Gold, 0f, -160f, 600f, 36f);
+        }
+
+        // The fallback mark on a tile: a plus, a four-point star, or the Souls icon.
+        private static void DrawTileIcon(RectTransform page, int kind, float x, float y)
+        {
+            Color mark = UiKit.Text;
+            if (kind == 0)
+            {
+                Block(page, "PlusV", mark, x, y, 22f, 78f);
+                Block(page, "PlusH", mark, x, y, 78f, 22f);
+            }
+            else if (kind == 1)
+            {
+                Block(page, "StarV", mark, x, y, 12f, 88f);
+                Block(page, "StarH", mark, x, y, 88f, 12f);
+                Block(page, "StarCore", mark, x, y, 36f, 36f, 45f);
+            }
+            else
+            {
+                Sprite soul = UiSkin.Current != null ? UiSkin.Current.ApostleHudSoulIcon : null;
+                Icon(page, "SoulMark", soul, mark, x, y, 84f);
+            }
+        }
+
+        // ---------- Page 5: Elements ----------
+
+        private void BuildElements(RectTransform page)
+        {
+            string[] lines =
+            {
+                $"SHIELD +{ElementCombo.RadianceShield} DEF",
+                $"CLEANSE -{ElementCombo.CelesteCorruptionReduction}",
+                $"SHARPEN +{ElementCombo.CrimsonAttack} ATK",
+                $"CURSE +{ElementCombo.NocturneCorruption}",
+            };
+            CardArtLibrary art = CardArtLibrary.Current;
+            const float step = 250f;
+            for (int i = 0; i < ElementCombo.ElementCount && i < ElementNames.Length; i++)
+            {
+                var element = (Element)i;
+                float x = (i - 1.5f) * step;
+                Color color = CardView.GetElementColor(element);
+                Sprite medal = art != null ? art.GetElement(element) : null;
+                if (medal != null)
+                {
+                    Pic(page, "Medal" + i, medal, Color.white, x, 70f, 130f, 130f);
+                }
+                else
+                {
+                    RectTransform dot = UiKit.Circle(page, "Medal" + i, 120f, color, UiKit.Gold, 3f);
+                    Put(dot, x, 70f, 120f, 120f);
+                }
+                Text(page, "ElementName" + i, ElementNames[i], 26f, color, x, -25f, step - 10f, 44f);
+                Text(page, "ElementLine" + i, lines[i], 18f, UiKit.Soft, x, -75f, step - 10f, 60f);
+            }
+            Text(page, "Combo", $"{ElementCombo.CardsNeeded} OF A KIND = COMBO", 30f, UiKit.GoldBright, 0f, -150f, 900f, 50f);
+        }
+
+        // ---------- Page 6: Cards ----------
+
+        private void BuildCards(RectTransform page)
+        {
+            // Counted from the catalog so a new card never leaves this number stale.
+            Text(page, "Count", $"{CardCatalog.All.Count} ARCANA", 76f, UiKit.GoldBright, 0f, 135f, 800f, 100f);
+
+            CardArtLibrary art = CardArtLibrary.Current;
+            Sprite back = art != null ? art.Back : null;
+            // Outer cards sit a little lower and lean away from the middle, like a hand held open.
+            float[] xs = { -270f, -135f, 135f, 270f };
+            float[] ys = { -85f, -70f, -70f, -85f };
+            float[] angles = { 16f, 8f, -8f, -16f };
+            for (int i = 0; i < xs.Length; i++)
+                Card(page, "Fan" + i, back, xs[i], ys[i], 130f, 182f, angles[i], null);
+
+            Sprite fool = art != null ? art.GetFront(ArcanaId.Fool) : null;
+            Card(page, "Fool", fool, 0f, -60f, 156f, 218f, 0f, CardCatalog.Get(ArcanaId.Fool).Name.ToUpperInvariant());
+        }
+
+        // One card: its art if there is some, otherwise a drawn card (with a name on it, if given).
+        private static void Card(RectTransform page, string name, Sprite sprite, float x, float y, float w, float h,
+            float angle, string fallbackName)
+        {
+            RectTransform rect;
+            if (sprite != null)
+                rect = Pic(page, name, sprite, Color.white, x, y, w, h);
+            else
+                rect = DrawnCard(page, name, x, y, w, h, fallbackName);
+            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
+        }
+
+        // A card made of shapes: a dark face, a gold edge, and an optional name.
+        private static RectTransform DrawnCard(RectTransform parent, string name, float x, float y, float w, float h, string label)
+        {
+            RectTransform card = UiKit.Box(parent, name, UiKit.Raised, UiKit.Gold, 8f, 3f);
+            Put(card, x, y, w, h);
+            if (!string.IsNullOrEmpty(label))
+            {
+                TMP_Text text = UiKit.Label(card, "Label", label, 20f, UiKit.Display, UiKit.Text);
+                UiKit.Stretch(text.rectTransform, 8f);
+            }
+            return card;
+        }
+
+        // ---------- Drawing helpers (positions are the middle of the shape, from the page's middle, y up) ----------
+
+        private static RectTransform Put(RectTransform rect, float x, float y, float w, float h)
+        {
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = new Vector2(x, y);
-            rect.sizeDelta = new Vector2(width, height);
-        }
-
-        // Builds a gothic button with a label.
-        private Button NewButton(string name, RectTransform parent, string label, float size, float x, float y,
-            float width, float height, UnityEngine.Events.UnityAction onClick)
-        {
-            RectTransform rect = NewRect(name, parent);
-            Place(rect, x, y, width, height);
-            Image image = AddImage(rect.gameObject, GothicTheme.ButtonColor);
-            image.raycastTarget = true;
-            Button button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            button.onClick.AddListener(onClick);
-            TMP_Text text = NewText("Label", rect, label, size, FontStyles.Bold);
-            Stretch(text.rectTransform);
-            text.alignment = TextAlignmentOptions.Center;
-            GothicTheme.StyleButton(button);
-            return button;
-        }
-
-        // Adds an Image that does not block taps.
-        private static Image AddImage(GameObject go, Color color)
-        {
-            var image = (Image)go.AddComponent(typeof(Image));
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        // Creates a child RectTransform on the parent's layer.
-        private static RectTransform NewRect(string name, Transform parent)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
+            rect.sizeDelta = new Vector2(w, h);
             return rect;
         }
 
-        // Stretches a rect to fill its parent.
-        private static void Stretch(RectTransform rect)
+        // A label, centred at x, y.
+        private static TMP_Text Text(RectTransform parent, string name, string text, float size, Color color,
+            float x, float y, float w, float h)
         {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
+            TMP_Text label = UiKit.Label(parent, name, text, size, UiKit.Display, color);
+            Put(label.rectTransform, x, y, w, h);
+            return label;
         }
 
-        // Creates a TextMeshPro label.
-        private static TMP_Text NewText(string name, Transform parent, string text, float size, FontStyles style)
+        // A sprite that keeps its shape (pixel art must not be stretched).
+        private static RectTransform Pic(RectTransform parent, string name, Sprite sprite, Color color,
+            float x, float y, float w, float h)
         {
-            RectTransform rect = NewRect(name, parent);
-            var tmp = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            tmp.text = text;
-            tmp.fontSize = size;
-            tmp.fontStyle = style;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = UiKit.Text;
-            tmp.raycastTarget = false;
-            UiKit.ApplyTypography(tmp, name == "Title");
-            return tmp;
+            RectTransform rect = UiKit.CreateRect(name, parent);
+            Put(rect, x, y, w, h);
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.color = color;
+            image.raycastTarget = false;
+            return rect;
+        }
+
+        // The sprite if the slot has one, otherwise a plain coloured disc.
+        private static void Icon(RectTransform parent, string name, Sprite sprite, Color fallback,
+            float x, float y, float size)
+        {
+            if (sprite != null)
+            {
+                Pic(parent, name, sprite, Color.white, x, y, size, size);
+                return;
+            }
+            RectTransform dot = UiKit.Circle(parent, name, size * 0.7f, fallback, Color.clear, 0f);
+            Put(dot, x, y, size * 0.7f, size * 0.7f);
+        }
+
+        // A flat coloured rectangle, optionally turned.
+        private static RectTransform Block(RectTransform parent, string name, Color color,
+            float x, float y, float w, float h, float angle = 0f)
+        {
+            RectTransform rect = UiKit.CreateRect(name, parent);
+            Put(rect, x, y, w, h);
+            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return rect;
+        }
+
+        // A drawn hex tile with a darker edge under it.
+        private static HexShape Hex(RectTransform parent, string name, Color fill, Color side,
+            float x, float y, float w, float h, float depth)
+        {
+            RectTransform rect = UiKit.CreateRect(name, parent);
+            Put(rect, x, y, w, h);
+            HexShape hex = rect.gameObject.AddComponent<HexShape>();
+            hex.color = fill;
+            hex.SideColor = side;
+            hex.Depth = depth;
+            // Pointy-top, like the board's tiles (BoardView) and the mock-up.
+            hex.FlatTop = false;
+            hex.raycastTarget = false;
+            return hex;
         }
     }
 }

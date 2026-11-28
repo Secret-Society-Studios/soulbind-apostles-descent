@@ -76,6 +76,8 @@ namespace SoulBind.Core
             s.LastLegendaryCard = LastLegendaryCard;
             s.LastLegendaryPlayerId = LastLegendaryPlayerId;
             s.EffectCount = EffectCount;
+            s.CardPlayCount = CardPlayCount;
+            s.LastPlayedCard = LastPlayedCard;
             s.RecentEffects.AddRange(_recentEffects);
             Array.Copy(_elementsPlayedThisTurn, s.ElementsPlayedThisTurn, _elementsPlayedThisTurn.Length);
             s.AttackCards.AddRange(_queuedCards);
@@ -164,6 +166,8 @@ namespace SoulBind.Core
             LastLegendaryCard = snapshot.LastLegendaryCard;
             LastLegendaryPlayerId = snapshot.LastLegendaryPlayerId;
             EffectCount = snapshot.EffectCount;
+            CardPlayCount = snapshot.CardPlayCount;
+            LastPlayedCard = snapshot.LastPlayedCard;
             _recentEffects.Clear();
             _recentEffects.AddRange(snapshot.RecentEffects);
             _endTurnRequested = false;

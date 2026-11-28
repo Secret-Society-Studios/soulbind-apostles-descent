@@ -127,6 +127,20 @@ namespace SoulBind.Managers
             }
         }
 
+        internal static void ReactToCard(NarratorLine line)
+        {
+            NarratorLibrary library = NarratorLibrary.Current;
+            if (Voice == NarratorVoice.Off || library == null)
+                return;
+            AudioClip clip = library.Pick(line, Voice);
+            if (clip == null)
+                return;
+            Queue.Clear();
+            GameAudio.StopCountdown();
+            GameAudio.StopVoice();
+            Speak(line, clip);
+        }
+
         internal static void BeginMatch()
         {
             // The narrator and its queue survive scene loads, so clear title and lobby lines here.

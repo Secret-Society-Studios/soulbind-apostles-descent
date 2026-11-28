@@ -27,20 +27,29 @@ namespace SoulBind.Online
     public sealed class NetworkMatch : NetworkBehaviour
     {
         [SerializeField] private MatchController controller;
-        [Tooltip("The host starts once every connected player's match scene is ready, or after this many seconds.")]
+        [Tooltip("Minimum time allowed for clients to load the match scene. Netcode may allow longer.")]
         [SerializeField] private float maxWaitSeconds = 20f;
 
         private readonly Dictionary<ulong, int> _seatByClient = new Dictionary<ulong, int>(GameConstants.MaxPlayers);
         private readonly HashSet<ulong> _ready = new HashSet<ulong>();
+        private readonly HashSet<ulong> _loaded = new HashSet<ulong>();
+        private readonly HashSet<ulong> _disconnecting = new HashSet<ulong>();
         private readonly Dictionary<ulong, string> _nameByClient = new Dictionary<ulong, string>(GameConstants.MaxPlayers);
         private readonly Dictionary<ulong, int> _colorByClient = new Dictionary<ulong, int>(GameConstants.MaxPlayers);
         private readonly List<int> _remoteSeats = new List<int>(GameConstants.MaxPlayers);
         private readonly byte[] _commandBytes = new byte[MatchCommand.EncodedSize];
         private readonly Dictionary<ulong, Budget> _budgets = new Dictionary<ulong, Budget>(GameConstants.MaxPlayers);
         private bool _started;
+        private bool _sceneLoadComplete;
+        private bool _sentReady;
         private float _waited;
         private int _sequence;
+        private int _lastBroadcastSequence;
         private float _nextTimerSync;
+        private const double StartBufferSeconds = 5d;
+        private double _startAt;
+        private int _displayedStartSeconds = -1;
+        private float _nextSnapshotRequest;
 
         public override void OnNetworkSpawn()
         {
@@ -56,16 +65,13 @@ namespace SoulBind.Online
                 controller.DraftChanged += SendDraft;
                 controller.ChatShown += SendChatToPlayers;
                 NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
+                NetworkManager.SceneManager.OnLoadEventCompleted += OnMatchSceneLoaded;
             }
             else
             {
                 controller.CommandSubmitted += SendCommand;
                 controller.SpawnSubmitted += SendSpawn;
                 controller.ChatSubmitted += SendChat;
-                // A separate message, so ClientReadyRpc stays the same between versions: it carries the
-                // protocol check, and a changed signature would never reach a host on another version.
-                ClientColorRpc(OnlineSession.Instance != null ? OnlineSession.Instance.LocalAvatarColor : ApostleColors.LocalChoice);
-                ClientReadyRpc(PlayerNames.LocalName, BuildInfo.ProtocolVersion);
             }
         }
 
@@ -81,14 +87,40 @@ namespace SoulBind.Online
                 controller.ChatSubmitted -= SendChat;
             }
             if (NetworkManager != null)
+            {
                 NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+                if (NetworkManager.SceneManager != null)
+                    NetworkManager.SceneManager.OnLoadEventCompleted -= OnMatchSceneLoaded;
+            }
         }
 
-        // Host: starts the match once every connected player is ready (or waiting took too long).
+        private void OnMatchSceneLoaded(string sceneName, UnityEngine.SceneManagement.LoadSceneMode mode,
+            List<ulong> completed, List<ulong> timedOut)
+        {
+            if (sceneName != gameObject.scene.name)
+                return;
+
+            _loaded.UnionWith(completed);
+            _sceneLoadComplete = true;
+        }
+
+        // Wait for both NGO's load completion and the client's initialized MatchController.
         private void Update()
         {
-            if (!IsSpawned || !IsServer || controller == null)
+            if (!IsSpawned || controller == null)
                 return;
+            if (!IsServer)
+            {
+                if (!_sentReady && controller.IsWaitingForOnlineStart)
+                {
+                    _sentReady = true;
+                    ClientColorRpc(OnlineSession.Instance != null ? OnlineSession.Instance.LocalAvatarColor : ApostleColors.LocalChoice);
+                    ClientReadyRpc(PlayerNames.LocalName, BuildInfo.ProtocolVersion);
+                }
+                if (controller.IsWaitingForOnlineStart && _startAt > 0d)
+                    ShowStartCountdown();
+                return;
+            }
             if (_started)
             {
                 if (Time.unscaledTime >= _nextTimerSync)
@@ -98,13 +130,74 @@ namespace SoulBind.Online
             if (!controller.IsWaitingForOnlineStart)
                 return;
 
-            _waited += Time.deltaTime;
-            int others = NetworkManager.ConnectedClientsIds.Count - 1;
-            if (_ready.Count < others && _waited < maxWaitSeconds)
+            _waited += Time.unscaledDeltaTime;
+            if (!_sceneLoadComplete)
                 return;
-            StartMatch();
+            IReadOnlyList<ulong> connected = NetworkManager.ConnectedClientsIds;
+            for (int i = connected.Count - 1; i >= 0; i--)
+            {
+                ulong clientId = connected[i];
+                if (clientId == NetworkManager.ServerClientId)
+                    continue;
+                if (_disconnecting.Contains(clientId))
+                {
+                    CancelStartCountdown();
+                    return;
+                }
+                if (_loaded.Contains(clientId) && _ready.Contains(clientId))
+                    continue;
+                CancelStartCountdown();
+                if (_waited >= Mathf.Max(maxWaitSeconds, NetworkManager.NetworkConfig.LoadSceneTimeOut))
+                    DisconnectLoadingClient(clientId);
+                return;
+            }
+            if (_startAt <= 0d)
+            {
+                _startAt = NetworkManager.ServerTime.Time + StartBufferSeconds;
+                StartCountdownRpc(_startAt);
+            }
+            ShowStartCountdown();
+            if (NetworkManager.ServerTime.Time >= _startAt)
+                StartMatch();
         }
 
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void StartCountdownRpc(double serverDeadline)
+        {
+            _startAt = serverDeadline;
+            _displayedStartSeconds = -1;
+            if (serverDeadline == 0d && controller.IsWaitingForOnlineStart)
+                controller.ShowOnlineMessage("Waiting for every player to arrive...");
+        }
+
+        private void ShowStartCountdown()
+        {
+            double now = NetworkManager.ServerTime.Time;
+            int seconds = Mathf.Max(0, Mathf.CeilToInt((float)(_startAt - now)));
+            seconds = Mathf.Min(seconds, (int)StartBufferSeconds);
+            if (_displayedStartSeconds == seconds)
+                return;
+            _displayedStartSeconds = seconds;
+            controller.ShowOnlineMessage(seconds > 0 ? $"Match starts in {seconds}…" : "Starting match…");
+        }
+
+        private void CancelStartCountdown()
+        {
+            if (_startAt <= 0d)
+                return;
+            _startAt = 0d;
+            _displayedStartSeconds = -1;
+            StartCountdownRpc(0d);
+            controller.ShowOnlineMessage("Waiting for every player to arrive...");
+        }
+
+        private void DisconnectLoadingClient(ulong clientId)
+        {
+            if (clientId == NetworkManager.ServerClientId || !NetworkManager.ConnectedClients.ContainsKey(clientId)
+                || !_disconnecting.Add(clientId))
+                return;
+            Kick(clientId, "Timed out while loading the match scene.");
+        }
         // Seats everyone who is ready, starts the match on the host and tells each client its seat.
         private void StartMatch()
         {
@@ -176,6 +269,7 @@ namespace SoulBind.Online
             if (controller.CurrentMatch == null)
                 return;
             _sequence++;
+            _lastBroadcastSequence = _sequence;
             foreach (KeyValuePair<ulong, int> pair in _seatByClient)
                 SendSnapshot(pair.Key, pair.Value);
         }
@@ -193,14 +287,31 @@ namespace SoulBind.Online
             int key = controller.IsTurnTimerRunning ? TurnTimer.GetTurnKey(controller.CurrentMatch) : TurnTimer.NoTurn;
             foreach (ulong clientId in _seatByClient.Keys)
                 TimerRpc(key, controller.TurnSecondsLimit, controller.TurnSecondsLeft,
-                    NetworkManager.ServerTime.Time, controller.IsTimerAdvancing, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+                    NetworkManager.ServerTime.Time, controller.IsTimerAdvancing, _lastBroadcastSequence, RpcTarget.Single(clientId, RpcTargetUse.Temp));
         }
 
         [Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Server)]
-        private void TimerRpc(int key, float limit, float left, double sampledAt, bool advancing, RpcParams rpcParams)
+        private void TimerRpc(int key, float limit, float left, double sampledAt, bool advancing, int sequence, RpcParams rpcParams)
         {
             if (rpcParams.Receive.SenderClientId == NetworkManager.ServerClientId)
+            {
                 controller.ReceiveHostTimer(key, limit, left, sampledAt, advancing);
+                if (sequence > controller.LastReceivedSnapshotSequence && Time.unscaledTime >= _nextSnapshotRequest)
+                {
+                    _nextSnapshotRequest = Time.unscaledTime + 1f;
+                    RequestSnapshotRpc(controller.LastReceivedSnapshotSequence);
+                }
+            }
+        }
+
+        [Rpc(SendTo.Server)]
+        private void RequestSnapshotRpc(int lastReceived, RpcParams rpcParams = default)
+        {
+            ulong client = rpcParams.Receive.SenderClientId;
+            if (!_seatByClient.TryGetValue(client, out int seat) || !Allow(client) || !CanResync(client)
+                || controller.CurrentMatch == null || lastReceived >= _lastBroadcastSequence)
+                return;
+            SendSnapshot(client, seat);
         }
 
         // Host to one client: your seat, or 0 when the match is full or already started.
@@ -261,7 +372,8 @@ namespace SoulBind.Online
             _nameByClient[sender] = PlayerNames.Clean(playerName);
             if (_started)
             {
-                AssignSeatRpc(0, 0, RpcTarget.Single(sender, RpcTargetUse.Temp));
+                if (!_seatByClient.ContainsKey(sender))
+                    Kick(sender, "This match has already started.");
                 return;
             }
             _ready.Add(sender);
@@ -326,7 +438,11 @@ namespace SoulBind.Online
             if (!_seatByClient.TryGetValue(sender, out int seat) || !Allow(sender))
                 return;
             if (!controller.ApplyRemoteSpawn(seat, new HexCoord(q, r)))
+            {
                 Debug.Log($"NetworkMatch: Apostle {seat}'s starting tile was refused.");
+                if (CanResync(sender))
+                    SendDraft();
+            }
         }
 
         // ---------- Quick chat ----------
@@ -429,7 +545,10 @@ namespace SoulBind.Online
         {
             _budgets.Remove(clientId);
             _ready.Remove(clientId);
+            _loaded.Remove(clientId);
+            _disconnecting.Remove(clientId);
             _nameByClient.Remove(clientId);
+            _colorByClient.Remove(clientId);
             if (_seatByClient.TryGetValue(clientId, out int seat))
             {
                 _seatByClient.Remove(clientId);

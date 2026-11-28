@@ -153,7 +153,9 @@ namespace SoulBind.UI
             if (fx == null)
                 return;
             GameAudio.PlaySfx(stopping ? fx.TimeStopSound : fx.TimeResumeSound);
-            if (stopping && _frameFx != null)
+            if (stopping && _frameFx != null
+                && !_frameFx.PlayArcana(ArcanaEffect.Clock, _center, fx.WorldClockHeight,
+                    sortingOrder: FrameFx.UnderPieces))
                 _frameFx.Play(fx.WorldClock, _center, fx.WorldClockHeight, FrameFx.UnderPieces);
         }
 

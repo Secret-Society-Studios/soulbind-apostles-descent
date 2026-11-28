@@ -1,3 +1,4 @@
+using SoulBind.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -18,6 +19,41 @@ namespace SoulBind.UI
         };
 
         private static Key[] _bindings;
+
+        internal static HexCoord MoveFromScreen(HexCoord origin, int direction, BoardView board, Camera camera)
+        {
+            if (camera == null || board == null)
+                return origin.Neighbor(direction);
+
+            // Match all six directions in the projected board plane so tilt doesn't skew the mapping.
+            Vector3 worldCenter = board.transform.position;
+            Vector2 center = camera.WorldToScreenPoint(worldCenter);
+            Vector3 hexCenter = board.GetWorldPosition(origin);
+            System.Span<Vector2> projected = stackalloc Vector2[HexCoord.DirectionCount];
+            for (int i = 0; i < projected.Length; i++)
+            {
+                Vector3 offset = board.GetWorldPosition(origin.Neighbor(i)) - hexCenter;
+                projected[i] = ((Vector2)camera.WorldToScreenPoint(worldCenter + offset) - center).normalized;
+            }
+            int east = 0;
+            float closest = float.NegativeInfinity;
+            for (int shift = 0; shift < projected.Length; shift++)
+            {
+                float alignment = 0f;
+                for (int i = 0; i < projected.Length; i++)
+                {
+                    float angle = i * (Mathf.PI / 3f);
+                    var desired = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    alignment += Vector2.Dot(projected[(shift + i) % projected.Length], desired);
+                }
+                if (alignment <= closest)
+                    continue;
+                closest = alignment;
+                east = shift;
+            }
+            return origin.Neighbor((east + direction) % HexCoord.DirectionCount);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {

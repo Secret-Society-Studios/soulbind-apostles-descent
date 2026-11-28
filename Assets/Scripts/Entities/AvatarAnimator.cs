@@ -7,7 +7,7 @@ namespace SoulBind.Entities
     /// Plays the avatar's frames on one Apostle's piece. Walking is worked out from how the piece
     /// moves, so it needs no calls; attacks and hits are started by ApostleView.
     /// The sprite always faces the camera, and left, right, up and down always mean as seen on screen,
-    /// wherever the camera has turned. During its turn the avatar keeps facing the way it last walked.
+    /// wherever the camera has turned.
     /// </summary>
     public sealed class AvatarAnimator : MonoBehaviour
     {
@@ -15,9 +15,8 @@ namespace SoulBind.Entities
 
         private const float MinSpeed = 0.05f;   // world units per second that count as walking
         private const float StopDelay = 0.12f;  // seconds still before going back to idle
-        private static readonly Color FrozenTint = new Color(0.62f, 0.5f, 0.95f); // over its colour in stopped time
-        private const float BreathHeight = 0.03f;  // how much taller it gets at the top of a breath, as a share
-        private const float BreathSeconds = 1.8f;  // one breath: the same length as the idle clip
+        private const float IdleFacingDeadZone = 0.04f;
+        internal static readonly Color FrozenTint = new Color(0.62f, 0.5f, 0.95f); // over its colour in stopped time
 
         private SpriteRenderer _renderer;
         private AvatarSkin _skin;
@@ -29,14 +28,11 @@ namespace SoulBind.Entities
         private float _stillTime; // seconds since the piece last moved
         private Vector3 _lastPosition;
         private float _frameHeight; // of a frame, before scaling; the frames stand on their bottom edge
-        private bool _holdsPosture; // its turn: it keeps facing the way it walked
-        private bool _hasFacing;
-        private Vector3 _facing;    // the world direction it last walked this turn
-        private bool _holding;      // standing still on a walk clip's first frame
-        private Vector3 _restScale; // the avatar's scale, before any breathing
+        private Vector3 _facing;    // the last movement, attack or hit, in world space
         private bool _corrupted;    // shows the Corrupted frames
         private bool _severe;
         private bool _mirrorSevereDamage;
+        private bool _mirrorSevereIdle; // severe idle-left frames shown mirrored for facing right
         private bool? _verticalArtFacesRight;
         private bool _frozen;       // caught in The World's stopped time
         private Color _color;       // the renderer's colour outside stopped time
@@ -57,6 +53,21 @@ namespace SoulBind.Entities
 
         public Renderer Renderer => _renderer;
 
+        // ---------- Read-only state, for the HUD portrait to mirror ----------
+
+        public Sprite CurrentSprite => _renderer != null ? _renderer.sprite : null;
+        public bool FlipX => _renderer != null && _renderer.flipX;
+        /// <summary>The renderer's colour, with the seat tint and the frozen tint already applied.</summary>
+        public Color CurrentColor => _renderer != null ? _renderer.color : Color.white;
+        public bool IsCorrupted => _corrupted;
+        public bool IsSevere => _severe;
+        public bool IsFrozen => _frozen;
+        // Counters instead of events: a mirror compares them with the last value it saw.
+        public int HitCount { get; private set; }
+        public int AttackCount { get; private set; }
+        public bool LastHitFromRight { get; private set; }
+        public bool LastAttackRight { get; private set; }
+
         /// <summary>The top of the frame in world space. The avatar leans back to face the camera.</summary>
         public Vector3 TopPoint => transform.TransformPoint(0f, _frameHeight, 0f);
 
@@ -66,17 +77,23 @@ namespace SoulBind.Entities
             _skin = skin;
             _renderer = gameObject.AddComponent<SpriteRenderer>();
             _renderer.sortingOrder = sortingOrder;
+            // The strong seat tint always goes in the vertex colour. With the selective-tint material the
+            // shader eases it off on painted pixels (the purple Corruption art). Without it (shader missing
+            // or unsupported) the strong tint muddies the severe purples, but at least shows the seat colour.
             _color = skin.Tinted(color);
             _renderer.color = _color;
+            // Also refreshes the global _PaintedTint, so a slider change shows after restarting a match.
+            Material tintMaterial = AvatarTintMaterials.Sprite(skin);
+            if (tintMaterial != null)
+                _renderer.sharedMaterial = tintMaterial;
 
             // The frames import with Point filter (hard pixels), set in their .meta files.
             Sprite first = skin.Idle[0];
             // Scale so the frame is Height world units tall.
             _frameHeight = Mathf.Max(0.0001f, first.bounds.size.y);
-            _restScale = Vector3.one * (skin.Height / _frameHeight);
-            transform.localScale = _restScale;
+            transform.localScale = Vector3.one * (skin.Height / _frameHeight);
 
-            _lastPosition = transform.position;
+            _lastPosition = transform.parent.position;
             Play(Clip.Idle, skin.Idle, skin.IdleFps, true);
             FaceCamera();
         }
@@ -86,14 +103,17 @@ namespace SoulBind.Entities
         internal void SetSeatColor(Color color)
         {
             _color = _skin.Tinted(color);
-            _renderer.color = _frozen ? _color * FrozenTint : _color;
+            UpdateTint();
         }
 
         /// <summary>Swings towards a world direction, to that side of the screen.</summary>
         public float PlayAttack(Vector3 direction)
         {
             // The first Corrupted form still uses its walk; the severe form has its own attacks.
+            AttackCount++;
+            _facing = direction;
             _looksRight = IsToTheRight(direction);
+            LastAttackRight = _looksRight;
             Sprite[] frames = _looksRight
                 ? Look(_skin.AttackRight, _skin.CorruptedWalkRight, _skin.SevereAttackRight)
                 : Look(_skin.AttackLeft, _skin.CorruptedWalkLeft, _skin.SevereAttackLeft);
@@ -104,7 +124,11 @@ namespace SoulBind.Entities
         /// <summary>Flinches facing the attacker, given the world direction towards them.</summary>
         public void PlayDamaged(Vector3 towardAttacker)
         {
+            _facing = towardAttacker;
+            HitCount++;
             bool right = IsToTheRight(towardAttacker);
+            LastHitFromRight = right;
+            _looksRight = right;
             _mirrorSevereDamage = _severe && right && _skin.SevereDamagedRight.Length == 0
                 && _skin.SevereDamagedLeft.Length > 0;
             Sprite[] severeRight = _mirrorSevereDamage ? _skin.SevereDamagedLeft : _skin.SevereDamagedRight;
@@ -118,7 +142,13 @@ namespace SoulBind.Entities
         public void SetFrozen(bool frozen)
         {
             _frozen = frozen;
-            _renderer.color = frozen ? _color * FrozenTint : _color;
+            UpdateTint();
+        }
+
+        private void UpdateTint()
+        {
+            // Every form uses the same colour; the shader lightens it on painted pixels by itself.
+            _renderer.color = _frozen ? _color * FrozenTint : _color;
         }
 
         /// <summary>Shows the normal, Corrupted or severe look from the rules' current Corruption.</summary>
@@ -130,8 +160,9 @@ namespace SoulBind.Entities
                 return;
             _corrupted = corrupted;
             _severe = severe;
+            UpdateTint();
 
-            // An attack or a hit finishes first; PlayRest then picks up the new look.
+            // An attack or a hit finishes first; idle then picks up the new look.
             if (_clip == Clip.Attack || _clip == Clip.Damaged)
                 return;
             if (_clip == Clip.Idle)
@@ -140,83 +171,61 @@ namespace SoulBind.Entities
                 PlayWalkClip(_clip);
         }
 
-        /// <summary>On for its turn: it keeps its walking direction. Off: back to the default posture.</summary>
-        public void SetHoldsPosture(bool holds)
-        {
-            if (_holdsPosture == holds)
-                return;
-            _holdsPosture = holds;
-            if (holds)
-                return;
-            _hasFacing = false;
-            if (_holding)
-            {
-                _holding = false;
-                PlayIdle();
-            }
-        }
-
         // ---------- Every frame ----------
 
         private void Update()
         {
-            if (_frames == null || _frozen)
+            if (_frames == null)
                 return;
-            float delta = Time.deltaTime;
-            _time += delta;
 
-            Vector3 position = transform.position;
+            Vector3 position = transform.parent.position;
             Vector3 moved = position - _lastPosition;
             _lastPosition = position;
+            float delta = Time.deltaTime;
+            if (_frozen || delta <= 0f)
+                return;
+            _time += delta;
             bool busy = _clip == Clip.Attack || _clip == Clip.Damaged;
 
             if (busy)
             {
                 // An attack or a hit plays once, then the avatar goes back to idle.
                 if (_time * _fps >= _frames.Length)
-                    PlayRest();
+                    PlayIdle();
             }
-            else if (delta > 0f && moved.magnitude / delta >= MinSpeed)
+            else if (moved.magnitude / delta >= MinSpeed)
             {
                 _stillTime = 0f;
-                _holding = false;
-                if (_holdsPosture)
-                {
-                    _facing = moved;
-                    _hasFacing = true;
-                }
+                _facing = moved;
                 _looksRight = IsToTheRight(moved);
                 PlayWalk(moved);
-            }
-            else if (_holding)
-            {
-                HoldFacing(); // the camera may have turned
             }
             else if (_clip != Clip.Idle)
             {
                 _stillTime += delta;
                 if (_stillTime >= StopDelay)
-                    PlayRest();
+                    PlayIdle();
+            }
+            else if (_corrupted && _facing != Vector3.zero)
+            {
+                Camera cam = Camera.main;
+                float facing = Vector3.Dot(_facing.normalized, cam != null ? cam.transform.right : Vector3.right);
+                if (Mathf.Abs(facing) > IdleFacingDeadZone && _looksRight != (facing > 0f))
+                {
+                    // Turning the camera can switch idle art without restarting its breathing cycle.
+                    float phase = Mathf.Repeat(_time * _fps / _frames.Length, 1f);
+                    _looksRight = facing > 0f;
+                    PlayIdle();
+                    _time = phase * _frames.Length / _fps;
+                }
             }
 
             ShowFrame();
-            Breathe();
         }
 
         private void LateUpdate()
         {
             FaceCamera();
-        }
-
-        // There is no standing art for each direction, so an avatar holding its facing shows one walk
-        // frame. A slow rise and fall keeps it alive; it stands on its bottom edge, so its feet stay put.
-        private void Breathe()
-        {
-            Vector3 scale = _restScale;
-            if (_holding)
-                scale.y *= 1f + BreathHeight * (Mathf.Sin(Time.time * Mathf.PI * 2f / BreathSeconds) + 1f) / 2f;
-            if (transform.localScale != scale)
-                transform.localScale = scale;
         }
 
         // Walks the way it is moving on screen.
@@ -245,27 +254,6 @@ namespace SoulBind.Entities
             return Vector3.Dot(direction, cam != null ? cam.transform.right : Vector3.right) >= 0f;
         }
 
-        // Stops walking: it keeps facing that way during its turn, otherwise it goes back to idle.
-        private void PlayRest()
-        {
-            // Corrupted frames have an idle for each side, so nothing needs holding there.
-            if (!_hasFacing || HasCorruptedIdleFor(WalkClipFor(_facing)))
-            {
-                PlayIdle();
-                return;
-            }
-            _holding = true;
-            HoldFacing();
-        }
-
-        // Stands on the walk clip that matches its facing from where the camera is now.
-        private void HoldFacing()
-        {
-            Clip clip = WalkClipFor(_facing);
-            if (clip != _clip)
-                PlayWalkClip(clip);
-        }
-
         // Starts one of the four walk clips.
         private void PlayWalkClip(Clip clip)
         {
@@ -292,7 +280,13 @@ namespace SoulBind.Entities
         private void PlayIdle()
         {
             Sprite[] corrupted = _looksRight ? _skin.CorruptedIdleRight : _skin.CorruptedIdleLeft;
-            Sprite[] severe = _looksRight ? _skin.SevereIdleRight : _skin.SevereIdleLeft;
+            // The severe idle-right art still has the normal form's grey hood, so facing right shows
+            // idle-left mirrored instead (AvatarSkin.MirrorSevereIdleLeft). Set before Play, which draws
+            // the first frame.
+            _mirrorSevereIdle = _severe && _looksRight && _skin.MirrorSevereIdleLeft
+                && _skin.SevereIdleLeft != null && _skin.SevereIdleLeft.Length > 0;
+            Sprite[] severe = _mirrorSevereIdle ? _skin.SevereIdleLeft
+                : _looksRight ? _skin.SevereIdleRight : _skin.SevereIdleLeft;
             Play(Clip.Idle, Look(_skin.Idle, corrupted, severe), _skin.IdleFps, true);
         }
 
@@ -300,17 +294,6 @@ namespace SoulBind.Entities
         private Sprite[] Look(Sprite[] normal, Sprite[] corrupted, Sprite[] severe) =>
             _severe && severe != null && severe.Length > 0 ? severe
                 : (_corrupted && corrupted != null && corrupted.Length > 0 ? corrupted : normal);
-
-        // True when a Corrupted avatar facing this way has its own idle to play.
-        private bool HasCorruptedIdleFor(Clip walk)
-        {
-            if (!_corrupted)
-                return false;
-            if (walk == Clip.WalkLeft)
-                return (_severe && _skin.SevereIdleLeft.Length > 0) || _skin.CorruptedIdleLeft.Length > 0;
-            return walk == Clip.WalkRight
-                && ((_severe && _skin.SevereIdleRight.Length > 0) || _skin.CorruptedIdleRight.Length > 0);
-        }
 
         // An empty clip (art not in yet) falls back to idle, so nothing ever disappears.
         private void Play(Clip clip, Sprite[] frames, float fps, bool loop)
@@ -334,13 +317,14 @@ namespace SoulBind.Entities
         // Shows the frame for the current clip time, only touching the renderer when it changes.
         private void ShowFrame()
         {
-            int index = _holding ? 0 : (int)(_time * _fps);
+            int index = (int)(_time * _fps);
             index = _loop ? index % _frames.Length : Mathf.Min(index, _frames.Length - 1);
             Sprite sprite = _frames[index];
             if (_renderer.sprite != sprite)
                 _renderer.sprite = sprite;
 
             bool flip = (_mirrorSevereDamage && _clip == Clip.Damaged)
+                || (_mirrorSevereIdle && _clip == Clip.Idle)
                 || (_verticalArtFacesRight.HasValue && _verticalArtFacesRight.Value != _looksRight);
             if (_renderer.flipX != flip)
                 _renderer.flipX = flip;

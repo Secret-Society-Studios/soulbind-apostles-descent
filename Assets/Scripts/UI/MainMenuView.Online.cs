@@ -30,6 +30,7 @@ namespace SoulBind.UI
         private TMP_Text[] _privacy;
         private TMP_Text _privacyHint;
         private TMP_InputField _codeField;
+        private TMP_InputField _roomNameField;
         private TMP_Text _onlineStatus;
         private RectTransform _joiningIndicator;
         private readonly Image[] _joiningDots = new Image[3];
@@ -80,7 +81,7 @@ namespace SoulBind.UI
                 return;
             _busy = true;
             ShowOnlineStatus("Creating a room...");
-            string error = await OnlineSession.GetOrCreate().HostAsync(_privateRoom);
+            string error = await OnlineSession.GetOrCreate().HostAsync(_privateRoom, _roomNameField.text);
             _busy = false;
             if (this == null)
                 return; // the menu closed meanwhile
@@ -254,6 +255,7 @@ namespace SoulBind.UI
                 TextAlignmentOptions.Left);
             Kit.At(_onlineStatus.rectTransform, 542f, 104f, RoomsWidth - 574f, 56f);
             _onlineStatus.overflowMode = TextOverflowModes.Ellipsis;
+            _onlineStatus.richText = false;
 
             Kit.Divider(card, 32f, 178f, RoomsWidth - 64f);
             TMP_Text room = Kit.Label(card, "RoomHeader", "ROOM", 12f, Kit.InterBold, Kit.Muted,
@@ -285,6 +287,14 @@ namespace SoulBind.UI
             _privacyHint = Kit.Label(card, "TypeHint", "", 13f, Kit.Inter, Kit.Muted, TextAlignmentOptions.TopLeft);
             Kit.At(_privacyHint.rectTransform, 32f, 226f, width - 64f, 60f);
 
+            _roomNameField = CreateInputField(card, "RoomName", "Room name (optional)", 18f, Kit.Inter, 0f);
+            _roomNameField.lineType = TMP_InputField.LineType.SingleLine;
+            _roomNameField.characterLimit = OnlineSession.RoomNameLimit;
+            _roomNameField.onValidateInput = null;
+            _roomNameField.richText = false;
+            Kit.At((RectTransform)_roomNameField.transform, 32f, 296f, width - 64f, 54f);
+            _roomNameField.onSubmit.AddListener(_ => HostOnline());
+
             TMP_Text create = Kit.Button(card, "Create", "Create Room", Kit.ButtonStyle.Primary, HostOnline, 20f,
                 distinguishMenuStyles: true);
             Kit.At((RectTransform)create.transform.parent, 32f, 400f, width - 64f, 60f);
@@ -305,6 +315,7 @@ namespace SoulBind.UI
             Kit.At(name.rectTransform, 16f, 0f, 400f, 46f);
             name.textWrappingMode = TextWrappingModes.NoWrap;
             name.overflowMode = TextOverflowModes.Ellipsis;
+            name.richText = false;
             TMP_Text players = Kit.Label(rect, "Players", "", 15f, Kit.Inter, Kit.Muted);
             Kit.At(players.rectTransform, 448f, 0f, 100f, 46f);
 

@@ -26,6 +26,14 @@ namespace SoulBind.Core
         private static readonly ArcanaId[] YourHand =
             { ArcanaId.Magician, ArcanaId.Lovers, ArcanaId.Chariot, ArcanaId.Magician, ArcanaId.Fool };
 
+        // Keep the second Magician and The Chariot available until the attack lesson.
+        public static bool CanQueueCard(bool attackLesson, int queued, ArcanaId card)
+        {
+            if (queued == 0)
+                return card == (attackLesson ? ArcanaId.Chariot : ArcanaId.Magician);
+            return queued == 1 && card == (attackLesson ? ArcanaId.Magician : ArcanaId.Lovers);
+        }
+
         // The bot never attacks in the tutorial, so its hand only has to be harmless.
         private static readonly ArcanaId[] EnemyHand =
             { ArcanaId.Fool, ArcanaId.Fool, ArcanaId.Hierophant, ArcanaId.Empress, ArcanaId.Star };

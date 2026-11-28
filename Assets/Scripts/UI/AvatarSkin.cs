@@ -1,11 +1,14 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace SoulBind.UI
 {
     /// <summary>
     /// The animated avatar every Apostle uses on the board: frame lists for idle, walking four ways,
     /// attacking and getting hit. It lives at Assets/Resources/AvatarSkin.asset.
-    /// The frames are grey ("no colour"), so each Apostle tints them with its own colour.
+    /// The base frames take the Apostle's seat colour. Severe frames have their own painted colours.
     /// Empty Idle frames turn the avatar off and the 3D pieces in ApostleArtLibrary come back.
     /// </summary>
     [CreateAssetMenu(menuName = "SoulBind/Avatar Skin", fileName = "AvatarSkin")]
@@ -43,6 +46,10 @@ namespace SoulBind.UI
         [SerializeField] private Sprite[] severeAttackRight = new Sprite[0];
         [SerializeField] private Sprite[] severeDamagedLeft = new Sprite[0];
         [SerializeField] private Sprite[] severeDamagedRight = new Sprite[0];
+        [Tooltip("The severe idle-right frames still carry the grey hood of the normal form. While this is on, " +
+                 "a severe Apostle at rest facing right shows the idle-left frames mirrored instead. " +
+                 "Turn it off once idle-right is redrawn.")]
+        [SerializeField] private bool mirrorSevereIdleLeft = true;
 
         [Header("Speed (frames per second)")]
         [SerializeField, Min(1f)] private float idleFps = 10f;
@@ -55,6 +62,10 @@ namespace SoulBind.UI
         [SerializeField, Min(0.1f)] private float height = 1.1f;
         [Tooltip("How much the Apostle's colour tints the grey frames: 0 = stays grey, 1 = full colour.")]
         [SerializeField, Range(0f, 1f)] private float tint = 0.7f;
+        [Tooltip("How much seat colour the painted (saturated) pixels keep, such as the purple Corruption art, " +
+                 "while grey pixels take the full Tint. 0 = painted pixels keep their own colours.")]
+        [FormerlySerializedAs("severeTint")]
+        [SerializeField, Range(0f, 1f)] private float paintedTint = 0.25f;
 
         public bool HasFrames => idle != null && idle.Length > 0;
         public Sprite[] Idle => idle;
@@ -84,6 +95,7 @@ namespace SoulBind.UI
         public Sprite[] SevereAttackRight => severeAttackRight;
         public Sprite[] SevereDamagedLeft => severeDamagedLeft;
         public Sprite[] SevereDamagedRight => severeDamagedRight;
+        public bool MirrorSevereIdleLeft => mirrorSevereIdleLeft;
         public float IdleFps => idleFps;
         public float WalkFps => walkFps;
         public float AttackFps => attackFps;
@@ -91,8 +103,126 @@ namespace SoulBind.UI
         public float Height => height;
         public float Tint => tint;
 
+        /// <summary>
+        /// Where the head sits in a frame, in source pixels from the frame's top-left corner: x is the
+        /// head's centre, y is the head's top row. Baked by the editor (AvatarHeadAnchorBaker) because
+        /// the textures cannot be read at runtime.
+        /// </summary>
+        [Serializable]
+        public struct HeadAnchor
+        {
+            public Sprite sprite;
+            public Vector2 anchor;
+        }
+
+        /// <summary>A hand-set head anchor for one clip, matched by the clip's field name (e.g. "severeWalkUp").</summary>
+        [Serializable]
+        public struct PortraitAnchorOverride
+        {
+            public string clip;
+            public Vector2 anchor;
+        }
+
+        [Header("HUD portrait framing")]
+        [Tooltip("Hand-set head anchors (source pixels from the frame's top-left) for clips whose aura fools the automatic measurement. Each value is the face's eye centre minus (3.5, 11), so the face lands where the normal idle face does. Run SoulBind > Avatar > Bake Portrait Head Anchors after editing.")]
+        [SerializeField] private PortraitAnchorOverride[] portraitAnchorOverrides = new PortraitAnchorOverride[0];
+
+        /// <summary>The hand-set anchor for a clip name, or false when that clip is measured automatically.</summary>
+        public bool TryGetPortraitOverride(string clip, out Vector2 anchor)
+        {
+            anchor = Vector2.zero;
+            if (portraitAnchorOverrides == null)
+                return false;
+            for (int i = 0; i < portraitAnchorOverrides.Length; i++)
+            {
+                if (portraitAnchorOverrides[i].clip == clip)
+                {
+                    anchor = portraitAnchorOverrides[i].anchor;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        [SerializeField, HideInInspector] private HeadAnchor[] headAnchors = new HeadAnchor[0];
+        private Dictionary<Sprite, Vector2> _anchorLookup;
+
+        public int HeadAnchorCount => headAnchors != null ? headAnchors.Length : 0;
+
+        private void OnEnable()
+        {
+            _anchorLookup = null;
+        }
+
+        /// <summary>The baked head position for a frame, or false when it has not been baked.</summary>
+        public bool TryGetHeadAnchor(Sprite sprite, out Vector2 anchor)
+        {
+            anchor = Vector2.zero;
+            if (sprite == null)
+                return false;
+            if (_anchorLookup == null)
+            {
+                _anchorLookup = new Dictionary<Sprite, Vector2>();
+                if (headAnchors != null)
+                {
+                    for (int i = 0; i < headAnchors.Length; i++)
+                    {
+                        if (headAnchors[i].sprite != null)
+                            _anchorLookup[headAnchors[i].sprite] = headAnchors[i].anchor;
+                    }
+                }
+            }
+            return _anchorLookup.TryGetValue(sprite, out anchor);
+        }
+
+        /// <summary>Every clip (frame list) with its field name, so the editor can bake one head anchor per clip
+        /// and match hand-set overrides by name.</summary>
+        public IEnumerable<KeyValuePair<string, Sprite[]>> AllClips()
+        {
+            yield return new KeyValuePair<string, Sprite[]>("idle", idle);
+            yield return new KeyValuePair<string, Sprite[]>("walkUp", walkUp);
+            yield return new KeyValuePair<string, Sprite[]>("walkDown", walkDown);
+            yield return new KeyValuePair<string, Sprite[]>("walkLeft", walkLeft);
+            yield return new KeyValuePair<string, Sprite[]>("walkRight", walkRight);
+            yield return new KeyValuePair<string, Sprite[]>("attackLeft", attackLeft);
+            yield return new KeyValuePair<string, Sprite[]>("attackRight", attackRight);
+            yield return new KeyValuePair<string, Sprite[]>("damagedLeft", damagedLeft);
+            yield return new KeyValuePair<string, Sprite[]>("damagedRight", damagedRight);
+            yield return new KeyValuePair<string, Sprite[]>("corruptedIdleLeft", corruptedIdleLeft);
+            yield return new KeyValuePair<string, Sprite[]>("corruptedIdleRight", corruptedIdleRight);
+            yield return new KeyValuePair<string, Sprite[]>("corruptedWalkUp", corruptedWalkUp);
+            yield return new KeyValuePair<string, Sprite[]>("corruptedWalkDown", corruptedWalkDown);
+            yield return new KeyValuePair<string, Sprite[]>("corruptedWalkLeft", corruptedWalkLeft);
+            yield return new KeyValuePair<string, Sprite[]>("corruptedWalkRight", corruptedWalkRight);
+            yield return new KeyValuePair<string, Sprite[]>("corruptedDamagedLeft", corruptedDamagedLeft);
+            yield return new KeyValuePair<string, Sprite[]>("corruptedDamagedRight", corruptedDamagedRight);
+            yield return new KeyValuePair<string, Sprite[]>("severeIdleLeft", severeIdleLeft);
+            yield return new KeyValuePair<string, Sprite[]>("severeIdleRight", severeIdleRight);
+            yield return new KeyValuePair<string, Sprite[]>("severeWalkUp", severeWalkUp);
+            yield return new KeyValuePair<string, Sprite[]>("severeWalkDown", severeWalkDown);
+            yield return new KeyValuePair<string, Sprite[]>("severeWalkLeft", severeWalkLeft);
+            yield return new KeyValuePair<string, Sprite[]>("severeWalkRight", severeWalkRight);
+            yield return new KeyValuePair<string, Sprite[]>("severeAttackLeft", severeAttackLeft);
+            yield return new KeyValuePair<string, Sprite[]>("severeAttackRight", severeAttackRight);
+            yield return new KeyValuePair<string, Sprite[]>("severeDamagedLeft", severeDamagedLeft);
+            yield return new KeyValuePair<string, Sprite[]>("severeDamagedRight", severeDamagedRight);
+        }
+
+#if UNITY_EDITOR
+        public void SetHeadAnchors(HeadAnchor[] anchors)
+        {
+            headAnchors = anchors ?? new HeadAnchor[0];
+            _anchorLookup = null;
+            UnityEditor.EditorUtility.SetDirty(this);
+        }
+#endif
+
         /// <summary>The sprite colour that tints the grey frames with this Apostle colour.</summary>
         public Color Tinted(Color color) => Color.Lerp(Color.white, color, tint);
+
+        /// <summary>The fraction of the vertex tint that painted pixels keep. The vertex colour already
+        /// holds the full Tint, so this is paintedTint relative to it.</summary>
+        public float PaintedTintFraction => tint > 0.001f ? Mathf.Clamp01(paintedTint / tint) : 0f;
 
         private static AvatarSkin _current;
         private static bool _looked;

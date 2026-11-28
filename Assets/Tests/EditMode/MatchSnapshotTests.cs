@@ -36,6 +36,24 @@ namespace SoulBind.Tests.EditMode
             return copy;
         }
 
+        [Test]
+        public void ResolvedCardCarriesNarratorContextOverTheNetwork()
+        {
+            Match host = NewMatch(2, 1, out HexBoard board);
+            foreach (ArcanaId card in host.GetHand(host.CurrentApostle.Id))
+            {
+                if (host.PlayCard(card, 0) != CardPlayResult.Success)
+                    continue;
+                Assert.AreEqual(0, host.CardPlayCount);
+                Assert.IsTrue(host.PlayQueued());
+                Match client = Match.FromSnapshot(board, ThroughBytes(host.CaptureSnapshot(0)));
+                Assert.AreEqual(1, client.CardPlayCount);
+                Assert.AreEqual(card, client.LastPlayedCard);
+                return;
+            }
+            Assert.Fail("The starting hand needs one playable card.");
+        }
+
         [TestCase(SpecialTileType.Heal, MatchEffectKind.HealTile, 2)]
         [TestCase(SpecialTileType.Soul, MatchEffectKind.SoulTile, 2)]
         [TestCase(SpecialTileType.Purify, MatchEffectKind.PurifyTile, 1)]

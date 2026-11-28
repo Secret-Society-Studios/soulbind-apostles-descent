@@ -388,6 +388,7 @@ namespace SoulBind.UI
         private void ReadPauseKey()
         {
             Keyboard keyboard = Keyboard.current;
+            // The discard list closes itself on Esc; don't also open the pause menu in the same press.
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame || DiscardViewer.OwnsEscape)
                 return;
             Transform settings = transform.Find("SettingsPopup");
@@ -419,6 +420,13 @@ namespace SoulBind.UI
         {
             if (_controller == null || _guideGroup == null)
                 return;
+            if (_controller.IsWaitingForOnlineStart)
+            {
+                _guideWanted = true;
+                _guideTitle.text = _controller.Hint;
+                _guideText.text = string.Empty;
+                return;
+            }
             _guideWanted = _controller.IsChoosingSpawns && _controller.SpawnPickerId != 0;
             if (!_guideWanted)
                 return;
@@ -442,7 +450,8 @@ namespace SoulBind.UI
         {
             if (_guideGroup == null)
                 return;
-            bool show = _guideWanted && !GameAudio.MusicFadingIn && !MatchCamera.IsIntroPlaying;
+            bool show = _guideWanted && (_controller.IsWaitingForOnlineStart
+                || (!GameAudio.MusicFadingIn && !MatchCamera.IsIntroPlaying));
             float target = show ? 1f : 0f;
             float speed = delta / MotionStyle.Seconds(0.4f);
             _guideGroup.alpha = Mathf.MoveTowards(_guideGroup.alpha, target, speed);

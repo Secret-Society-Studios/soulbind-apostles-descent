@@ -189,6 +189,17 @@ namespace SoulBind.Core
             return remaining;
         }
 
+        /// <summary>Copies living Apostles in the original seating order, independent of turn direction.</summary>
+        public void GetLivingSeatOrder(IReadOnlyList<ApostleState> apostles, List<int> result)
+        {
+            result.Clear();
+            foreach (int id in _seats)
+            {
+                if (IsAlive(apostles, id))
+                    result.Add(id);
+            }
+        }
+
         // ---------- Snapshots (online play) ----------
 
         internal IReadOnlyList<int> Seats => _seats;

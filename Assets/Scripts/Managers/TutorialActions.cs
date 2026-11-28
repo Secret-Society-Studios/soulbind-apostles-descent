@@ -9,9 +9,10 @@ namespace SoulBind.Managers
     {
         None = 0,
         Move = 1,
-        Cards = 2,    // queue cards without attacking, take them back, PLAY
+        Cards = 2,    // queue the two combo cards
         Attack = 4,   // play a card onto an enemy, add to the attack, Strike
         EndTurn = 8,
-        All = Move | Cards | Attack | EndTurn
+        ResolveCombo = 16,
+        All = Move | Cards | Attack | EndTurn | ResolveCombo
     }
 }

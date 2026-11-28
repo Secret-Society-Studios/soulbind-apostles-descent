@@ -8,11 +8,15 @@ using UnityEngine.UI;
 namespace SoulBind.UI
 {
     /// <summary>
-    /// Fixed action slots beside the hand. The direction choices share the End Turn row.
+    /// End Turn sits under the top-right toolbar. The strike button also shows the queued totals.
     /// Display and input only: every button just calls MatchController.
     /// </summary>
     public sealed class ActionBar : MonoBehaviour
     {
+        private const float EndTurnY = 230f;
+        private const float EndTurnWarningSeconds = 10f;
+        private static readonly Color EndTurnWarningColor = new Color32(176, 55, 51, 255);
+
         [SerializeField] private MatchController matchController;
         [SerializeField] private TMP_Text hintText;
         [SerializeField] private Button strikeButton;
@@ -30,6 +34,31 @@ namespace SoulBind.UI
         [SerializeField, Range(0.8f, 1.5f)] private float mobileEndTurnScale = 1f;
         [Tooltip("Tick to see the phone size while testing in the Editor.")]
         [SerializeField] private bool previewMobileInEditor;
+        private TMP_Text _endTurnLabel;
+        private Graphic _endTurnBackground;
+        private Color? _endTurnNormalColor;
+        private RectTransform _endTurnElapsed;
+
+        // Ink dissolve on the elapsed part of the timer (see Shaders/InkDissolveUI).
+        private static readonly int ProgressId = Shader.PropertyToID("_Progress");
+        private static readonly int AspectId = Shader.PropertyToID("_Aspect");
+        private static readonly int SpeedId = Shader.PropertyToID("_Speed");
+        private static readonly Color InkColor = new Color(0.02f, 0.01f, 0.02f, 0.8f);
+        private const float InkSpeed = 0.08f;
+        private Material _inkMaterial;
+        private float _inkWidth = -1f;
+        private float _inkHeight = -1f;
+        private float _inkSpeed = -1f;
+
+        // The material is our own instance, so Unity won't free it for us.
+        private void OnDestroy()
+        {
+            if (_inkMaterial != null)
+                Destroy(_inkMaterial);
+        }
+
+        internal RectTransform QueueButton => strikeButton != null ? (RectTransform)strikeButton.transform : null;
+        internal TMP_Text QueueLabel => strikeLabel;
 
         private void Awake()
         {
@@ -44,10 +73,8 @@ namespace SoulBind.UI
                 noAttackButton.onClick.AddListener(matchController.PlaySelectedWithoutAttacking);
             if (cancelButton != null)
                 cancelButton.onClick.AddListener(matchController.CancelSelection);
-            if (forwardButton != null)
-                forwardButton.onClick.AddListener(() => matchController.BeginNextPhase(TurnDirection.Forward));
-            if (backwardButton != null)
-                backwardButton.onClick.AddListener(() => matchController.BeginNextPhase(TurnDirection.Backward));
+            SetVisible(forwardButton, false);
+            SetVisible(backwardButton, false);
 
             bool phone = Application.isMobilePlatform || (Application.isEditor && previewMobileInEditor);
             float width = phone ? 420f : 380f;
@@ -63,20 +90,72 @@ namespace SoulBind.UI
             var column = GetComponent<VerticalLayoutGroup>();
             if (column != null)
                 column.enabled = false;
-            ((RectTransform)transform).sizeDelta = new Vector2(width, upper + height);
-            Place(endTurnButton, 0f, 0f, width, bottomHeight, Mathf.Max(textSize, endTurnFontSize * scale));
-            Place(forwardButton, 0f, 0f, half, bottomHeight, textSize);
-            Place(backwardButton, half + gap, 0f, half, bottomHeight, textSize);
-            Place(strikeButton, 0f, middle, width, height, textSize);
-            Place(noAttackButton, 0f, upper, half, height, textSize);
-            Place(cancelButton, half + gap, upper, half, height, textSize);
+            var endTurnArea = (RectTransform)transform;
+            endTurnArea.anchorMin = endTurnArea.anchorMax = endTurnArea.pivot = Vector2.one;
+            endTurnArea.anchoredPosition = new Vector2(-12f, -348f);
+            endTurnArea.sizeDelta = new Vector2(width, bottomHeight);
+            Place(endTurnButton, transform, 0f, EndTurnY, width, bottomHeight, Mathf.Max(textSize, endTurnFontSize * scale));
+            if (endTurnButton != null)
+            {
+                _endTurnLabel = endTurnButton.GetComponentInChildren<TMP_Text>(true);
+                _endTurnBackground = endTurnButton.targetGraphic;
+                // Darken the elapsed portion behind the label while the full button still takes clicks.
+                _endTurnElapsed = UiKit.Stretch(UiKit.CreateRect("ElapsedTime", endTurnButton.transform));
+                _endTurnElapsed.SetAsFirstSibling();
+                // RawImage, not Image: an Image with no sprite gives its quad all-zero UVs, but the ink shader
+                // needs 0 to 1 across the button. A RawImage always does that (uvRect 0,0,1,1, white texture).
+                var elapsedImage = _endTurnElapsed.gameObject.AddComponent<RawImage>();
+                elapsedImage.raycastTarget = false;
+                Shader inkShader = Resources.Load<Shader>("Shaders/InkDissolveUI");
+                if (inkShader != null && inkShader.isSupported)
+                {
+                    // The shader draws the ragged edge, so the rect covers the whole button.
+                    _inkMaterial = new Material(inkShader);
+                    elapsedImage.material = _inkMaterial;
+                    elapsedImage.color = InkColor;
+                }
+                else
+                {
+                    // No shader: the old plain dark rectangle that Update shrinks via anchorMin.
+                    _endTurnElapsed.anchorMin = Vector2.right;
+                    elapsedImage.color = new Color(0f, 0f, 0f, 0.65f);
+                }
+            }
+            if (hintText != null)
+            {
+                hintText.transform.SetParent(endTurnArea, false);
+                UiKit.At(hintText.rectTransform, 0f, bottomHeight + 12f - EndTurnY, width - 115f, 112f);
+                hintText.raycastTarget = false;
+            }
+
+            RectTransform context = UiKit.CreateRect("ContextActions", transform.parent);
+            context.anchorMin = context.anchorMax = context.pivot = new Vector2(1f, 0f);
+            context.anchoredPosition = new Vector2(-42f, 158f);
+            context.sizeDelta = new Vector2(width, upper);
+            Place(strikeButton, context, 0f, 0f, width, bottomHeight, textSize);
+            RectTransform queueButton = QueueButton;
+            if (queueButton != null)
+            {
+                // Resizing the queue button should grow down, away from the selection controls.
+                queueButton.pivot = Vector2.up;
+                queueButton.anchoredPosition = Vector2.up * bottomHeight;
+            }
+            if (strikeLabel != null)
+            {
+                UiKit.At(strikeLabel.rectTransform, 14f, 8f, width - 28f, 34f);
+                strikeLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                strikeLabel.overflowMode = TextOverflowModes.Ellipsis;
+            }
+            Place(noAttackButton, context, 0f, middle, half, height, textSize);
+            Place(cancelButton, context, half + gap, middle, half, height, textSize);
         }
 
-        private static void Place(Button button, float x, float y, float width, float height, float fontSize)
+        private static void Place(Button button, Transform parent, float x, float y, float width, float height, float fontSize)
         {
             if (button == null)
                 return;
             var rect = (RectTransform)button.transform;
+            rect.SetParent(parent, false);
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
             rect.anchoredPosition = new Vector2(x, y);
             rect.sizeDelta = new Vector2(width, height);
@@ -119,6 +198,52 @@ namespace SoulBind.UI
             Refresh();
         }
 
+        private void Update()
+        {
+            if (_endTurnElapsed == null)
+                return;
+
+            Match match = matchController.CurrentMatch;
+            bool timed = match != null && !match.IsAwaitingPhaseStart && match.CurrentApostle != null
+                && matchController.IsTurnTimerRunning;
+            float left = timed ? matchController.TurnSecondsLeft : 0f;
+            bool warning = timed && left <= EndTurnWarningSeconds;
+            float remaining = timed ? Mathf.Clamp01(left / Mathf.Max(1f, matchController.TurnSecondsLimit)) : 1f;
+            if (_inkMaterial != null)
+            {
+                _inkMaterial.SetFloat(ProgressId, remaining);
+                // Only re-read the size when it changes; the button can be rescaled for phones.
+                Rect rect = _endTurnElapsed.rect;
+                if (rect.height > 0.01f
+                    && (!Mathf.Approximately(rect.width, _inkWidth) || !Mathf.Approximately(rect.height, _inkHeight)))
+                {
+                    _inkWidth = rect.width;
+                    _inkHeight = rect.height;
+                    _inkMaterial.SetFloat(AspectId, rect.width / rect.height);
+                }
+                // Churn faster in the last seconds; a still, ragged edge when animation is off.
+                float speed = !GraphicsQuality.AnimateUi ? 0f : warning ? InkSpeed * 3f : InkSpeed;
+                if (!Mathf.Approximately(speed, _inkSpeed))
+                {
+                    _inkSpeed = speed;
+                    _inkMaterial.SetFloat(SpeedId, speed);
+                }
+            }
+            else
+                _endTurnElapsed.anchorMin = new Vector2(remaining, 0f);
+            if (_endTurnBackground != null)
+            {
+                // The match HUD applies its button theme in Start.
+                _endTurnNormalColor ??= _endTurnBackground.color;
+                _endTurnBackground.color = warning ? EndTurnWarningColor : _endTurnNormalColor.Value;
+            }
+
+            bool opponentTurn = timed && match.CurrentApostle.Id != matchController.ViewerId;
+            string label = opponentTurn ? "Opponent's turn" : "End Turn";
+            if (_endTurnLabel != null && _endTurnLabel.text != label)
+                _endTurnLabel.text = label;
+        }
+
         // Shows only the buttons that make sense right now, and only on the local player's turn.
         private void Refresh()
         {
@@ -126,24 +251,28 @@ namespace SoulBind.UI
             bool running = match != null && !match.IsOver;
             // Buttons only work for this screen's player, on their own turn.
             bool canAct = running && !match.IsAwaitingPhaseStart && matchController.IsLocalTurn;
-            bool engaged = canAct && match.Engagement == EngagementState.Engaged;
-            bool choosingDirection = running && matchController.IsLocalPhaseChooser;
 
             bool canExecute = canAct && match.AttackCards.Count > 0;
             SetVisible(strikeButton, canExecute);
-            if (canExecute && strikeLabel != null)
-                strikeLabel.text = engaged
-                    ? $"Strike {PlayerNames.Get(match.EngagedTargetId)} · {match.PendingAttack} ATK"
-                    : "Play queued cards";
+            // No title on the strike button: it shows only the ATK / DEF / CAP totals (PlayQueue), with the
+            // element chips above it. "Play queued cards" / "Strike <name>" was removed to match the earlier look.
+            if (strikeLabel != null && strikeLabel.text.Length > 0)
+                strikeLabel.text = string.Empty;
 
-            SetVisible(endTurnButton, canAct);
+            SetVisible(endTurnButton, running);
+            if (endTurnButton != null)
+                endTurnButton.interactable = canAct;
             SetVisible(noAttackButton, canAct && matchController.HasSelectedCard);
             SetVisible(cancelButton, canAct && (matchController.HasSelectedCard || matchController.IsChoosingComboTarget));
-            SetVisible(forwardButton, choosingDirection);
-            SetVisible(backwardButton, choosingDirection);
 
             if (hintText != null)
+            {
                 hintText.text = matchController != null ? matchController.Hint : string.Empty;
+                bool contextual = match == null || running && (matchController.IsTutorial
+                    || matchController.HasSelectedCard || matchController.IsChoosingComboTarget);
+                bool loadingOnline = matchController != null && matchController.IsWaitingForOnlineStart;
+                hintText.gameObject.SetActive(contextual && !loadingOnline && hintText.text.Length > 0);
+            }
         }
 
         // Toggles a button only when its state changes, to avoid rebuilding the layout.

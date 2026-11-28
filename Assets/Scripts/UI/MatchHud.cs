@@ -11,8 +11,8 @@ namespace SoulBind.UI
 {
     /// <summary>
     /// The match HUD, laid out like a digital card game seen from the current player's seat:
-    /// name plates above every piece (the opponents' portrait row is hidden), this screen's player's portrait in the bottom-right
-    /// corner, the hand along the bottom, and a turn strip across the top. Whoever's turn it is
+    /// name plates above every piece, the local portrait at the top-left, the hand along the bottom,
+    /// and turn controls at the top-right. Whoever's turn it is
     /// is highlighted. With bots off (hot-seat testing), "you" follows the turn.
     /// Display only: it reads the Match after every change, and keeps the board clear of the HUD.
     /// </summary>
@@ -25,7 +25,7 @@ namespace SoulBind.UI
         [SerializeField] private RectTransform bottomReservedArea;
         [Tooltip("Where the opponents' portraits go, along the top.")]
         [SerializeField] private RectTransform opponentRow;
-        [Tooltip("Where the current Apostle's portrait goes, in the bottom-right corner.")]
+        [Tooltip("Where the local Apostle's portrait goes, in the top-left corner.")]
         [SerializeField] private RectTransform playerSlot;
         [SerializeField] private ApostlePanelView panelPrefab;
         [SerializeField] private ApostleArtLibrary apostleArt;
@@ -48,8 +48,7 @@ namespace SoulBind.UI
         private readonly List<ApostlePanelView> _panels = new List<ApostlePanelView>(GameConstants.MaxPlayers);
         private readonly Vector3[] _corners = new Vector3[4]; // reused every frame, so nothing is allocated
         private Canvas _canvas;
-        private RectTransform _turnStrip;
-        private RectTransform _actionArea;
+        private ActionBar _actionBar;
         private RectTransform _statFlights;
         private NamePlates _namePlates;
         internal PlayQueue CardQueue { get; private set; }
@@ -58,10 +57,15 @@ namespace SoulBind.UI
         private float _appliedBottom = -1f;
         private int _lastScreenWidth;
         private int _lastScreenHeight;
+        private Vector4 _appliedSafeInset;
 
         private void Awake()
         {
             _canvas = GetComponentInParent<Canvas>();
+            CanvasScaler scaler = _canvas != null ? _canvas.rootCanvas.GetComponent<CanvasScaler>() : null;
+            if (scaler != null && scaler.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize)
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            LayoutPlayerInfo();
         }
 
         private void OnEnable()
@@ -85,10 +89,10 @@ namespace SoulBind.UI
                 bool phone = IsPhone;
                 if (phone)
                     EnlargePortraits(mobilePortraitScale);
-                EnlargePlayerInfo();
                 KeepClearOfScreenEdges(phone);
                 // Banners and the end-of-match screen.
                 MatchOverlay overlay = MatchOverlay.Create(_canvas.rootCanvas, matchController);
+                matchController.PhaseRotation = PhaseRotationView.Create(_canvas.rootCanvas, matchController);
                 // The camera follows your avatar; swipe the top half to pan, the bottom half to turn.
                 if (matchController.BoardView != null && matchController.BoardView.FollowCamera)
                 {
@@ -111,46 +115,23 @@ namespace SoulBind.UI
                 // The island, fire sea and sky around the board (art slots in Resources/MapSkin).
                 MapBackdrop.Create(matchController.BoardView);
                 // Cards and element combos for the attack in progress.
-                CardQueue = PlayQueue.Create((RectTransform)transform, matchController);
+                CardQueue = PlayQueue.Create((RectTransform)transform, matchController, _actionBar);
+                // Left edge in line with your HUD art (the player slot holds it at its left edge), middle in
+                // line with the discard pile on the other side of the screen.
+                CardQueue.AlignTo(playerSlot, FindAnyObjectByType<DiscardPileView>());
                 // A plate above every piece: name, Souls, Vessel, Corruption and DEF.
                 // They take over from the opponents' portrait row, which is hidden.
                 _namePlates = NamePlates.Create((RectTransform)transform, matchController);
                 // A red pulse around the screen while your Vessel is low.
                 LowHealthIndicator.Create(_canvas.rootCanvas, matchController);
-                // A single strip contains the round, acting Apostle, timer and remaining turn order.
-                RectTransform turnPanel = turnText != null ? (RectTransform)turnText.transform.parent : null;
-                if (turnPanel != null)
-                {
-                    _turnStrip = turnPanel;
-                    turnPanel.localScale = Vector3.one;
-                    turnPanel.anchorMin = turnPanel.anchorMax = turnPanel.pivot = new Vector2(0.5f, 1f);
-                    turnPanel.anchoredPosition = new Vector2(0f, -38f);
-                    turnPanel.sizeDelta = new Vector2(1024f, 76f);
-                    Image panelImage = turnPanel.GetComponent<Image>();
-                    if (panelImage != null)
-                    {
-                        UiKit.Round(panelImage, 38f);
-                        panelImage.color = UiKit.Inset;
-                    }
-                    Transform oldFrame = turnPanel.Find("ThemeFrame");
-                    if (oldFrame != null) oldFrame.gameObject.SetActive(false);
-                    UiKit.AddBorder(turnPanel, UiKit.GoldLine, 38f, 1f);
-                    if (roundText != null)
-                    {
-                        UiKit.At(roundText.rectTransform, 100f, 9f, 240f, 22f);
-                        roundText.fontSize = 18f;
-                        roundText.alignment = TextAlignmentOptions.Left;
-                    }
-                    UiKit.At(turnText.rectTransform, 100f, 31f, 240f, 34f);
-                    turnText.fontSize = 23f;
-                    turnText.alignment = TextAlignmentOptions.Left;
-                    turnText.textWrappingMode = TextWrappingModes.NoWrap;
-                    turnText.overflowMode = TextOverflowModes.Ellipsis;
-                    if (capacityText != null) capacityText.gameObject.SetActive(false);
-                    TurnTimerView.Create(turnPanel, matchController);
-                }
+                // The TURN badge on the portrait carries the turn state.
+                if (turnText != null)
+                    turnText.transform.parent.gameObject.SetActive(false);
+                if (capacityText != null)
+                    capacityText.gameObject.SetActive(false);
                 // Quick chat: the Chat button left of Menu, and bubbles above each speaker's cards.
                 ChatView.Create((RectTransform)transform, matchController);
+                TurnQueueView.Create((RectTransform)transform, matchController, _namePlates, phone);
                 // The practice match's step-by-step coach.
                 if (matchController.IsTutorial)
                     TutorialGuide.Create((RectTransform)transform, matchController);
@@ -171,13 +152,6 @@ namespace SoulBind.UI
                         UiKit.OnTop(child.gameObject, child.name == "RecenterButton" ? 120 : 100);
             }
             Refresh();
-
-            // Last, once everything is built: every edge piece moves in past the notch and the corners.
-            if (_canvas != null)
-            {
-                Vector2 margin = IsPhone ? phoneHudMargin : Vector2.zero;
-                SafeHud.Apply((RectTransform)_canvas.rootCanvas.transform, margin);
-            }
         }
 
         private bool IsPhone => Application.isMobilePlatform || (Application.isEditor && previewMobileInEditor);
@@ -266,8 +240,11 @@ namespace SoulBind.UI
             return _namePlates != null ? _namePlates.StatTarget(apostleId, type) : null;
         }
 
-        private void Update()
+        private void LateUpdate()
         {
+            if (_canvas != null)
+                SafeHud.Apply((RectTransform)_canvas.rootCanvas.transform,
+                    IsPhone ? phoneHudMargin : Vector2.zero, ref _appliedSafeInset);
             KeepBoardClearOfHud();
         }
 
@@ -280,8 +257,6 @@ namespace SoulBind.UI
 
             if (_panels.Count == 0)
                 CreatePanels(match);
-
-            ShowTurnInfo(match);
 
             AscensionTracker ascension = match.Ascension;
             if (_ascensionObjective != null && !StrikeDisplay.Active)
@@ -299,14 +274,17 @@ namespace SoulBind.UI
                 ApostlePanelView panel = _panels[i];
                 bool isCurrent = apostle == match.CurrentApostle;
                 bool isViewer = apostle.Id == viewerId;
-                if (isViewer)
-                    panel.UseReadableLayout();
-
-                // This screen's player sits bottom-right; everyone else along the top, in Id order.
-                // Whoever's turn it is gets the TURN highlight, wherever they sit.
                 Transform home = isViewer ? playerSlot : opponentRow;
                 if (panel.transform.parent != home)
+                {
                     panel.transform.SetParent(home, false);
+                    if (isViewer)
+                    {
+                        panel.UseReadableLayout();
+                        Vector2 size = ApostlePanelView.ReadableSize;
+                        UiKit.At((RectTransform)panel.transform, 0f, 0f, size.x, size.y);
+                    }
+                }
                 if (!isViewer)
                     panel.transform.SetSiblingIndex(i);
 
@@ -317,49 +295,39 @@ namespace SoulBind.UI
             }
         }
 
-        private void EnlargePlayerInfo()
+        private void LayoutPlayerInfo()
         {
+            _actionBar = GetComponentInChildren<ActionBar>(true);
             if (playerSlot == null)
                 return;
-            playerSlot.sizeDelta = ApostlePanelView.ReadableSize;
-            // The larger text no longer needs the old 1.25x scale on top of the panel layout.
-            ScaleFromCorner(playerSlot, new Vector2(1f, 0f), IsPhone ? 1.2f : 1f);
-            ActionBar actions = GetComponentInChildren<ActionBar>(true);
-            if (actions != null)
-            {
-                _actionArea = (RectTransform)actions.transform;
-                _actionArea.anchoredPosition = new Vector2(_actionArea.anchoredPosition.x,
-                    playerSlot.anchoredPosition.y + playerSlot.sizeDelta.y * playerSlot.localScale.y + 14f);
-            }
+            Vector2 size = ApostlePanelView.ReadableSize;
+            UiKit.At(playerSlot, 14f, 146f, size.x, size.y);
+            playerSlot.localScale = Vector3.one * (IsPhone ? 1.2f : 1f);
+            HorizontalLayoutGroup row = playerSlot.GetComponent<HorizontalLayoutGroup>();
+            if (row != null)
+                row.enabled = false;
         }
 
-        /// <summary>Space occupied by the player panel, in the hand's 1080-high design coordinates.</summary>
-        public float PlayerInfoRightClearance
+        /// <summary>Space reserved for the right-side controls, in match design pixels.</summary>
+        public float RightColumnClearance
         {
             get
             {
-                if (playerSlot == null || _canvas == null || Screen.height <= 0)
+                if (_actionBar == null || _canvas == null || Screen.height <= 0)
                     return 0f;
-                playerSlot.GetWorldCorners(_corners);
+                ((RectTransform)_actionBar.transform).GetWorldCorners(_corners);
                 Camera camera = _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera;
                 float left = RectTransformUtility.WorldToScreenPoint(camera, _corners[0]).x;
-                if (_actionArea != null)
-                {
-                    _actionArea.GetWorldCorners(_corners);
-                    left = Mathf.Min(left, RectTransformUtility.WorldToScreenPoint(camera, _corners[0]).x);
-                }
-                return (Screen.width - left) * 1080f / Screen.height + 24f;
+                return (Screen.width - left) / _canvas.rootCanvas.scaleFactor + 24f;
             }
         }
 
-        // Bigger portraits for small screens. Each row grows away from its screen edge, so nothing is pushed
-        // off the screen: the opponents' row from the top, your portrait from the bottom-right corner.
+        // The portrait row scales inward from the top edge on small screens.
         private void EnlargePortraits(float scale)
         {
             if (scale <= 1.001f)
                 return;
             ScaleFromCorner(opponentRow, new Vector2(0f, 1f), scale);
-            ScaleFromCorner(playerSlot, new Vector2(1f, 0f), scale);
         }
 
         // Scales a HUD piece from one corner so it stays against the screen edge.
@@ -428,31 +396,6 @@ namespace SoulBind.UI
                 matchController.ChooseComboTarget(apostleId);
         }
 
-        // Shows the round, the Phase and whose turn it is.
-        private void ShowTurnInfo(Match match)
-        {
-            if (roundText != null)
-                roundText.text = $"Round {match.Turns.RoundNumber}   Phase {match.Turns.Phase}";
-
-            if (turnText != null)
-            {
-                if (match.IsOver)
-                    turnText.text = match.WinnerId == 0 ? "Match over: no winner" : PlayerNames.Get(match.WinnerId) + " wins!";
-                else if (match.IsAwaitingPhaseStart)
-                    turnText.text = "Phase change";
-                else if (matchController != null && matchController.IsLocalTurn)
-                    turnText.text = "Your Turn";
-                else if (match.CurrentApostle != null)
-                    turnText.text = PlayerNames.Get(match.CurrentApostle.Id) + "'s turn";
-                else
-                    turnText.text = string.Empty;
-            }
-
-            // Capacity already shows on the bar above your hand, so the turn box leaves it out.
-            if (capacityText != null && capacityText.gameObject.activeSelf)
-                capacityText.gameObject.SetActive(false);
-        }
-
         // Tells the board how much of the screen the HUD covers at the top and bottom.
         private void KeepBoardClearOfHud()
         {
@@ -460,8 +403,8 @@ namespace SoulBind.UI
                 || Screen.height <= 0)
                 return;
 
-            float top = _turnStrip != null ? CoveredFromTop(_turnStrip)
-                : topReservedArea != null ? CoveredFromTop(topReservedArea) : 0f;
+            float top = topReservedArea != null && topReservedArea.gameObject.activeInHierarchy
+                ? CoveredFromTop(topReservedArea) : 0f;
             if (_telemetry != null) top = Mathf.Max(top, CoveredFromTop(_telemetry));
             float bottom = bottomReservedArea != null ? CoveredFromBottom(bottomReservedArea) : 0f;
 

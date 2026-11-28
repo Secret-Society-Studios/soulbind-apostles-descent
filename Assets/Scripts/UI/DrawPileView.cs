@@ -18,6 +18,8 @@ namespace SoulBind.UI
         [SerializeField] private MatchController matchController;
         [Tooltip("On: the pile sits on the screen beside your hand. Off: it lies on the table by the board.")]
         [SerializeField] private bool onScreen = true;
+        [Tooltip("Shows the deck and card count. When hidden, draws fly in from the left edge.")]
+        [SerializeField] private bool showPile = true;
         [Tooltip("Where it sits on the screen: pixels from the middle of a 1080-pixel-high screen.")]
         [SerializeField] private Vector2 screenOffset = new Vector2(-720f, -410f);
         [Tooltip("The pile card's height on the screen, in pixels of a 1080-pixel-high screen.")]
@@ -65,13 +67,27 @@ namespace SoulBind.UI
                 return;
             }
 
-            _camera = Camera.main;
             Canvas canvas = GetComponent<Canvas>();
-            if (canvas != null && canvas.worldCamera == null)
-                canvas.worldCamera = _camera;
+            if (!onScreen || !ScreenPlane.IsOnOverlay(canvas))
+            {
+                if (ScreenPlane.IsOnOverlay(canvas))
+                    transform.SetParent(null, false);
+                _camera = Camera.main;
+                if (canvas != null && canvas.worldCamera == null)
+                    canvas.worldCamera = _camera;
+                PlaceOnTable();
+            }
+            else
+                canvas.sortingOrder = 0;
 
             cardBackTemplate.gameObject.SetActive(false);
-            PlaceOnTable();
+            if (!showPile)
+            {
+                var visuals = gameObject.AddComponent<CanvasGroup>();
+                visuals.alpha = 0f;
+                visuals.blocksRaycasts = false;
+                return;
+            }
             for (int i = 0; i < maxLayers; i++)
                 _layers.Add(CreateLayer(i));
             Refresh();
@@ -83,7 +99,10 @@ namespace SoulBind.UI
         /// <summary>Where the top card is on screen, and how tall a card looks there (in screen pixels).</summary>
         public bool TryGetScreenSpot(out Vector2 center, out float cardPixelHeight)
         {
-            return TableSpot.TryGet(slot, _camera, _corners, out center, out cardPixelHeight);
+            bool found = TableSpot.TryGet(slot, _camera, _corners, out center, out cardPixelHeight);
+            if (found && !showPile)
+                center.x = -cardPixelHeight * 0.7f;
+            return found;
         }
 
         private void OnEnable()

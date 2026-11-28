@@ -16,7 +16,7 @@ namespace SoulBind.Core
         /// <summary>Stands in for every card the viewer is not allowed to see.</summary>
         public const ArcanaId HiddenCard = (ArcanaId)0;
 
-        private const byte FormatVersion = 2;
+        private const byte FormatVersion = 3;
 
         public sealed class Apostle
         {
@@ -75,6 +75,8 @@ namespace SoulBind.Core
         public ArcanaId LastLegendaryCard;
         public int LastLegendaryPlayerId;
         public int EffectCount;
+        public int CardPlayCount;
+        public ArcanaId LastPlayedCard;
         public readonly List<MatchEffect> RecentEffects = new List<MatchEffect>();
         public readonly int[] ElementsPlayedThisTurn = new int[ElementCombo.ElementCount];
         public readonly List<ArcanaId> AttackCards = new List<ArcanaId>();
@@ -157,6 +159,8 @@ namespace SoulBind.Core
                 w.Write((byte)LastLegendaryCard);
                 w.Write((byte)LastLegendaryPlayerId);
                 w.Write(EffectCount);
+                w.Write(CardPlayCount);
+                w.Write((byte)LastPlayedCard);
                 w.Write((byte)RecentEffects.Count);
                 foreach (MatchEffect effect in RecentEffects)
                 {
@@ -272,6 +276,11 @@ namespace SoulBind.Core
                     s.LastLegendaryCard = (ArcanaId)r.ReadByte();
                     s.LastLegendaryPlayerId = r.ReadByte();
                     s.EffectCount = r.ReadInt32();
+                    s.CardPlayCount = r.ReadInt32();
+                    byte played = r.ReadByte();
+                    if (played >= CardCatalog.All.Count || s.CardPlayCount < 0)
+                        return null;
+                    s.LastPlayedCard = (ArcanaId)played;
                     int effectCount = r.ReadByte();
                     for (int e = 0; e < effectCount; e++)
                     {
