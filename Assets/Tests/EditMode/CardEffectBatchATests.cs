@@ -87,17 +87,35 @@ namespace SoulBind.Tests.EditMode
         // ---- The High Priestess ----
 
         [Test]
-        public void HighPriestess_DrawsACardImmediately()
+        public void HighPriestess_DrawsTwoWhenTheTurnEnds()
         {
             Match match = MatchWithHand(2, ArcanaId.HighPriestess, ArcanaId.Fool, ArcanaId.Fool, ArcanaId.Fool, ArcanaId.Fool);
+            int player = match.CurrentApostle.Id;
             int drawPileBefore = match.Deck.DrawCount;
 
             Play(match, ArcanaId.HighPriestess);
 
-            IReadOnlyList<ArcanaId> hand = match.GetHand(match.CurrentApostle.Id);
-            Assert.AreEqual(5, hand.Count, "5 - 1 played + 1 drawn");
-            CollectionAssert.Contains(hand, ArcanaId.Magician);
-            Assert.AreEqual(drawPileBefore - 1, match.Deck.DrawCount);
+            Assert.AreEqual(4, match.GetHand(player).Count, "Nothing drawn while the turn goes on");
+            Assert.AreEqual(drawPileBefore, match.Deck.DrawCount);
+
+            match.EndTurn();
+
+            Assert.AreEqual(6, match.GetHand(player).Count, "4 + the normal draw + the High Priestess's card");
+            Assert.AreEqual(drawPileBefore - 2, match.Deck.DrawCount);
+        }
+
+        [Test]
+        public void HighPriestess_ExtraDrawDoesNotCarryToTheNextTurn()
+        {
+            Match match = MatchWithHand(2, ArcanaId.HighPriestess, ArcanaId.Fool, ArcanaId.Fool, ArcanaId.Fool, ArcanaId.Fool);
+            Play(match, ArcanaId.HighPriestess);
+            match.EndTurn(); // the High Priestess's turn: draws 2
+
+            int next = match.CurrentApostle.Id;
+            int handBefore = match.GetHand(next).Count;
+            match.EndTurn(); // the opponent's turn: the normal single draw
+
+            Assert.AreEqual(handBefore + 1, match.GetHand(next).Count);
         }
 
         // ---- The Empress and The Sun ----

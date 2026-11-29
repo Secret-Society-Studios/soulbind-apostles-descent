@@ -32,6 +32,13 @@ namespace SoulBind.UI
         private TMP_InputField _codeField;
         private TMP_InputField _roomNameField;
         private TMP_Text _onlineStatus;
+        // Create Room and Join, locked with a "...ing" label while a request is out, so nobody double-taps
+        // into two rooms. _hostStatus is the message line under Create Room.
+        private Button _createButton;
+        private Button _joinButton;
+        private TMP_Text _hostStatus;
+        private const string CreateText = "Create Room";
+        private const string JoinText = "Join";
         private RectTransform _joiningIndicator;
         private readonly Image[] _joiningDots = new Image[3];
         private TMP_Text _roomListInfo;
@@ -74,17 +81,42 @@ namespace SoulBind.UI
             _mainStatus.text = text ?? string.Empty;
         }
 
+        // Locks or unlocks Create Room and Join. The button that was pressed says what is happening.
+        private void SetOnlineBusy(bool busy, bool creating)
+        {
+            if (_createButton != null)
+            {
+                _createButton.interactable = !busy;
+                TMP_Text label = TextOutline.FindLabel(_createButton);
+                if (label != null)
+                    label.text = busy && creating ? "Creating..." : CreateText;
+            }
+            if (_joinButton != null)
+            {
+                _joinButton.interactable = !busy;
+                TMP_Text label = TextOutline.FindLabel(_joinButton);
+                if (label != null)
+                    label.text = busy && !creating ? "Joining..." : JoinText;
+            }
+        }
+
         // Creates a room and moves on to the lobby; one request at a time.
         private async void HostOnline()
         {
             if (_busy)
                 return;
             _busy = true;
+            SetOnlineBusy(true, creating: true);
+            if (_hostStatus != null)
+                _hostStatus.text = "Creating a room...";
             ShowOnlineStatus("Creating a room...");
             string error = await OnlineSession.GetOrCreate().HostAsync(_privateRoom, _roomNameField.text);
             _busy = false;
             if (this == null)
                 return; // the menu closed meanwhile
+            SetOnlineBusy(false, creating: true);
+            if (_hostStatus != null)
+                _hostStatus.text = error ?? string.Empty;
             ShowOnlineStatus(error);
             if (error == null)
                 OnlineSession.Instance.SetSeatCount(_players);
@@ -96,12 +128,14 @@ namespace SoulBind.UI
             if (_busy)
                 return;
             _busy = true;
+            SetOnlineBusy(true, creating: false);
             _joiningIndicator.gameObject.SetActive(true);
             ShowOnlineStatus("Joining...");
             string error = await OnlineSession.GetOrCreate().JoinAsync(_codeField.text);
             _busy = false;
             if (this == null)
                 return;
+            SetOnlineBusy(false, creating: false);
             _joiningIndicator.gameObject.SetActive(false);
             ShowOnlineStatus(error);
         }
@@ -112,12 +146,14 @@ namespace SoulBind.UI
             if (_busy || row >= _rooms.Count)
                 return;
             _busy = true;
+            SetOnlineBusy(true, creating: false);
             _joiningIndicator.gameObject.SetActive(true);
             ShowOnlineStatus($"Joining {_rooms[row].Name}...");
             string error = await OnlineSession.GetOrCreate().JoinByIdAsync(_rooms[row].Id);
             _busy = false;
             if (this == null)
                 return;
+            SetOnlineBusy(false, creating: false);
             _joiningIndicator.gameObject.SetActive(false);
             ShowOnlineStatus(error);
             if (error != null)
@@ -237,9 +273,10 @@ namespace SoulBind.UI
             _codeField.textComponent.fontSizeMax = 26f;
             Kit.At((RectTransform)_codeField.transform, 32f, 104f, 300f, 56f);
             _codeField.onSubmit.AddListener(_ => JoinOnline());
-            TMP_Text join = Kit.Button(card, "Join", "Join", Kit.ButtonStyle.Primary, JoinOnline, 19f,
+            TMP_Text join = Kit.Button(card, "Join", JoinText, Kit.ButtonStyle.Primary, JoinOnline, 19f,
                 distinguishMenuStyles: true);
             Kit.At((RectTransform)join.transform.parent, 344f, 104f, 140f, 56f);
+            _joinButton = join.transform.parent.GetComponent<Button>();
 
             // The connection line: what is happening, or what went wrong.
             _joiningIndicator = Kit.At(Kit.CreateRect("JoiningIndicator", card), 502f, 128f, 32f, 8f);
@@ -295,9 +332,20 @@ namespace SoulBind.UI
             Kit.At((RectTransform)_roomNameField.transform, 32f, 296f, width - 64f, 54f);
             _roomNameField.onSubmit.AddListener(_ => HostOnline());
 
-            TMP_Text create = Kit.Button(card, "Create", "Create Room", Kit.ButtonStyle.Primary, HostOnline, 20f,
+            TMP_Text create = Kit.Button(card, "Create", CreateText, Kit.ButtonStyle.Primary, HostOnline, 20f,
                 distinguishMenuStyles: true);
             Kit.At((RectTransform)create.transform.parent, 32f, 400f, width - 64f, 60f);
+            _createButton = create.transform.parent.GetComponent<Button>();
+            // Just above the button, so "Creating a room..." and any error show where the player is looking
+            // (the old status line is on the Open Rooms card, far away).
+            _hostStatus = Kit.Label(card, "HostStatus", "", Application.isMobilePlatform ? 26f : 20f, Kit.Inter,
+                Kit.Soft, TextAlignmentOptions.Center);
+            Kit.At(_hostStatus.rectTransform, 32f, 356f, width - 64f, 38f); // between the name field and the button
+            _hostStatus.textWrappingMode = TextWrappingModes.NoWrap;
+            _hostStatus.enableAutoSizing = true;
+            _hostStatus.fontSizeMin = 14f;
+            _hostStatus.fontSizeMax = Application.isMobilePlatform ? 26f : 20f;
+            _hostStatus.richText = false;
         }
 
         // One open room: its name, how full it is, and Join. The whole row is the button.

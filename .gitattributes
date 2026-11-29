@@ -1,0 +1,2 @@
+# Never convert line endings in PDFs: reportlab PDFs look like text to git, and CRLF conversion corrupts them.
+*.pdf binary

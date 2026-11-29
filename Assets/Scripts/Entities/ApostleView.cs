@@ -149,6 +149,20 @@ namespace SoulBind.Entities
                 _avatar.PlayDamaged(towardAttacker);
         }
 
+        /// <summary>A short squash pop on the avatar when it is hit (0 to 1). Visual only.</summary>
+        public void Squash(float amount)
+        {
+            if (_avatar != null)
+                _avatar.Squash(amount);
+        }
+
+        /// <summary>Knocks the avatar back along a world direction (away from the attacker). Visual only.</summary>
+        public void Recoil(Vector3 awayWorld, float distance)
+        {
+            if (_avatar != null)
+                _avatar.Recoil(awayWorld, distance);
+        }
+
         /// <summary>Holds the avatar still, for The World's stopped time.</summary>
         public void SetFrozen(bool frozen)
         {

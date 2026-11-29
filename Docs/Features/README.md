@@ -3,20 +3,42 @@
 One file per feature set. Each says what the feature does, which files hold it, what was decided
 and why, and how to tune it. Update the file in the same commit as the code it describes.
 
+The project-wide look rules (style, palette, fonts) are in [../ArtBible.md](../ArtBible.md) (approved 2026-11-28).
+Art briefs for assets still to be drawn are in [../ArtBriefs/](../ArtBriefs/) (menu buttons: `menu-buttons.md`).
+
 | Feature | File | Status |
 |---|---|---|
-| HUD portrait shows the live board avatar | [hud-portrait-live-avatar.md](hud-portrait-live-avatar.md) | Done, needs a check in Play mode |
-| HUD portrait status effects | [hud-portrait-effects.md](hud-portrait-effects.md) | Done, needs a check in Play mode |
+| HUD portrait shows the live board avatar | [hud-portrait-live-avatar.md](hud-portrait-live-avatar.md) | Confirmed in Play mode (2026-11-29) |
+| HUD portrait status effects | [hud-portrait-effects.md](hud-portrait-effects.md) | Confirmed in Play mode (2026-11-29) |
 | Severe idle-right art workaround (mirrors idle-left) | [avatar-severe-idle-right.md](avatar-severe-idle-right.md) | Workaround until the art is redrawn |
-| Avatar seat colour tint (selective: grey full, painted light) | [avatar-seat-tint.md](avatar-seat-tint.md) | Built, needs a check in Play mode |
-| Discard pile peeks from the screen edge | [discard-pile-peek.md](discard-pile-peek.md) | Built, needs a check in Play mode (15% showing) |
-| Play queue look (discard-style backdrop, no drop guide) | [play-queue-look.md](play-queue-look.md) | Built, needs a check in Play mode |
-| Drop target cue on queue and discard while dragging | [drop-target-cue.md](drop-target-cue.md) | Built, needs a check in Play mode |
-| Drag preview aura on your Apostle (replaced the drag animation) | [drag-card-aura.md](drag-card-aura.md) | Built, needs a check in Play mode |
-| How to Play popup (6 tabbed picture pages) | [how-to-play.md](how-to-play.md) | Built, needs a check in Play mode |
-| End Turn timer ink dissolve edge | [end-turn-ink-timer.md](end-turn-ink-timer.md) | Built, needs a check in Play mode |
+| Avatar seat colour tint (selective: grey full, painted light) | [avatar-seat-tint.md](avatar-seat-tint.md) | Confirmed in Play mode (2026-11-29) |
+| Shield number on the shield bar (no "+ N") | [shield-on-bar.md](shield-on-bar.md) | Confirmed (2026-11-29); ApostleHudArt version to be changed later |
+| Turn Queue icon (people + circular arrows) | [turn-queue-icon.md](turn-queue-icon.md) | Confirmed (2026-11-29) |
+| Card art update (22 new fronts, 2600x3640) | [card-art-update.md](card-art-update.md) | Confirmed (2026-11-29); some cards need art fixes from the team |
+| Queued cards join the attack (rule change) | [queue-joins-attack.md](queue-joins-attack.md) | Done, all 554 tests pass; needs a check in Play mode |
+| Card rules matched to printed cards (Death below 10, High Priestess draws at turn end, new Hermit art) | [card-rule-fixes.md](card-rule-fixes.md) | Done, all 556 tests pass; needs a check in Play mode |
+| Online menu polish (field band, Creating... lock, icon-only Avatar button, swatch tint bug) | [online-menu-polish.md](online-menu-polish.md) | Built, needs a check in Play mode |
+| Discard pile peeks from the screen edge | [discard-pile-peek.md](discard-pile-peek.md) | Confirmed in Play mode (2026-11-29) |
+| Play queue look (discard-style backdrop, no drop guide) | [play-queue-look.md](play-queue-look.md) | Confirmed in Play mode (2026-11-29) |
+| Drop target cue while dragging (play queue only; discard pile no longer a target) | [drop-target-cue.md](drop-target-cue.md) | Confirmed in Play mode (2026-11-29) |
+| Drag preview aura on your Apostle (replaced the drag animation) | [drag-card-aura.md](drag-card-aura.md) | Confirmed in Play mode (2026-11-29) |
+| How to Play popup (6 tabbed picture pages) | [how-to-play.md](how-to-play.md) | Scenes from game art built, needs a check in Play mode |
+| End Turn timer ink dissolve edge | [end-turn-ink-timer.md](end-turn-ink-timer.md) | Made clearer 2026-11-29, needs a check in Play mode |
 | HUD art status line removed | [hud-art-status-line.md](hud-art-status-line.md) | Done |
-| Strike button: totals only, chips above (earlier look) | [strike-button.md](strike-button.md) | Built, needs a check in Play mode |
-| Discard pile viewer (restored full list) | [discard-viewer.md](discard-viewer.md) | Restored, needs a check in Play mode |
+| Strike button: totals only, chips above (earlier look) | [strike-button.md](strike-button.md) | Confirmed in Play mode (2026-11-29) |
+| Discard pile viewer (grouped by element, Balatro-style) | [discard-viewer.md](discard-viewer.md) | Full-deck view built, needs a check in Play mode |
 | Your HUD panel no longer blocks board taps | [hud-panel-click-area.md](hud-panel-click-area.md) | Done |
+| Typography: two fonts, no serif leak on name plates | [typography.md](typography.md) | Done |
+| Readable HUD text on phones (26 px minimum) | [readable-text.md](readable-text.md) | Built, needs a check on a phone |
+| UI sounds and phone vibration | [ui-sounds-and-haptics.md](ui-sounds-and-haptics.md) | Sounds confirmed (2026-11-29); vibration still needs a phone check |
+| Main menu motion (lava shimmer, embers, moon glow) | [main-menu-motion.md](main-menu-motion.md) | Confirmed in Play mode (2026-11-29) |
+| Main menu PLAY button (Con mode built, then removed) | [menu-play-button.md](menu-play-button.md) | Confirmed in Play mode (2026-11-29) |
+| Text outline helper (ember button labels) | [text-outline.md](text-outline.md) | Confirmed in Play mode (2026-11-29) |
+| game-feel skill installed (juice playbook) | [game-feel-skill.md](game-feel-skill.md) | Installed |
+| Strike impact pass (tiered shake, hit-stop, squash) | [strike-impact.md](strike-impact.md) | Made stronger 2026-11-29, needs a check in Play mode. Hit polish (white blink, crunch, slash, sparks) built, needs a check in Play mode |
+| Pixel-art menu buttons and panel frame (team-drawn, 3x on the menu) | [menu-button-art.md](menu-button-art.md) | Team remake installed; v2 panel frame |
 | HUD health ring thickness | [hud-health-ring.md](hud-health-ring.md) | Being tested (5, was 8) |
+| Pre-move (stage cards in the queue while an opponent plays, commit on Strike) | [pre-move.md](pre-move.md) | Works (2026-11-29); staged Capacity on the bar added, needs a check |
+| Profile portraits (31 pictures, picker on the profile page) | [profile-portraits.md](profile-portraits.md) | Works (2026-11-29); now also on online room seats (needs a check); placeholder portraits |
+| Health/Souls bar trail and damage pop | [bar-trail.md](bar-trail.md) | Built, needs a check in Play mode |
+| Online latency (ping and frame-rate overlay, action timing, host 60 fps) | [online-latency.md](online-latency.md) | Measuring tools built (2026-11-29), not compiled or tested yet |

@@ -171,6 +171,7 @@ namespace SoulBind.Core
             _recentEffects.Clear();
             _recentEffects.AddRange(snapshot.RecentEffects);
             _endTurnRequested = false;
+            _extraDrawsAtTurnEnd = 0;
             _nocturneVictimId = 0;
             Array.Copy(snapshot.ElementsPlayedThisTurn, _elementsPlayedThisTurn, _elementsPlayedThisTurn.Length);
             _attackCards.Clear();

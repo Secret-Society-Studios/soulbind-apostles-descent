@@ -26,6 +26,7 @@ namespace SoulBind.UI
         private bool _showDetails;
         private RectTransform _compactSoulFill, _compactCorruptionFill;
         private bool _alwaysExpanded;
+        private BarTrail _healthTrail, _soulTrail;
 
         /// <summary>The radial HP ring around the portrait, which the play queue lines its left edge up with.</summary>
         internal RectTransform RingRect => _ring != null ? _ring.rectTransform : null;
@@ -100,21 +101,27 @@ namespace SoulBind.UI
             Picture("Heart", root, skin.ApostleHudHeart, 32, 86, 44, 40);
             Picture("SoulsIcon", root, skin.ApostleHudSoulIcon, 98, 51, 19, 19);
             Picture("CorruptionIcon", root, skin.ApostleHudCorruptionIcon, 98, 68, 19, 19);
-            Label(root, "Name", PlayerNames.Get(id), 117, 36, 100, 16, 10);
+            // Label sizes are in export pixels, so they grow by 1 / (art scale) to stay readable on a phone.
+            float fit = ReadableFont(width);
+            Label(root, "Name", PlayerNames.Get(id), 117, 36, 100, 16, fit);
             view._hp = Label(root, "HP", "", 23, 96, 62, 18, 14);
             view._hp.enableAutoSizing = true;
-            view._hp.fontSizeMin = 9f;
-            view._hp.fontSizeMax = 14f;
+            view._hp.fontSizeMin = fit;
+            view._hp.fontSizeMax = Mathf.Max(14f, fit);
             var hpOutline = view._hp.gameObject.AddComponent<Outline>();
             hpOutline.effectColor = new Color(.18f, .015f, .025f, 1);
             hpOutline.effectDistance = new Vector2(1, -1);
             // No status line under the art ("CORRUPTED • SOULS LOCKED" / "OUT"): the LOCK badge on the Souls bar
             // and the "!" on the HP ring already say it.
-            view._souls = Label(root, "Souls", "", 119, 53, 92, 14, 10);
-            view._corruption = Label(root, "Corruption", "", 119, 70, 92, 14, 10);
-            view._fullSoulLock = ApostleBarStatus.Create(view._souls.rectTransform, "LOCK", UiKit.GoldBright, 29f, 13f);
-            view._fullCorruptionMark = ApostleBarStatus.Create(ringRect, "!", ApostleBarStatus.CorruptedTint, 16f, 16f);
-            UiKit.At(view._fullCorruptionMark, 0f, 4f, 16f, 16f);
+            // 16 tall (was 14) so the larger digits are not clipped; the bars sit 17 apart, so the rows still do not touch.
+            view._souls = Label(root, "Souls", "", 119, 52, 92, 16, fit);
+            view._corruption = Label(root, "Corruption", "", 119, 69, 92, 16, fit);
+            view._fullSoulLock = ApostleBarStatus.CreateSoulLock(view._souls.rectTransform, fit, 92f);
+            // The same flame icon as the bars, a little taller than the readable text height. Top-left of the ring, as before.
+            float markSize = ApostleBarStatus.IconBadgeSize(fit);
+            view._fullCorruptionMark = ApostleBarStatus.CreateIcon(ringRect, skin.ApostleHudCorruptionIcon, "!",
+                ApostleBarStatus.CorruptedTint, markSize);
+            UiKit.At(view._fullCorruptionMark, 0f, 4f, markSize, markSize);
             // A glow behind the portrait for severe Corruption. Made before the loop below so it moves
             // into _full with everything else.
             Image glow = Picture("SevereGlow", root, MotionStyle.Glow, 55f - 37f * 1.35f, 69.5f - 37f * 1.35f,
@@ -136,24 +143,36 @@ namespace SoulBind.UI
             view._shieldFill = ApostleHealthDisplay.CreateShield(view._healthFill);
             for (int i = 1; i < 5; i++)
                 Picture("Tick", view._compact, null, 3 + 222f * i / 5, 3, 2, 16).color = new Color(0, 0, 0, .65f);
-            view._compactHp = Label(view._compact, "HP", "", 0, 0, 228, 22, 12);
+            view._compactHp = Label(view._compact, "HP", "", 0, 0, 228, 22, fit);
             var compactOutline = view._compactHp.gameObject.AddComponent<Outline>();
             compactOutline.effectColor = new Color(0.04f, 0.06f, 0.1f, 1f);
             compactOutline.effectDistance = new Vector2(1f, -1f);
             Picture("StatsBackground", view._compact, null, 0, 22, 228, 24).color = UiKit.Inset;
             view._compactSoulFill = CompactFill(view._compact, "SoulBar", 30, 27, 80, 14, new Color32(130, 76, 6, 255));
+            // The white lead / drain trails and the number pops. The host is the art root, which stays active
+            // in both the compact and the expanded view, so the ring's trail keeps running when the bars are hidden.
+            view._healthTrail = BarTrail.Attach(root.gameObject, view._healthFill, view._compactHealthImage,
+                view._compact, BarTrail.HealPopColor, popOnLoss: true);
+            if (view._healthTrail != null)
+                view._healthTrail.Changed += (colour, white) => view._ring.SetTrail(white);
+            view._soulTrail = BarTrail.Attach(root.gameObject, view._compactSoulFill,
+                view._compactSoulFill.GetComponent<Image>(), view._compact, BarTrail.SoulPopColor, popOnLoss: false);
             view._compactCorruptionFill = CompactFill(view._compact, "CorruptionBar", 142, 27, 78, 14, new Color32(64, 28, 110, 255));
             Picture("SoulsIcon", view._compact, skin.ApostleHudSoulIcon, 8, 25, 18, 18);
-            view._compactSouls = Label(view._compact, "Souls", "", 30, 23, 80, 22, 11);
+            view._compactSouls = Label(view._compact, "Souls", "", 30, 23, 80, 22, fit);
             Picture("CorruptionIcon", view._compact, skin.ApostleHudCorruptionIcon, 120, 25, 18, 18);
-            view._compactCorruption = Label(view._compact, "Corruption", "", 142, 23, 78, 22, 11);
-            view._compactSoulLock = ApostleBarStatus.Create(view._compactSouls.rectTransform, "LOCK", UiKit.GoldBright, 27f, 13f);
-            view._compactCorruptionMark = ApostleBarStatus.Create(view._compactHp.rectTransform, "CORRUPTED",
-                ApostleBarStatus.CorruptedTint, 66f, 16f);
+            view._compactCorruption = Label(view._compact, "Corruption", "", 142, 23, 78, 22, fit);
+            view._compactSoulLock = ApostleBarStatus.CreateSoulLock(view._compactSouls.rectTransform, fit, 80f);
+            // An icon, not the word: the word would be too wide to sit beside the centred HP text at a readable size.
+            // It hugs the right end of the 228-wide bar, far from the centred "50/50 + 99".
+            view._compactCorruptionMark = ApostleBarStatus.CreateIcon(view._compactHp.rectTransform,
+                skin.ApostleHudCorruptionIcon, "!", ApostleBarStatus.CorruptedTint, ApostleBarStatus.IconBadgeSize(fit));
             RectTransform tip = UiKit.Box(view._compact, "StatusDetails", UiKit.Panel, UiKit.GoldLine, 5f);
-            UiKit.At(tip, 0, 47, 228, 24);
+            // Two lines tall, because the status sentence will not fit one line at a readable size.
+            UiKit.At(tip, 0, 47, 228, 2f * fit * 1.25f + 6f);
             tip.GetComponent<Image>().raycastTarget = false;
-            view._details = Label(tip, "Status", "", 4, 0, 220, 24, 10);
+            view._details = Label(tip, "Status", "", 4, 0, 220, 2f * fit * 1.25f + 6f, fit);
+            view._details.textWrappingMode = TextWrappingModes.Normal;
             view.SetExpanded(false);
             return view;
         }
@@ -163,21 +182,31 @@ namespace SoulBind.UI
             int vessel = SoulBind.Managers.StrikeDisplay.ShownVessel(apostle);
             int souls = StrikeDisplay.ShownSouls(apostle);
             int defense = StrikeDisplay.ShownDefense(apostle);
-            string shieldAmount = ApostleHealthDisplay.ShieldAmount(defense);
-            _hp.text = vessel + shieldAmount;
-            _compactHp.text = $"{vessel}/{GameConstants.MaxVessel}{shieldAmount}";
+            // The shield number sits on the blue shield segment of the bar (ShowShield), not as "+ N" after the HP.
+            // The expanded view has only the ring, so its number is tinted shield-blue beside the HP instead.
+            _hp.text = defense > 0 ? $"{vessel} {ApostleHealthDisplay.ShieldTag(defense)}" : vessel.ToString();
+            _compactHp.text = $"{vessel}/{GameConstants.MaxVessel}";
             _compactSouls.text = $"{souls}/{GameConstants.SoulsToAwaken}";
             _compactCorruption.text = apostle.Corruption.ToString();
-            _compactSoulFill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                80f * Mathf.Clamp01((float)souls / GameConstants.SoulsToAwaken));
+            float soulFraction = Mathf.Clamp01((float)souls / GameConstants.SoulsToAwaken);
+            if (_soulTrail != null)
+                _soulTrail.Set(soulFraction, souls);
+            else
+                _compactSoulFill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 80f * soulFraction);
             _compactCorruptionFill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
                 78f * Mathf.Clamp01((float)apostle.Corruption / GameConstants.MaxCorruption));
             ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
-            _healthFill.anchorMax = new Vector2(healthEnd, 1f);
-            ApostleHealthDisplay.ShowShield(_shieldFill, _healthFill, healthEnd, shieldEnd);
+            // The trail owns the colour fill so a heal can grow into its white lead; a hit snaps it down at once.
+            if (_healthTrail != null)
+                _healthTrail.Set(healthEnd, vessel);
+            else
+                _healthFill.anchorMax = new Vector2(healthEnd, 1f);
+            ApostleHealthDisplay.ShowShield(_shieldFill, _healthFill, healthEnd, shieldEnd, defense);
             bool corrupted = !apostle.IsEliminated && apostle.IsCorrupted;
             bool soullocked = !apostle.IsEliminated && apostle.IsSoullocked;
+            // Pushed left while locked so the LOCK badge or padlock has the right side of the bar to itself.
             _compactSouls.alignment = soullocked ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
+            _souls.alignment = soullocked ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
             _ring.SetSegments(healthEnd, shieldEnd, corrupted);
             _compactHealthImage.color = corrupted ? ApostleBarStatus.CorruptedTint : ApostleHealthRing.HealthColor;
             ApostleBarStatus.Show(_fullCorruptionMark, corrupted);
@@ -205,6 +234,15 @@ namespace SoulBind.UI
             if (!_alwaysExpanded)
                 ((RectTransform)transform.parent).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 61f);
             _details.transform.parent.gameObject.SetActive(_showDetails && _details.text.Length > 0);
+        }
+
+        // The font size, in export pixels, that renders at least 26 canvas px tall on a phone (20 on desktop).
+        // Both MatchHud and NamePlates scale the whole panel by 1.2 on phones on top of width / 228.
+        private static float ReadableFont(float width)
+        {
+            float phone = Application.isMobilePlatform ? 1.2f : 1f;
+            float target = Application.isMobilePlatform ? 26f : 20f;
+            return Mathf.Ceil(target / (width / 228f * phone) * 2f) / 2f;
         }
 
         private static RectTransform CompactFill(RectTransform parent, string name, float x, float y,
@@ -285,6 +323,84 @@ namespace SoulBind.UI
             return badge;
         }
 
+        // The game's text font is Silkscreen (pixel), whose capitals and digits run about 0.75-0.8 em wide, so
+        // "20/20" and "LOCK" are each about 3.8 em. (An Inter estimate of 2.9 em let the word badge through
+        // where it would overlap the number; with the real widths, tight bars get the padlock instead.)
+        private const float EmsPerWord = 3.8f;
+
+        // A square badge a little bigger than the icon, so the icon keeps the readable height (fontSize, in
+        // export pixels) with a pixel or two of border around it. Capped by the 22-tall compact bar.
+        internal static float IconBadgeSize(float fontSize) => Mathf.Min(Mathf.Ceil(fontSize + 3f), 22f);
+
+        /// <summary>A small square badge showing an icon, or a bold fallback text when the sprite is missing.</summary>
+        internal static RectTransform CreateIcon(RectTransform bar, Sprite icon, string fallback, Color tint, float size)
+        {
+            RectTransform badge = UiKit.Box(bar, fallback + " Badge", UiKit.Field, tint, 4f);
+            badge.anchorMin = badge.anchorMax = badge.pivot = new Vector2(1f, 0.5f);
+            badge.anchoredPosition = new Vector2(-2f, 0f);
+            badge.sizeDelta = new Vector2(size, size);
+            badge.GetComponent<Image>().raycastTarget = false;
+            if (icon != null)
+            {
+                RectTransform art = UiKit.CreateRect("Icon", badge);
+                UiKit.Stretch(art, 1.5f);
+                Image image = art.gameObject.AddComponent<Image>();
+                image.sprite = icon;
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+            }
+            else
+            {
+                TMP_Text label = UiKit.Label(badge, "Status", fallback, size * 0.8f, UiKit.InterBold, tint);
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                UiKit.Stretch(label.rectTransform);
+            }
+            badge.gameObject.SetActive(false);
+            return badge;
+        }
+
+        /// <summary>
+        /// The Souls-locked marker for a bar whose number sits on the left. The word LOCK when it fits beside
+        /// the widest number ("20/20") at the readable font size; otherwise a drawn padlock, which is narrower.
+        /// room is the width of the number's label.
+        /// </summary>
+        internal static RectTransform CreateSoulLock(RectTransform bar, float fontSize, float room)
+        {
+            float word = fontSize * EmsPerWord;
+            float badgeWidth = word + 8f;
+            if (badgeWidth + word + 4f <= room)
+            {
+                RectTransform badge = Create(bar, "LOCK", UiKit.GoldBright, badgeWidth, fontSize + 4f);
+                badge.GetComponentInChildren<TMP_Text>(true).fontSize = fontSize;
+                return badge;
+            }
+            return CreatePadlock(bar, UiKit.GoldBright, IconBadgeSize(fontSize));
+        }
+
+        // A padlock from two boxes: a filled body and an open ring for the shackle, drawn first so the body hides its feet.
+        private static RectTransform CreatePadlock(RectTransform bar, Color tint, float size)
+        {
+            RectTransform badge = UiKit.Box(bar, "LOCK Badge", UiKit.Field, tint, 4f);
+            badge.anchorMin = badge.anchorMax = badge.pivot = new Vector2(1f, 0.5f);
+            badge.anchoredPosition = new Vector2(-2f, 0f);
+            badge.sizeDelta = new Vector2(size, size);
+            badge.GetComponent<Image>().raycastTarget = false;
+            float line = Mathf.Max(1.5f, size * 0.1f);
+            PadlockPart(badge, "Shackle", Color.clear, tint, size * 0.34f, size * 0.42f, size * 0.12f, size * 0.17f, line);
+            PadlockPart(badge, "Body", tint, Color.clear, size * 0.56f, size * 0.40f, -size * 0.14f, 1.5f, 0f);
+            badge.gameObject.SetActive(false);
+            return badge;
+        }
+
+        private static void PadlockPart(RectTransform parent, string name, Color fill, Color border,
+            float w, float h, float y, float radius, float lineWidth)
+        {
+            RectTransform part = UiKit.Box(parent, name, fill, border, radius, lineWidth);
+            part.anchorMin = part.anchorMax = part.pivot = new Vector2(0.5f, 0.5f);
+            part.anchoredPosition = new Vector2(0f, y);
+            part.sizeDelta = new Vector2(w, h);
+        }
+
         internal static void Show(RectTransform badge, bool visible)
         {
             if (badge != null && badge.gameObject.activeSelf != visible)
@@ -296,7 +412,15 @@ namespace SoulBind.UI
     {
         internal static readonly Color32 ShieldColor = new Color32(155, 210, 244, 255);
 
-        internal static string ShieldAmount(int defense) => defense > 0 ? $" + {defense}" : string.Empty;
+        // Dark ink on the light blue shield, so the number reads like the HP text reads on red.
+        private static readonly Color32 ShieldInk = new Color32(10, 28, 48, 255);
+        private const float ShieldFontSize = 13f;
+        // Narrower than this, the shield segment can't fit a readable number, so it is hidden.
+        private const float ShieldLabelMinWidth = 12f;
+
+        // The shield amount tinted shield-blue, for text that has no bar to sit on (the expanded HUD's ring).
+        internal static string ShieldTag(int defense) =>
+            $"<color=#{ShieldColor.r:X2}{ShieldColor.g:X2}{ShieldColor.b:X2}>{defense}</color>";
 
         internal static void GetSegments(int vessel, int defense, out float healthEnd, out float shieldEnd)
         {
@@ -317,11 +441,20 @@ namespace SoulBind.UI
             var image = shield.gameObject.AddComponent<UnityEngine.UI.Image>();
             image.color = ShieldColor;
             image.raycastTarget = false;
+            // The shield's value is written on the segment itself (it used to be "+ N" after the HP text).
+            TMP_Text amount = UiKit.Label(shield, "ShieldAmount", "", ShieldFontSize, UiKit.InterBold, ShieldInk);
+            UiKit.Stretch((RectTransform)amount.transform);
+            amount.textWrappingMode = TextWrappingModes.NoWrap;
+            amount.enableAutoSizing = true;
+            amount.fontSizeMin = 8f;
+            amount.fontSizeMax = ShieldFontSize;
+            amount.margin = Vector4.zero;
             shield.gameObject.SetActive(false);
             return shield;
         }
 
-        internal static void ShowShield(RectTransform shield, RectTransform health, float healthEnd, float shieldEnd)
+        internal static void ShowShield(RectTransform shield, RectTransform health, float healthEnd, float shieldEnd,
+            int defense)
         {
             if (shield == null)
                 return;
@@ -337,6 +470,14 @@ namespace SoulBind.UI
             float right = health.offsetMax.x;
             shield.offsetMin = new Vector2(Mathf.Lerp(left, right, healthEnd), health.offsetMin.y);
             shield.offsetMax = new Vector2(Mathf.Lerp(left, right, shieldEnd), health.offsetMax.y);
+            TMP_Text amount = shield.GetComponentInChildren<TMP_Text>(true);
+            if (amount != null)
+            {
+                amount.text = defense.ToString();
+                bool fits = shield.rect.width >= ShieldLabelMinWidth;
+                if (amount.gameObject.activeSelf != fits)
+                    amount.gameObject.SetActive(fits);
+            }
         }
     }
 
@@ -349,6 +490,8 @@ namespace SoulBind.UI
         [SerializeField, Range(2f, 10f)] private float thickness = 5f;
         private float _health = 1;
         private float _shield = 1;
+        private float _trail = 1; // top of the white drain trail; only drawn above _health
+        private static readonly Color TrailColor = new Color(1f, 1f, 1f, 0.92f);
         private bool _corrupted;
 
         public float Thickness => thickness;
@@ -370,11 +513,22 @@ namespace SoulBind.UI
             _corrupted = corrupted;
             SetVerticesDirty();
         }
+        // The white trail from the bar's BarTrail. Under the shield arc, like the bar, and a heal lead needs no arc
+        // because the ring's health is already the new value.
+        internal void SetTrail(float trail)
+        {
+            if (Mathf.Approximately(_trail, trail))
+                return;
+            _trail = trail;
+            SetVerticesDirty();
+        }
+
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
             DrawArc(mesh, 0f, 1f, new Color(.18f, .025f, .035f, 1));
             DrawArc(mesh, 0f, _health, _corrupted ? ApostleBarStatus.CorruptedTint : HealthColor);
+            DrawArc(mesh, _health, _trail, TrailColor);
             DrawArc(mesh, _health, _shield, ApostleHealthDisplay.ShieldColor);
         }
         private void DrawArc(VertexHelper mesh, float from, float to, Color tint)

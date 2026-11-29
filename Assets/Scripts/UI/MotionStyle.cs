@@ -12,7 +12,75 @@ namespace SoulBind.UI
         /// <summary>1 = normal. 2 = twice as fast. Every animation's time is divided by it.</summary>
         public static float Speed { get; set; } = 1f;
 
-        public static bool ScreenShake { get; set; } = true;
+        private const string ShakeKey = "shakeStrength";
+        private const string LegacyShakeKey = "screenShake"; // the old on/off switch, if one was ever saved
+        private const float DefaultShake = 0.8f;            // below full, as the accessibility advice says
+        private static float _shakeStrength = -1f;          // -1 = not read from PlayerPrefs yet
+
+        // Domain reload is off: forget the cached value so a new Play session reads the saved one.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay()
+        {
+            _shakeStrength = -1f;
+            ShakeAllowed = true;
+            _reduceFlashing = -1;
+        }
+
+        private const string ReduceFlashingKey = "reduceFlashing";
+        private static int _reduceFlashing = -1; // -1 = not read yet, else 0 or 1
+
+        /// <summary>
+        /// Accessibility: when on, the white hit blink becomes a soft red tint, the screen-edge flash is skipped
+        /// and the slash arc is dimmed. Off by default. Saved in PlayerPrefs (reduceFlashing).
+        /// </summary>
+        public static bool ReduceFlashing
+        {
+            get
+            {
+                if (_reduceFlashing < 0)
+                    _reduceFlashing = PlayerPrefs.GetInt(ReduceFlashingKey, 0) != 0 ? 1 : 0;
+                return _reduceFlashing == 1;
+            }
+            set
+            {
+                _reduceFlashing = value ? 1 : 0;
+                PlayerPrefs.SetInt(ReduceFlashingKey, _reduceFlashing);
+            }
+        }
+
+        /// <summary>The player's screen-shake setting, 0 (off) to 1. Saved in PlayerPrefs.</summary>
+        public static float ShakeStrength
+        {
+            get
+            {
+                if (_shakeStrength < 0f)
+                {
+                    // An old "off" becomes 0%; anything else gets the default.
+                    _shakeStrength = PlayerPrefs.HasKey(ShakeKey) ? Mathf.Clamp01(PlayerPrefs.GetFloat(ShakeKey))
+                        : PlayerPrefs.HasKey(LegacyShakeKey) && PlayerPrefs.GetInt(LegacyShakeKey) == 0 ? 0f
+                        : DefaultShake;
+                }
+                return _shakeStrength;
+            }
+            set
+            {
+                _shakeStrength = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(ShakeKey, _shakeStrength);
+            }
+        }
+
+        /// <summary>The Inspector's master switch (MatchController). False forces shake off whatever the slider says.</summary>
+        public static bool ShakeAllowed { get; set; } = true;
+
+        /// <summary>The strength the effects actually use: the slider, or 0 when the Inspector switch is off.</summary>
+        public static float AppliedShake => ShakeAllowed ? ShakeStrength : 0f;
+
+        /// <summary>True while any screen shake is on. Setting it only moves the Inspector switch.</summary>
+        public static bool ScreenShake
+        {
+            get => AppliedShake > 0f;
+            set => ShakeAllowed = value;
+        }
 
         /// <summary>Real seconds for an animation designed to take this long at normal speed.</summary>
         public static float Seconds(float designed) => designed / Mathf.Max(0.1f, Speed);

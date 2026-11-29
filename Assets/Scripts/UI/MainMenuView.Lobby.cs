@@ -242,18 +242,27 @@ namespace SoulBind.UI
 
             Color colour = ApostleColors.Palette(_seatColors[index]);
             bool open = index >= _roomPlayers.Count;
-            card.Fill.color = Kit.PanelArt != null
-                ? (open ? new Color(0.68f, 0.68f, 0.68f, 1f) : Color.white)
-                : (open ? Kit.OpenFill : Kit.Panel);
-            card.Border.color = Kit.BronzeLine;
-            card.Ring.color = open ? Kit.Inset : colour;
+            // With panel art, fill and frame stay untinted. Tinting the frame bronze (or the fill grey for open
+            // seats) darkened one layer's face but not the other, so the fill read as a box inside the frame.
+            // Open seats are told apart by their name, the empty portrait and the BOT tag instead.
+            bool art = Kit.PanelArt != null;
+            card.Fill.color = art ? Color.white : (open ? Kit.OpenFill : Kit.Panel);
+            card.Border.color = art ? Color.white : Kit.BronzeLine;
+            // Always a dark well with a thin border in the seat colour. Filling a player's square with their colour
+            // left an 8-unit band around the portrait that read as a thick frame next to the open seats' thin one.
+            card.Ring.color = Kit.Inset;
             card.RingBorder.color = colour;
             card.Role.color = Kit.Soft;
             UiSkin skin = UiSkin.Current;
-            Sprite portrait = !open && skin != null ? skin.GetApostlePortrait(_seatColors[index]) : null;
+            // The player's own profile portrait when they shared a known one; otherwise the colour's picture.
+            string shared = !open ? _roomPlayers[index].Portrait : string.Empty;
+            Sprite portrait = !open && ProfilePortraits.IsKnown(shared) ? ProfilePortraits.Load(shared) : null;
+            if (portrait == null && !open && skin != null)
+                portrait = skin.GetApostlePortrait(_seatColors[index]);
             card.Portrait.sprite = portrait;
             card.Portrait.enabled = portrait != null;
             card.Initial.gameObject.SetActive(!open && portrait == null);
+            card.Initial.color = colour; // on the dark well now, so it takes the seat colour to stay readable
 
             if (open)
             {
@@ -381,9 +390,33 @@ namespace SoulBind.UI
         {
             TMP_Text avatar = Kit.Button(frame, "Avatar", "Avatar", Kit.ButtonStyle.Secondary,
                 () => ShowScreen(Screen.Avatar), 18f, distinguishMenuStyles: true);
-            Kit.At((RectTransform)avatar.transform.parent, 56f, 622f, 205f, 50f);
-            if (UiSkin.Current != null)
-                Kit.AddButtonIcon(avatar, UiSkin.Current.MenuAvatarIcon);
+            // Icon only, square, like the main menu's footer tiles. The word stays as the fallback with no icon.
+            Sprite icon = UiSkin.Current != null ? UiSkin.Current.MenuAvatarIcon : null;
+            // Built exactly like the in-game icon buttons (Chat, Re-center, Menu): the same art and the same framed
+            // icon share. It is made bigger by sizing the button (96, the phone size of those buttons), not by
+            // stretching the icon over the frame, which looked cramped.
+            RectTransform avatarButton = (RectTransform)avatar.transform.parent;
+            Kit.At(avatarButton, 56f, 580f, icon != null ? 96f : 205f, icon != null ? 96f : 50f);
+            if (icon != null)
+            {
+                Kit.AddButtonIcon(avatar, icon, true, framed: true);
+                // Keep the frame at the menu's usual 3x pixels: fitted to a 96-tall button the art was drawn at
+                // 6x and the frame looked far too thick.
+                PixelArtFit fit = avatarButton.GetComponent<PixelArtFit>();
+                if (fit != null)
+                {
+                    fit.MaxPixelScale = Kit.MenuPixelScale;
+                    fit.Apply();
+                }
+                // With the frame capped at 3x it is only ~12 units thick, so the standard 28% icon inset left a wide
+                // empty ring. 16% keeps a small gap inside the frame and makes the icon about 65 units.
+                RectTransform iconRect = avatarButton.Find("Icon") as RectTransform;
+                if (iconRect != null)
+                {
+                    iconRect.anchorMin = new Vector2(0.16f, 0.16f);
+                    iconRect.anchorMax = new Vector2(0.84f, 0.84f);
+                }
+            }
         }
 
         // Builds one seat card.
@@ -398,11 +431,13 @@ namespace SoulBind.UI
                 Border = rect.Find("Border").GetComponent<Image>()
             };
 
-            RectTransform ring = Kit.Circle(rect, "Ring", 64f, Color.white, Color.white, 3f);
+            // A square portrait frame (the user asked for square, not a circle), in the seat's colour.
+            RectTransform ring = Kit.Box(rect, "Ring", Color.white, Color.white, 4f, 3f);
             Kit.At(ring, 22f, 38f, 64f, 64f);
             card.Ring = ring.GetComponent<Image>();
             card.RingBorder = ring.Find("Border").GetComponent<Image>();
-            RectTransform portrait = Kit.At(Kit.CreateRect("Portrait", ring), 8f, 8f, 48f, 48f);
+            // Fills the square inside its 3-unit border.
+            RectTransform portrait = Kit.At(Kit.CreateRect("Portrait", ring), 4f, 4f, 56f, 56f);
             card.Portrait = portrait.gameObject.AddComponent<UnityEngine.UI.Image>();
             card.Portrait.preserveAspect = true;
             card.Portrait.raycastTarget = false;

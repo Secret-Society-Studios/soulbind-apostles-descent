@@ -48,3 +48,22 @@ torn, hard edge.
 
 - The ink is one front with a ragged edge, not separately moving fragments. Loose blobs and holes come
   from the noise near the edge. For bigger chunks, lower `_NoiseScale` or raise `_EdgeWidth`.
+
+## 2026-11-29: easier to read at a glance
+
+The user liked the ink look but found the time left hard to see. Changes:
+
+| What | Old | New | Why |
+|---|---|---|---|
+| Ember rim | none | A glowing band along the torn edge: long falloff on the clear side, a short hot line on the ink side (`_RimColor`, `_RimWidth` 0.04, `_RimStrength` 0.9) | The edge is the thing the eye tracks, so it is the thing that should glow |
+| Rim colour | n/a | `UiKit.Gold`; in the warning seconds a 2.5 Hz pulse between `UiKit.GoldBright` and white | The button turns red in warning, so a red rim would vanish; gold-white keeps contrast. Steady when UI animation is off |
+| Ink alpha | 0.80 | 0.92 | The inked part must clearly differ from the clear part |
+| Clear-part sheen (`_Lift`) | none | 6% white over the part not yet inked | Lifts the clear part against the near-black ink |
+| Countdown number | none | Label reads "End Turn (7)" (or "Opponent's turn (7)") for the last `EndTurnWarningSeconds` | The label's autosize range is 16 to 24 px on PC and 16 to 30 px or more on phones, normally at the top of it. Check it fits |
+
+- Rim and sheen fade out above 97% progress (`gate`), because at full time the ragged edge sits just off the
+  right side and would show a stray glow.
+- The shader is still texture-free with the same stencil and clip-rect support. The rim adds one `pow`, a
+  few `saturate`s and two "over" blends per pixel.
+- The label is rebuilt only when the whole second changes, so it makes no garbage per frame.
+- Code: `InkDissolveUI.shader`, `ActionBar.cs`.

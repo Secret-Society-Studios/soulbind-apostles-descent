@@ -39,5 +39,5 @@ On the DiscardPileView component in SampleScene:
 
 At 0.15 the visible strip is thin. Check in Play mode, especially on a phone:
 - **Tap target:** tapping the strip opens the pile, but it is a small target for a thumb.
-- **Drop target:** solved. The pile now slides fully out when a drag starts and lights up with the shared
-  drop cue (see [drop-target-cue.md](drop-target-cue.md)).
+- **Drop target:** no longer applies. The pile isn't a drop target any more, because cards are dragged only into
+  the play queue (see [drop-target-cue.md](drop-target-cue.md)), so it stays tucked away during drags.

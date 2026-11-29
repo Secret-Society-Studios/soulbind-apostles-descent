@@ -46,6 +46,8 @@ namespace SoulBind.Core
 
         // Set by Temperance: the turn ends as soon as the card has been played.
         private bool _endTurnRequested;
+        // Extra cards drawn when the current turn ends (The High Priestess). Cleared every turn.
+        private int _extraDrawsAtTurnEnd;
 
         // Set by The World: when this turn ends, everyone else's turns are passed over.
         private bool _skipRestOfRound;
@@ -316,7 +318,7 @@ namespace SoulBind.Core
         /// the hand, and ReturnQueuedCard takes it back. Its DEF, ATK, effect and combo happen when the
         /// queue resolves: on Strike in an attack, otherwise on PlayQueued (or End Turn).
         /// While Free: pass a targetId to attack with a card that has ATK; this engages that target
-        /// (cards already waiting resolve first, as plain plays). Pass 0 to play it without attacking
+        /// (cards already waiting join the attack and resolve with it on Strike). Pass 0 to play it without attacking
         /// (its ATK is lost).
         /// While Engaged: the card's ATK adds to the attack; targetId must be 0 or the engaged target.
         /// While Disengaged: no more cards can be played this turn.
@@ -491,26 +493,9 @@ namespace SoulBind.Core
         // resolve first, as plain plays (their ATK is lost, as before).
         private CardPlayResult QueueAttackCard(ArcanaId card, int targetId, int pickId, bool engagesNow)
         {
-            if (engagesNow && _queuedCards.Count > 0)
-            {
-                ResolveQueue();
-                if (IsOver)
-                    return CardPlayResult.Success;
-                // A Wheel of Fortune among them may have swapped this very card away.
-                if (!_hands[IndexOf(CurrentApostle.Id)].Contains(card))
-                    return CardPlayResult.NotInHand;
-                // Or changed who can be attacked.
-                switch (CheckTarget(targetId, out _))
-                {
-                    case AttackResult.Resolved:
-                        break;
-                    case AttackResult.OutOfRange:
-                        return CardPlayResult.TargetOutOfRange;
-                    default:
-                        return CardPlayResult.InvalidTarget;
-                }
-            }
-
+            // Cards already waiting in the queue join the attack: their ATK counts, and everything resolves
+            // together on Strike. They used to resolve first as plain plays (ATK lost), so queuing a few cards
+            // and then playing an ATK card "played just that one card" - players read the queue as one stack.
             CardPlayResult result = QueueCard(card, pickId);
             if (result != CardPlayResult.Success)
                 return result;
@@ -786,14 +771,8 @@ namespace SoulBind.Core
             _emperorArmed = true;
         }
 
-        // Draws one card into the current Apostle's hand. Returns false if both piles are empty.
-        internal bool DrawCardForCurrent()
-        {
-            if (!Deck.TryDraw(out ArcanaId card))
-                return false;
-            _hands[IndexOf(CurrentApostle.Id)].Add(card);
-            return true;
-        }
+        // The High Priestess: one more card is drawn when this turn ends, on top of the normal draw.
+        internal void AddEndOfTurnDraw() => _extraDrawsAtTurnEnd++;
 
         /// <summary>
         /// Resolves the built-up attack against every living Apostle adjacent to the player, then
@@ -879,7 +858,7 @@ namespace SoulBind.Core
                 int vesselBefore = target.Vessel;
                 AttackOutcome hit = Combat.ResolveHit(attacker, target, share);
 
-                // Death: a broken defense on a target that had less than 5 Vessel is an execution.
+                // Death: a broken defense on a target that had less than DeathEffect.ExecuteBelowVessel Vessel is an execution.
                 if (executeBelowVessel > 0 && hit.BrokeDefense
                     && vesselBefore < executeBelowVessel && !target.IsEliminated)
                     target.TakeDamage(target.Vessel);
@@ -1071,7 +1050,9 @@ namespace SoulBind.Core
         private void FinishTurn(ApostleState apostle)
         {
             Hand hand = _hands[IndexOf(apostle.Id)];
-            for (int i = 0; i < GameConstants.CardsDrawnPerTurn; i++)
+            int draws = GameConstants.CardsDrawnPerTurn + _extraDrawsAtTurnEnd;
+            _extraDrawsAtTurnEnd = 0;
+            for (int i = 0; i < draws; i++)
             {
                 if (Deck.TryDraw(out ArcanaId card))
                     hand.Add(card);
@@ -1090,6 +1071,7 @@ namespace SoulBind.Core
             _corruptionReducersThisTurn = 0;
             _strengthAwaitingPartner = false;
             _endTurnRequested = false;
+            _extraDrawsAtTurnEnd = 0;
             _skipRestOfRound = false;
             Array.Clear(_elementsPlayedThisTurn, 0, _elementsPlayedThisTurn.Length);
             while (true)

@@ -12,12 +12,13 @@ namespace SoulBind.UI
     /// <summary>
     /// The How to Play popup, opened from main-menu Settings or the match's Menu.
     /// Six pages (Goal, Turn, Stats, Tiles, Elements, Cards): a tab strip on top, a picture box,
-    /// a short caption, and Close / page dots / Next underneath. Each picture is drawn from the
-    /// game's own art slots and falls back to drawn shapes when a slot is empty.
+    /// a short caption, and Close / page dots / Next underneath. Each picture is a small animated scene
+    /// (HelpPopupScenes.cs builds it, HelpPopupAnimations.cs plays it) made from the game's own art and
+    /// falls back to drawn shapes, piece by piece, when a slot is empty.
     /// Built at runtime under the canvas it is opened on, once, and reused.
     /// Every number comes from GameConstants, ElementCombo and CardCatalog, so the text stays true.
     /// </summary>
-    public sealed class HelpPopup : MonoBehaviour
+    public sealed partial class HelpPopup : MonoBehaviour
     {
         // Sizes in canvas pixels (the canvas is 1920 x 1080).
         private const float BoxWidth = 1160f;
@@ -49,6 +50,7 @@ namespace SoulBind.UI
         private readonly TMP_Text[] _tabLabels = new TMP_Text[6];
         private readonly Image[] _dots = new Image[6];
         private readonly RectTransform[] _pages = new RectTransform[6];
+        private readonly CanvasGroup[] _groups = new CanvasGroup[6];
         private string[] _captions;
         private TMP_Text _caption;
         private TMP_Text _nextLabel;
@@ -61,6 +63,10 @@ namespace SoulBind.UI
                 return;
             Transform existing = canvasRoot.Find("HelpPopup");
             HelpPopup popup = existing != null ? existing.GetComponent<HelpPopup>() : Create(canvasRoot);
+            // A popup just built is already active, so count it as closed.
+            bool wasOpen = existing != null && existing.gameObject.activeSelf;
+            if (!wasOpen)
+                SoulBind.Managers.UiSounds.PopupOpen();
             popup.gameObject.SetActive(true);
             popup.transform.SetAsLastSibling();
             popup.ShowPage(0);
@@ -93,6 +99,7 @@ namespace SoulBind.UI
             }
             _caption.text = _captions[_page];
             _nextLabel.text = _page == _pages.Length - 1 ? "DONE" : "NEXT";
+            RestartAnimation(); // the page's demonstration plays from its first frame (HelpPopupAnimations.cs)
         }
 
         // Goes to the next page, or closes after the last one.
@@ -105,7 +112,12 @@ namespace SoulBind.UI
         }
 
         // Hides the popup. Escape is handled by MatchOverlay, which looks for this object by name.
-        private void Close() => gameObject.SetActive(false);
+        private void Close()
+        {
+            if (gameObject.activeSelf)
+                SoulBind.Managers.UiSounds.PopupClose();
+            gameObject.SetActive(false);
+        }
 
         // ---------- Building ----------
 
@@ -141,6 +153,8 @@ namespace SoulBind.UI
             {
                 RectTransform page = UiKit.Stretch(UiKit.CreateRect("Page" + TabNames[i], picture));
                 builders[i](page);
+                // One group per page, so a whole scene can fade out and in at the loop's seam (HelpPopupAnimations.cs).
+                _groups[i] = page.gameObject.AddComponent<CanvasGroup>();
                 _pages[i] = page;
             }
 
@@ -191,6 +205,7 @@ namespace SoulBind.UI
         private void BuildFooter(RectTransform box)
         {
             TMP_Text close = UiKit.Button(box, "Close", "CLOSE", UiKit.ButtonStyle.Secondary, Close, 24f);
+            SoulBind.Managers.UiSounds.Mute(close.transform.parent.GetComponent<Button>()); // Close plays its own sound
             UiKit.At((RectTransform)close.transform.parent, Margin, FooterTop, 200f, FooterHeight);
 
             TMP_Text next = UiKit.Button(box, "Next", "NEXT", UiKit.ButtonStyle.Primary, Next, 24f);
@@ -211,237 +226,27 @@ namespace SoulBind.UI
             }
         }
 
-        // ---------- Page 1: Goal ----------
 
-        private void BuildGoal(RectTransform page)
-        {
-            Sprite soul = UiSkin.Current != null ? UiSkin.Current.ApostleHudSoulIcon : null;
-            TMP_Text number = Text(page, "Souls", $"{GameConstants.SoulsToAwaken}", 130f, UiKit.GoldBright, 50f, 120f, 340f, 150f);
-            number.textWrappingMode = TextWrappingModes.NoWrap;
-            Icon(page, "SoulIcon", soul, UiKit.Gold, -150f, 120f, 110f);
-
-            // The route: Apostle on a stone hex, a dotted line, the gold Ascension hex.
-            const float rowY = -60f;
-            Hex(page, "StartHex", StoneColor, StoneSide, -340f, rowY, 170f, 150f, 22f);
-            AvatarSkin avatar = AvatarSkin.Current;
-            Sprite idle = avatar != null && avatar.Idle != null && avatar.Idle.Length > 0 ? avatar.Idle[0] : null;
-            if (idle != null)
-                Pic(page, "Apostle", idle, Color.white, -340f, rowY + 34f, 128f, 128f);
-            else
-                Block(page, "ApostleDot", UiKit.Soft, -340f, rowY + 30f, 40f, 70f);
-
-            const int dots = 13;
-            for (int i = 0; i < dots; i++)
-                Block(page, "Trail" + i, UiKit.Gold, -230f + i * (460f / (dots - 1)), rowY, 12f, 12f);
-
-            Hex(page, "AscensionHex", UiKit.Gold, UiKit.PlayFill, 340f, rowY, 170f, 150f, 22f);
-
-            Text(page, "StartLabel", "START", 22f, UiKit.Soft, -340f, -165f, 260f, 34f);
-            Text(page, "AscensionLabel", "ASCENSION HEX", 22f, UiKit.GoldBright, 340f, -165f, 300f, 34f);
-        }
-
-        // ---------- Page 2: Turn ----------
-
-        private void BuildTurn(RectTransform page)
-        {
-            UiSkin skin = UiSkin.Current;
-            Sprite lit = skin != null ? skin.CapacityPipLit : null;
-            Sprite spent = skin != null ? skin.CapacityPipSpent : null;
-            const float pip = 52f;
-            const float gap = 16f;
-            int count = GameConstants.Phase1Capacity;
-            float left = -(count * pip + (count - 1) * gap) / 2f + pip / 2f;
-            for (int i = 0; i < count; i++)
-            {
-                bool on = i < LitPips;
-                Sprite sprite = on ? lit : spent;
-                float x = left + i * (pip + gap);
-                if (sprite != null)
-                    Pic(page, "Pip" + i, sprite, Color.white, x, 120f, pip, pip);
-                else
-                    Block(page, "Pip" + i, on ? UiKit.Gold : UiKit.Raised, x, 120f, pip * 0.8f, pip * 0.8f);
-            }
-
-            // Three steps of a turn, with "+" between them.
-            const float iconY = -35f;
-            const float iconSize = 112f; // 7 x the 16 px sword, so the pixels stay square
-            BuildChevrons(page, -300f, iconY, iconSize);
-
-            CardArtLibrary art = CardArtLibrary.Current;
-            Sprite back = art != null ? art.Back : null;
-            if (back != null)
-                Pic(page, "PlayIcon", back, Color.white, 0f, iconY, iconSize * 0.75f, iconSize);
-            else
-                DrawnCard(page, "PlayIcon", 0f, iconY, iconSize * 0.75f, iconSize, null);
-
-            Sprite sword = EffectIcons.Get(ArcanaEffect.Slash);
-            if (sword != null)
-                Pic(page, "AttackIcon", sword, Color.white, 300f, iconY, iconSize, iconSize);
-            else
-                Block(page, "AttackIcon", UiKit.SevereCorruption, 300f, iconY, 24f, iconSize);
-
-            Text(page, "Plus1", "+", 64f, UiKit.Gold, -150f, iconY, 70f, 90f);
-            Text(page, "Plus2", "+", 64f, UiKit.Gold, 150f, iconY, 70f, 90f);
-            Text(page, "MoveLabel", "MOVE", 28f, UiKit.Text, -300f, -130f, 260f, 40f);
-            Text(page, "PlayLabel", "PLAY", 28f, UiKit.Text, 0f, -130f, 260f, 40f);
-            Text(page, "AttackLabel", "ATTACK", 28f, UiKit.Text, 300f, -130f, 260f, 40f);
-        }
-
-        // A double chevron pointing right, drawn from four bars, in place of an arrow sprite.
-        private static void BuildChevrons(RectTransform page, float cx, float cy, float size)
-        {
-            float arm = size * 0.5f;
-            float rise = size * 0.17f;
-            for (int c = 0; c < 2; c++)
-            {
-                float x = cx + (c - 0.5f) * size * 0.42f;
-                // A tall bar turned 45 degrees each way makes the two arms of a ">".
-                Block(page, "Chevron" + c + "Up", UiKit.Gold, x, cy + rise, 16f, arm, 45f);
-                Block(page, "Chevron" + c + "Down", UiKit.Gold, x, cy - rise, 16f, arm, -45f);
-            }
-        }
-
-        // ---------- Page 3: Stats ----------
-
-        private void BuildStats(RectTransform page)
-        {
-            UiSkin skin = UiSkin.Current;
-            Column(page, 0, -340f, skin != null ? skin.ApostleHudHeart : null, UiKit.Vessel,
-                "VESSEL", $"{GameConstants.StartingVessel} AT START");
-            Column(page, 1, 0f, skin != null ? skin.ApostleHudSoulIcon : null, UiKit.Gold,
-                "SOULS", $"{GameConstants.SoulsToAwaken} TO AWAKEN");
-            Column(page, 2, 340f, skin != null ? skin.ApostleHudCorruptionIcon : null, UiKit.Corruption,
-                "CORRUPTION", $"{GameConstants.CorruptionThreshold} AND {GameConstants.SevereCorruptionThreshold} CHANGE YOU");
-        }
-
-        // One stat: a big icon (or a coloured dot when the slot is empty), a bold name, a soft line.
-        private void Column(RectTransform page, int index, float x, Sprite icon, Color color, string name, string line)
-        {
-            Icon(page, "StatIcon" + index, icon, color, x, 55f, 130f);
-            Text(page, "StatName" + index, name, 38f, UiKit.Text, x, -50f, 320f, 56f);
-            Text(page, "StatLine" + index, line, 22f, UiKit.Soft, x, -115f, 320f, 80f);
-        }
-
-        // ---------- Page 4: Tiles ----------
-
-        private void BuildTiles(RectTransform page)
-        {
-            // The sprites live on the BoardView, which may not exist (the main menu has none).
-            BoardView board = FindAnyObjectByType<BoardView>();
-            SpecialTileType[] types = { SpecialTileType.Heal, SpecialTileType.Purify, SpecialTileType.Soul };
-            Color[] colors = { HealColor, PurifyColor, SoulColor };
-            string[] names = { "HEAL", "PURIFY", "SOUL" };
-            string[] lines =
-            {
-                $"+{GameConstants.HealTileAmount} VESSEL",
-                $"-{GameConstants.PurifyTileAmount} CORRUPTION",
-                $"+{GameConstants.SoulTileAmount} SOULS",
-            };
-
-            for (int i = 0; i < 3; i++)
-            {
-                float x = (i - 1) * 340f;
-                Color side = new Color(colors[i].r * 0.5f, colors[i].g * 0.5f, colors[i].b * 0.5f, 1f);
-                Hex(page, "Tile" + names[i], colors[i], side, x, 65f, 190f, 170f, 24f);
-
-                Sprite art = board != null ? board.SpecialArt(types[i]) : null;
-                if (art != null)
-                    Pic(page, "TileArt" + names[i], art, Color.white, x, 78f, 110f, 110f);
-                else
-                    DrawTileIcon(page, i, x, 78f);
-
-                Text(page, "TileName" + i, names[i], 34f, UiKit.Text, x, -55f, 320f, 50f);
-                Text(page, "TileLine" + i, lines[i], 22f, UiKit.Soft, x, -105f, 320f, 40f);
-            }
-            Text(page, "TileReturn", "RETURN EVERY PHASE", 22f, UiKit.Gold, 0f, -160f, 600f, 36f);
-        }
-
-        // The fallback mark on a tile: a plus, a four-point star, or the Souls icon.
-        private static void DrawTileIcon(RectTransform page, int kind, float x, float y)
+        // The fallback mark on a tile: a plus, a four-point star, or the Souls icon. Scale 1 fits a 190 px hex.
+        private static void DrawTileIcon(RectTransform page, int kind, float x, float y, float scale = 1f)
         {
             Color mark = UiKit.Text;
             if (kind == 0)
             {
-                Block(page, "PlusV", mark, x, y, 22f, 78f);
-                Block(page, "PlusH", mark, x, y, 78f, 22f);
+                Block(page, "PlusV", mark, x, y, 22f * scale, 78f * scale);
+                Block(page, "PlusH", mark, x, y, 78f * scale, 22f * scale);
             }
             else if (kind == 1)
             {
-                Block(page, "StarV", mark, x, y, 12f, 88f);
-                Block(page, "StarH", mark, x, y, 88f, 12f);
-                Block(page, "StarCore", mark, x, y, 36f, 36f, 45f);
+                Block(page, "StarV", mark, x, y, 12f * scale, 88f * scale);
+                Block(page, "StarH", mark, x, y, 88f * scale, 12f * scale);
+                Block(page, "StarCore", mark, x, y, 36f * scale, 36f * scale, 45f);
             }
             else
             {
                 Sprite soul = UiSkin.Current != null ? UiSkin.Current.ApostleHudSoulIcon : null;
-                Icon(page, "SoulMark", soul, mark, x, y, 84f);
+                Icon(page, "SoulMark", soul, mark, x, y, 84f * scale);
             }
-        }
-
-        // ---------- Page 5: Elements ----------
-
-        private void BuildElements(RectTransform page)
-        {
-            string[] lines =
-            {
-                $"SHIELD +{ElementCombo.RadianceShield} DEF",
-                $"CLEANSE -{ElementCombo.CelesteCorruptionReduction}",
-                $"SHARPEN +{ElementCombo.CrimsonAttack} ATK",
-                $"CURSE +{ElementCombo.NocturneCorruption}",
-            };
-            CardArtLibrary art = CardArtLibrary.Current;
-            const float step = 250f;
-            for (int i = 0; i < ElementCombo.ElementCount && i < ElementNames.Length; i++)
-            {
-                var element = (Element)i;
-                float x = (i - 1.5f) * step;
-                Color color = CardView.GetElementColor(element);
-                Sprite medal = art != null ? art.GetElement(element) : null;
-                if (medal != null)
-                {
-                    Pic(page, "Medal" + i, medal, Color.white, x, 70f, 130f, 130f);
-                }
-                else
-                {
-                    RectTransform dot = UiKit.Circle(page, "Medal" + i, 120f, color, UiKit.Gold, 3f);
-                    Put(dot, x, 70f, 120f, 120f);
-                }
-                Text(page, "ElementName" + i, ElementNames[i], 26f, color, x, -25f, step - 10f, 44f);
-                Text(page, "ElementLine" + i, lines[i], 18f, UiKit.Soft, x, -75f, step - 10f, 60f);
-            }
-            Text(page, "Combo", $"{ElementCombo.CardsNeeded} OF A KIND = COMBO", 30f, UiKit.GoldBright, 0f, -150f, 900f, 50f);
-        }
-
-        // ---------- Page 6: Cards ----------
-
-        private void BuildCards(RectTransform page)
-        {
-            // Counted from the catalog so a new card never leaves this number stale.
-            Text(page, "Count", $"{CardCatalog.All.Count} ARCANA", 76f, UiKit.GoldBright, 0f, 135f, 800f, 100f);
-
-            CardArtLibrary art = CardArtLibrary.Current;
-            Sprite back = art != null ? art.Back : null;
-            // Outer cards sit a little lower and lean away from the middle, like a hand held open.
-            float[] xs = { -270f, -135f, 135f, 270f };
-            float[] ys = { -85f, -70f, -70f, -85f };
-            float[] angles = { 16f, 8f, -8f, -16f };
-            for (int i = 0; i < xs.Length; i++)
-                Card(page, "Fan" + i, back, xs[i], ys[i], 130f, 182f, angles[i], null);
-
-            Sprite fool = art != null ? art.GetFront(ArcanaId.Fool) : null;
-            Card(page, "Fool", fool, 0f, -60f, 156f, 218f, 0f, CardCatalog.Get(ArcanaId.Fool).Name.ToUpperInvariant());
-        }
-
-        // One card: its art if there is some, otherwise a drawn card (with a name on it, if given).
-        private static void Card(RectTransform page, string name, Sprite sprite, float x, float y, float w, float h,
-            float angle, string fallbackName)
-        {
-            RectTransform rect;
-            if (sprite != null)
-                rect = Pic(page, name, sprite, Color.white, x, y, w, h);
-            else
-                rect = DrawnCard(page, name, x, y, w, h, fallbackName);
-            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
         // A card made of shapes: a dark face, a gold edge, and an optional name.
@@ -491,16 +296,14 @@ namespace SoulBind.UI
         }
 
         // The sprite if the slot has one, otherwise a plain coloured disc.
-        private static void Icon(RectTransform parent, string name, Sprite sprite, Color fallback,
+        private static RectTransform Icon(RectTransform parent, string name, Sprite sprite, Color fallback,
             float x, float y, float size)
         {
             if (sprite != null)
-            {
-                Pic(parent, name, sprite, Color.white, x, y, size, size);
-                return;
-            }
+                return Pic(parent, name, sprite, Color.white, x, y, size, size);
             RectTransform dot = UiKit.Circle(parent, name, size * 0.7f, fallback, Color.clear, 0f);
             Put(dot, x, y, size * 0.7f, size * 0.7f);
+            return dot;
         }
 
         // A flat coloured rectangle, optionally turned.

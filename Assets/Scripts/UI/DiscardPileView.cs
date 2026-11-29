@@ -337,6 +337,7 @@ namespace SoulBind.UI
             rect.sizeDelta = slot.rect.size;
             view.SetSelected(false);
             view.SetDimmed(false);
+            view.SetGloss(false); // the pile is matte: no moving shine on discarded cards
             view.gameObject.SetActive(false);
             return view;
         }

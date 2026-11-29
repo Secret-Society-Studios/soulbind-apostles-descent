@@ -14,6 +14,10 @@ namespace SoulBind.UI
         // ---------- Profile stats ----------
 
         private const float ProfileWidth = 720f;
+        private const float ProfileHeight = 640f;
+        private const float NameLeft = 188f;     // the name sits right of the portrait preview (60..164)
+        private const float StatTop = 232f;      // below the preview's Change button (ends at y 220)
+        private const float ProfileButtonsY = StatTop + 324f;
         private const float StatLeft = 60f;      // matches the name field's left edge
         private const float StatRowWidth = 600f; // matches the name field's width
         private const float StatGap = 16f;
@@ -39,20 +43,20 @@ namespace SoulBind.UI
             for (int i = 0; i < StatNames.Length; i++)
             {
                 float x = StatLeft + (i % StatsPerRow) * (width + StatGap);
-                float y = 176f + (i / StatsPerRow) * (StatHeight + StatGap);
+                float y = StatTop + (i / StatsPerRow) * (StatHeight + StatGap);
                 _statValues[i] = BuildStatTile(panel, StatNames[i], x, y, width);
             }
 
             TMP_Text label = Kit.Label(panel, "TopCardsLabel", "MOST USED CARDS", 12f, Kit.InterBold, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(label.rectTransform, StatLeft, 372f, 300f, 18f);
+            Kit.At(label.rectTransform, StatLeft, StatTop + 196f, 300f, 18f);
 
             float chipWidth = (StatRowWidth - StatGap * (TopCardCount - 1)) / TopCardCount;
             for (int i = 0; i < TopCardCount; i++)
             {
                 float x = StatLeft + i * (chipWidth + StatGap);
                 RectTransform chip = Kit.Box(panel, "TopCard" + i, Kit.Inset, Kit.Line, 10f);
-                Kit.At(chip, x, 396f, chipWidth, 48f);
+                Kit.At(chip, x, StatTop + 220f, chipWidth, 48f);
                 _topCards[i] = Kit.Label(chip, "Text", "", 15f, Kit.InterSemiBold, Kit.Soft);
                 Kit.Stretch(_topCards[i].rectTransform, 6f);
                 _topCards[i].textWrappingMode = TextWrappingModes.NoWrap;
@@ -60,7 +64,7 @@ namespace SoulBind.UI
             }
 
             _noStats = Kit.Label(panel, "NoStats", "Finish a match to start your stats.", 15f, Kit.Inter, Kit.Muted);
-            Kit.At(_noStats.rectTransform, StatLeft, 396f, StatRowWidth, 48f);
+            Kit.At(_noStats.rectTransform, StatLeft, StatTop + 220f, StatRowWidth, 48f);
         }
 
         // One box: a big number on top, its name underneath. Returns the number's label.

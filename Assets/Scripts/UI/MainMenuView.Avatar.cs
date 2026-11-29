@@ -35,8 +35,9 @@ namespace SoulBind.UI
             RectTransform frame = BuildSubScreen("AvatarScreen", "Avatar");
             _avatarScreen = frame.gameObject;
 
-            RectTransform stage = Kit.Box(frame, "Preview", Kit.Inset, Kit.Line, 14f);
-            Kit.UseFrame(stage);
+            // Panel fill so the skin's panel art draws it, like the swatches: the darker Inset fill under the frame
+            // art showed as a box inside the frame.
+            RectTransform stage = Kit.Box(frame, "Preview", Kit.Panel, Kit.Line, 14f);
             Kit.At(stage, 240f, 170f, 330f, 400f);
             RectTransform art = Kit.CreateRect("Art", stage);
             art.anchorMin = art.anchorMax = art.pivot = new Vector2(0.5f, 0.5f);
@@ -67,12 +68,17 @@ namespace SoulBind.UI
         {
             float x = SwatchLeft + color % SwatchesPerRow * (SwatchWidth + SwatchGap);
             float y = SwatchTop + color / SwatchesPerRow * (SwatchHeight + SwatchGap);
-            RectTransform card = Kit.Box(frame, "Swatch " + color, Kit.Raised, Kit.Line, 12f);
-            Kit.UseFrame(card);
+            // Panel fill, so the box uses the skin's panel art like every other panel. The lighter rounded Raised
+            // fill showed as a box inside the frame and poked out past the frame art's cut corners.
+            RectTransform card = Kit.Box(frame, "Swatch " + color, Kit.Panel, Kit.Line, 12f);
             Kit.At(card, x, y, SwatchWidth, SwatchHeight);
             Button button = card.gameObject.AddComponent<Button>();
             _avatarColorButtons[color] = button;
             button.targetGraphic = card.GetComponent<Image>();
+            // No colour tint: Unity's default tint recoloured the card's background on hover, press and select
+            // (and greyed every card while a lobby colour saved). The gold "Picked" frame and the disc pulse show
+            // the choice; taken colours are dimmed by hand in ShowAvatarColor.
+            button.transition = Selectable.Transition.None;
             button.onClick.AddListener(() => PickAvatarColor(color));
 
             RectTransform disc = Kit.Circle(card, "Disc", 76f, ApostleColors.Palette(color), Kit.GoldLine, 2f);
@@ -85,8 +91,9 @@ namespace SoulBind.UI
             _avatarColorLabels[color] = name;
             Kit.At(name.rectTransform, 0f, 108f, SwatchWidth, 26f);
 
-            RectTransform mark = Kit.Box(card, "Picked", Color.clear, Kit.GoldBright, 12f, 3f);
-            Kit.Stretch(mark);
+            // Inside the frame's border, so the bright outline never sits outside the frame art.
+            RectTransform mark = Kit.Box(card, "Picked", Color.clear, Kit.GoldBright, 6f, 3f);
+            Kit.Stretch(mark, Kit.PanelArt != null ? 14f : 0f);
             _swatchMarks[color] = mark.gameObject;
         }
 
@@ -129,6 +136,11 @@ namespace SoulBind.UI
                 _swatchMarks[i].SetActive(i == picked);
                 bool available = !_avatarFromLobby || (session != null && session.CanPickAvatarColor(i));
                 _avatarColorButtons[i].interactable = available && !_savingLobbyColor;
+                // Only a taken colour looks dimmed; saving just blocks clicks without changing the look.
+                Image disc = _swatchDiscs[i].GetComponent<Image>();
+                Color c = ApostleColors.Palette(i);
+                c.a = available ? 1f : 0.3f;
+                disc.color = c;
                 _avatarColorLabels[i].text = ApostleColors.PaletteName(i) + (available ? "" : " (taken)");
                 _avatarColorLabels[i].fontSize = available ? 16f : 13f;
             }

@@ -80,6 +80,7 @@ namespace SoulBind.UI
 
         private void Update()
         {
+            UpdatePortraitPickerKeys();
             OnlineSession session = OnlineSession.Instance;
             bool inRoom = session != null && session.InSession;
             if (inRoom && _screen != Screen.Lobby && _screen != Screen.Avatar)
@@ -243,6 +244,7 @@ namespace SoulBind.UI
             BuildOnline();
             BuildLobby();
             BuildProfilePopup();
+            BuildPortraitPicker(); // after the profile page, so it draws over it
             BuildQuitPopup();
             BuildTutorialPopup();
         }
@@ -255,14 +257,19 @@ namespace SoulBind.UI
 
             BuildTitle(frame);
 
-            RectTransform column = Kit.At(Kit.CreateRect("Column", frame), 56f, 314f, 420f, 230f);
-            AddMenuButton(column, 0, "Singleplayer", Kit.ButtonStyle.Primary, () => ShowScreen(Screen.Singleplayer));
-            AddMenuButton(column, 1, "Multiplayer", Kit.ButtonStyle.Primary, () => ShowScreen(Screen.Online));
+            RectTransform column = Kit.At(Kit.CreateRect("Column", frame), 56f, 314f, 420f, PlayButtonHeight + 3f * (MenuButtonHeight + MenuButtonGap));
+            // One big PLAY starts a match against bots at once (the first time it offers the tutorial).
+            // The rows below it start after its height, since it is taller than the other buttons.
+            TMP_Text play = Kit.Button(column, "Play", "PLAY", Kit.ButtonStyle.Primary, PlayBots, 32f,
+                distinguishMenuStyles: true);
+            Kit.At((RectTransform)play.transform.parent, 0f, 0f, 420f, PlayButtonHeight);
+            float rowsTop = PlayButtonHeight + MenuButtonGap;
+            AddMenuButton(column, 0, "Multiplayer", Kit.ButtonStyle.Primary, () => ShowScreen(Screen.Online), rowsTop);
             // A practice match against one bot, with a coach, before playing for real.
-            AddMenuButton(column, 2, "Tutorial", Kit.ButtonStyle.Secondary, PlayTutorial);
-            AddMenuButton(column, 3, "Quit", Kit.ButtonStyle.Ghost, AskToQuit);
+            AddMenuButton(column, 1, "Tutorial", Kit.ButtonStyle.Secondary, PlayTutorial, rowsTop);
+            AddMenuButton(column, 2, "Quit", Kit.ButtonStyle.Ghost, AskToQuit, rowsTop);
             UiSkin skin = UiSkin.Current;
-            _mainUtilities = Kit.At(Kit.CreateRect("Utilities", frame), 944f, 506f, 280f, 156f);
+            _mainUtilities = Kit.At(Kit.CreateRect("Utilities", frame), 944f, 506f, 280f, 172f); // 72 card + 12 + 88 tiles
             BuildProfileCard(_mainUtilities);
             AddFooterButton(_mainUtilities, 0, "Collections", skin != null ? skin.MenuCollectionIcon : null, () => ShowScreen(Screen.Collections));
             AddFooterButton(_mainUtilities, 1, "Avatar", skin != null ? skin.MenuAvatarIcon : null, () => ShowScreen(Screen.Avatar));
@@ -344,6 +351,8 @@ namespace SoulBind.UI
             _profileAvatar = avatar.GetComponent<Image>();
             _profileInitial = Kit.Label(avatar, "Initial", "?", 24f, Kit.Display, Kit.Background);
             Kit.Stretch(_profileInitial.rectTransform);
+            // The chosen portrait covers the circle; the circle shows only if the sprite can't load.
+            BuildProfileCardPortrait(card, avatar);
 
             _profileName = Kit.Label(card, "Name", "", 18f, Kit.InterBold, Kit.Text, TextAlignmentOptions.Left);
             Kit.At(_profileName.rectTransform, 76f, 12f, phone ? 150f : 190f, 26f);
@@ -367,7 +376,7 @@ namespace SoulBind.UI
 
             RectTransform frame = Kit.CreateFrame(cover, "Frame");
             RectTransform panel = Kit.Box(frame, "Panel", Kit.Panel, Kit.GoldLine, 14f);
-            Kit.At(panel, 280f, 70f, ProfileWidth, 580f);
+            Kit.At(panel, 280f, 50f, ProfileWidth, ProfileHeight);
             // A click on the panel would bubble up to the cover's Button and close the page,
             // so the panel takes its own clicks with a Button that does nothing.
             panel.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
@@ -377,9 +386,10 @@ namespace SoulBind.UI
 
             TMP_Text nameLabel = Kit.Label(panel, "NameLabel", "YOUR NAME", 12f, Kit.InterBold, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(nameLabel.rectTransform, 60f, 72f, 300f, 18f);
+            Kit.At(nameLabel.rectTransform, NameLeft, 72f, 300f, 18f);
+            BuildPortraitPreview(panel);
             _nameField = CreateInputField(panel, "NameField", "Type your name", 26f, Kit.InterSemiBold, 0f);
-            Kit.At((RectTransform)_nameField.transform, 60f, 94f, 600f, 60f);
+            Kit.At((RectTransform)_nameField.transform, NameLeft, 94f, 660f - NameLeft, 60f);
             _nameField.characterLimit = PlayerNames.MaxLength;
             _nameField.onValidateInput = (string _, int __, char c) => PlayerNames.IsAllowed(c) ? c : '\0';
             _nameField.onSubmit.AddListener(_ => SaveProfile());
@@ -387,9 +397,9 @@ namespace SoulBind.UI
             BuildProfileStats(panel);
 
             TMP_Text cancel = Kit.Button(panel, "Cancel", "Cancel", Kit.ButtonStyle.Ghost, CloseProfile, 16f);
-            Kit.At((RectTransform)cancel.transform.parent, 60f, 500f, 290f, 56f);
+            Kit.At((RectTransform)cancel.transform.parent, 60f, ProfileButtonsY, 290f, 56f);
             TMP_Text save = Kit.Button(panel, "Save", "Save", Kit.ButtonStyle.Primary, SaveProfile, 20f);
-            Kit.At((RectTransform)save.transform.parent, 370f, 500f, 290f, 56f);
+            Kit.At((RectTransform)save.transform.parent, 370f, ProfileButtonsY, 290f, 56f);
 
             _profilePopup.SetActive(false);
         }
@@ -398,6 +408,8 @@ namespace SoulBind.UI
         private void OpenProfile()
         {
             _nameField.text = PlayerNames.LocalName;
+            _portraitDraft = ProfilePortraits.Selected;
+            ShowPortraitPreview();
             ShowProfileStats();
             _profilePopup.transform.SetAsLastSibling();
             _profilePopup.SetActive(true);
@@ -407,6 +419,11 @@ namespace SoulBind.UI
         private void SaveProfile()
         {
             PlayerNames.LocalName = _nameField.text;
+            bool portraitChanged = ProfilePortraits.Selected != _portraitDraft;
+            ProfilePortraits.Selected = _portraitDraft;
+            // In a room, the other players see the new picture on your seat card.
+            if (portraitChanged && SoulBind.Online.OnlineSession.Instance != null)
+                SoulBind.Online.OnlineSession.Instance.SharePortrait();
             CloseProfile();
         }
 
@@ -414,6 +431,7 @@ namespace SoulBind.UI
         private void CloseProfile()
         {
             _profilePopup.SetActive(false);
+            _portraitPicker.SetActive(false); // an unsaved pick is dropped with the page
             ShowProfileName();
         }
 
@@ -425,6 +443,7 @@ namespace SoulBind.UI
             _profileName.text = named ? typed : "Set your name";
             _profileInitial.text = named ? typed.Substring(0, 1).ToUpperInvariant() : "?";
             _profileAvatar.color = ApostleColors.Palette(ApostleColors.LocalChoice);
+            ShowProfileCardPortrait();
             if (_playingAs != null)
                 _playingAs.text = $"Playing as <color=#F5EBD8><b>{(named ? typed : "Apostle")}</b></color>";
         }
@@ -503,6 +522,13 @@ namespace SoulBind.UI
             box.gameObject.SetActive(false); // set up completely before the field wakes up
             Image image = box.GetComponent<Image>();
             image.raycastTarget = true;
+            // With the frame art on, its edges cover most of a short field and their inner face is the panel
+            // colour. The darker Field fill left showing between them read as a black band across the middle,
+            // so the fill matches the frame's face. Without art the thin line frame keeps the darker well.
+            Transform border = box.Find("Border");
+            Image borderImage = border != null ? border.GetComponent<Image>() : null;
+            if (borderImage != null && borderImage.sprite != null)
+                image.color = Kit.Panel;
 
             RectTransform area = Kit.Stretch(Kit.CreateRect("Text Area", box), 0f);
             area.offsetMin = new Vector2(18f, 4f);

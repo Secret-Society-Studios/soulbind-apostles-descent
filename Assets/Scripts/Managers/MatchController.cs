@@ -383,6 +383,7 @@ namespace SoulBind.Managers
             IsPaused = paused;
             if (paused)
             {
+                HitStop.Cancel(); // otherwise the slowed 0.05 would be saved here and come back after the menu
                 _timeScaleBeforePause = Time.timeScale;
                 _pauseStartedAt = Time.unscaledTime;
                 Time.timeScale = 0f;
@@ -623,6 +624,7 @@ namespace SoulBind.Managers
             if (snapshot.Sequence <= _lastSequence)
                 return;
             _lastSequence = snapshot.Sequence;
+            NetLag.SnapshotApplied(snapshot.Sequence);
 
             // The match has started, so the tile is over.
             _draft = null;
@@ -775,6 +777,7 @@ namespace SoulBind.Managers
             if (_online == OnlineRole.Client)
             {
                 CommandSubmitted?.Invoke(command);
+                NetLag.ActionSent(command.Kind.ToString(), _lastSequence); // times the answer for the stats label
                 CommitProfileNote();
                 return CommandResult.Applied;
             }
@@ -824,6 +827,7 @@ namespace SoulBind.Managers
             UpdateTurnTimer();
             UpdatePendingOnlineMove();
             UpdateWalk();
+            UpdatePreMoveCommit();
             RunBots();
             // While the discard list is open, taps on it must not reach the board behind it.
             if (!IsLocalTurn || IsMenuOpen || DiscardViewer.IsAnyOpen)
@@ -893,6 +897,9 @@ namespace SoulBind.Managers
             bool inReach = _reachTiles.Contains(tile) || _legalDestinations.Contains(tile);
             if (!inReach)
             {
+                // Nothing marked and no Apostle there: the player tried to go somewhere out of reach.
+                if (!_hasMoveTarget && CurrentMatch.Battlefield.GetApostleAt(tile) == null)
+                    UiSounds.NotAllowed();
                 ClearMoveTarget();
                 return;
             }
@@ -935,8 +942,10 @@ namespace SoulBind.Managers
         /// </summary>
         public string GetUnplayableReason(ArcanaId card)
         {
+            // While someone else plays, a card that can be staged as a pre-move counts as usable (the hand
+            // lifts its dimming and lets it be dragged to the queue); ClickCard stages it instead of playing.
             if (!IsLocalTurn)
-                return "Not your turn";
+                return PreMoveReason(card);
             if (IsTutorial && _tutorialAllowed != TutorialActions.All && !IsTutorialCardAvailable(card))
                 return "Follow the tutorial step";
             if (CurrentMatch.Engagement == EngagementState.Disengaged)
@@ -953,13 +962,19 @@ namespace SoulBind.Managers
         /// </summary>
         public void ClickCard(ArcanaId card)
         {
-            if (!IsLocalTurn || IsChoosingComboTarget)
+            if (!IsLocalTurn)
+            {
+                TryStagePreMove(card); // not your turn: a pre-move, played when you press Strike on your turn
+                return;
+            }
+            if (IsChoosingComboTarget)
                 return;
 
             string reason = GetUnplayableReason(card);
             if (reason != null)
             {
                 Debug.Log($"MatchController: {CardCatalog.Get(card).Name} can't be played: {reason}.");
+                UiSounds.NotAllowed();
                 return;
             }
 
@@ -997,26 +1012,25 @@ namespace SoulBind.Managers
         }
 
         /// <summary>
-        /// A card was dropped on the discard pile (the play area). Same as clicking it, except that
-        /// dropping an already selected card keeps it selected instead of cancelling it.
+        /// A card dropped on the play queue is played like a tap on it (ClickCard): an ATK card attacks the only
+        /// enemy in reach, or is selected so a red-ringed enemy can be picked when there are several. Other cards,
+        /// or an ATK card with no one in reach, go in the queue without attacking.
+        /// The queue used to always play with no target, which dropped every card's ATK. Attacks only worked
+        /// through a drop anywhere else on the table, which went through ClickCard; that path was removed when the
+        /// queue became the only drop target (Docs/Features/drop-target-cue.md).
         /// </summary>
-        public void DropCardOnPile(ArcanaId card)
+        internal void DropCardOnQueue(ArcanaId card)
         {
+            // Dropping the already-selected card must not deselect it (ClickCard toggles on a second tap).
             if (HasSelectedCard && SelectedCard == card)
                 return;
             ClickCard(card);
         }
 
-        internal void DropCardOnQueue(ArcanaId card)
-        {
-            if (!IsChoosingComboTarget && GetUnplayableReason(card) == null)
-                PlayFromHand(card, 0, 0);
-        }
-
         internal void SetDraggedAttackCard(ArcanaId? card) => _draggedAttackCard = card;
 
         private bool CanDropCardOnEnemy(ArcanaId card) =>
-            !IsChoosingComboTarget && GetUnplayableReason(card) == null
+            IsLocalTurn && !IsChoosingComboTarget && GetUnplayableReason(card) == null
             && (CurrentMatch.Engagement == EngagementState.Engaged || CardAttack.Of(card) > 0);
 
         /// <summary>
@@ -1061,6 +1075,9 @@ namespace SoulBind.Managers
         {
             HasSelectedCard = false;
             IsChoosingComboTarget = false;
+            // Backing out of a target pick stops a pre-move commit; the rest stay staged.
+            _committing = false;
+            _commitSelecting = false;
             if (CurrentMatch != null)
                 AfterStateChange();
         }
@@ -1143,6 +1160,8 @@ namespace SoulBind.Managers
             if (result != CommandResult.Applied)
             {
                 Debug.Log($"MatchController: {CardCatalog.Get(card).Name} rejected ({result}).");
+                if (!IsPaused)
+                    UiSounds.NotAllowed();
                 AfterStateChange();
                 return;
             }
@@ -1171,7 +1190,11 @@ namespace SoulBind.Managers
 
             CommandResult result = Submit(MatchCommand.Move(destination));
             if (result != CommandResult.Applied)
+            {
                 Debug.Log($"MatchController: move to {destination} rejected ({result}).");
+                if (!IsPaused)
+                    UiSounds.NotAllowed();
+            }
             else
                 MarkOnlineMovePending(destination);
         }
@@ -1382,6 +1405,7 @@ namespace SoulBind.Managers
         /// <summary>Takes queued card number index back into the hand (a tap on the play queue).</summary>
         public void ReorderQueuedCard(int from, int to)
         {
+            if (TryReorderPreMove(from, to)) return;
             if (!IsLocalTurn) return;
             Submit(MatchCommand.ReorderQueue(from, to));
             if (IsOnlineClient) AfterStateChange();
@@ -1394,6 +1418,8 @@ namespace SoulBind.Managers
 
         internal void ReturnQueuedCard(int index, RectTransform source)
         {
+            if (TryReturnPreMove(index))
+                return;
             if (!IsLocalTurn || index < 0 || index >= CurrentMatch.AttackCards.Count)
                 return;
 
@@ -2081,6 +2107,7 @@ namespace SoulBind.Managers
         // so no board layer paints over another.
         private void AfterStateChange()
         {
+            PrunePreMoves(); // first, so the hands and the queue never show a staged card that is gone
             boardView.ClearAttackMarks();
             DetectStrike(); // first: a Strike holds its eliminations back from SyncViews
             SyncViews();
@@ -2212,7 +2239,10 @@ namespace SoulBind.Managers
 
             int turnId = CanAct ? CurrentMatch.CurrentApostle.Id : 0;
             if (turnId != _lastTurnId && IsLocalTurn)
+            {
                 GameAudio.PlaySfx(Sounds != null ? Sounds.TurnStart : null);
+                Haptics.Pulse(25); // once per turn: _lastTurnId only changes when the turn does
+            }
             _lastTurnId = turnId;
         }
 

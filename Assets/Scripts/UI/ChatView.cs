@@ -90,7 +90,7 @@ namespace SoulBind.UI
 
             bool phone = Application.isMobilePlatform;
             TMP_Text chat = Kit.Button(_root, "ChatButton", "Chat", Kit.ButtonStyle.Secondary, TogglePicker, phone ? 30f : 28f);
-            if (UiSkin.Current != null) Kit.AddButtonIcon(chat, UiSkin.Current.GameChatIcon, true);
+            if (UiSkin.Current != null) Kit.AddButtonIcon(chat, UiSkin.Current.GameChatIcon, true, framed: true);
             var button = (RectTransform)chat.transform.parent;
             _chatButton = button.gameObject;
             float top = Application.isMobilePlatform ? 150f : ButtonTop;

@@ -29,6 +29,8 @@ namespace SoulBind.Managers
         [SerializeField] private AudioClip move;
         [SerializeField] private AudioClip spawnLand;
         [SerializeField] private AudioClip attackHit;
+        [Tooltip("Heavy crunch layered on every damaging hit. Its pitch climbs a semitone per hit in a row.")]
+        [SerializeField] private AudioClip hitCrunch;
         [SerializeField] private AudioClip shieldBreak;
         [Tooltip("A Heal tile is picked up.")]
         [SerializeField] private AudioClip heal;
@@ -76,6 +78,7 @@ namespace SoulBind.Managers
         public AudioClip Move => move;
         public AudioClip SpawnLand => spawnLand;
         public AudioClip AttackHit => attackHit;
+        public AudioClip HitCrunch => hitCrunch;
         public AudioClip ShieldBreak => shieldBreak;
         public AudioClip Heal => heal;
         public AudioClip Purify => purify;

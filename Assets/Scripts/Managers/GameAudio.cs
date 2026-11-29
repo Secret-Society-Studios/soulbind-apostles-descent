@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SoulBind.Managers
@@ -150,6 +151,63 @@ namespace SoulBind.Managers
                 return;
             EnsureSources();
             _sfx.PlayOneShot(clip, Mathf.Clamp01(volumeScale));
+        }
+
+        // Pitched copies of a clip, one per semitone step, made on first use. The shared SFX source's pitch is
+        // never touched, so every other sound keeps its own pitch and overlapping hits keep theirs.
+        private static readonly Dictionary<AudioClip, AudioClip[]> PitchedClips = new Dictionary<AudioClip, AudioClip[]>();
+
+        // Domain reload is off: the copies are runtime objects that die with the play session.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetPitchCache() => PitchedClips.Clear();
+
+        /// <summary>
+        /// Plays a clip raised by a number of semitones (0 = as recorded). The pitch comes from a cached,
+        /// resampled copy (it also gets shorter, like a tape speed-up). If the clip's samples cannot be read,
+        /// it plays unchanged. Follows the Sounds volume like any other PlaySfx.
+        /// </summary>
+        public static void PlaySfxSemitones(AudioClip clip, int semitones, float volumeScale = 1f)
+        {
+            if (clip == null)
+                return;
+            semitones = Mathf.Clamp(semitones, 0, MaxSemitones);
+            PlaySfx(semitones == 0 ? clip : GetPitched(clip, semitones), volumeScale);
+        }
+
+        private const int MaxSemitones = 12;
+
+        private static AudioClip GetPitched(AudioClip source, int semitones)
+        {
+            if (!PitchedClips.TryGetValue(source, out AudioClip[] copies) || copies == null)
+            {
+                copies = new AudioClip[MaxSemitones + 1];
+                PitchedClips[source] = copies;
+            }
+            if (copies[semitones] != null)
+                return copies[semitones];
+
+            int channels = source.channels;
+            var data = new float[source.samples * channels];
+            // GetData fails for streamed or not-yet-loaded clips: keep the original sound then.
+            if (data.Length == 0 || !source.GetData(data, 0))
+                return source;
+
+            float step = Mathf.Pow(2f, semitones / 12f); // source frames read per output frame
+            int frames = Mathf.Max(1, Mathf.FloorToInt(source.samples / step));
+            var output = new float[frames * channels];
+            for (int i = 0; i < frames; i++)
+            {
+                float position = i * step;
+                int a = Mathf.Min((int)position, source.samples - 1);
+                int b = Mathf.Min(a + 1, source.samples - 1);
+                float blend = position - a;
+                for (int c = 0; c < channels; c++)
+                    output[i * channels + c] = Mathf.Lerp(data[a * channels + c], data[b * channels + c], blend);
+            }
+            AudioClip copy = AudioClip.Create(source.name + " +" + semitones, frames, channels, source.frequency, false);
+            copy.SetData(output, 0);
+            copies[semitones] = copy;
+            return copy;
         }
 
         internal static void PlayCardStackNote(int step) => PlayNote(CardNotes, step, 262f, 0.38f, 0.30f);

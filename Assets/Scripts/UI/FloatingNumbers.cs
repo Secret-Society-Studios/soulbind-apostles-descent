@@ -25,6 +25,7 @@ namespace SoulBind.UI
             public Color Color;
             public bool Active;
             public bool Instant;
+            public float Pop; // 0 = settle gently; above 0 = start this much larger and snap down
         }
 
         private readonly List<Popup> _popups = new List<Popup>(16);
@@ -49,7 +50,7 @@ namespace SoulBind.UI
         /// appears only after that long.
         /// </summary>
         public void Show(Vector3 worldPosition, string text, Color color, float delay = 0f, bool instant = false,
-            float fontScale = 1f)
+            float fontScale = 1f, float pop = 0f)
         {
             Popup popup = Take();
             popup.Start = worldPosition;
@@ -58,6 +59,7 @@ namespace SoulBind.UI
             popup.Color = color;
             popup.Active = true;
             popup.Instant = instant;
+            popup.Pop = pop;
             popup.Text.text = text;
             popup.Text.fontSize = _fontSize * fontScale;
 
@@ -150,8 +152,11 @@ namespace SoulBind.UI
             if (cam != null)
                 text.rotation = cam.transform.rotation; // always faces the camera
 
-            // Settles from slightly small to full size as it appears; never overshoots.
-            float scale = Mathf.Lerp(0.8f, 1f, MotionStyle.Out(Mathf.Clamp01(t / (FadeIn * 2f))));
+            // Settles from slightly small to full size as it appears; never overshoots. A hit number (pop > 0)
+            // instead slams in large and shrinks to size in the first moments, so it punches.
+            float scale = popup.Pop > 0f
+                ? Mathf.Lerp(1f + popup.Pop, 1f, MotionStyle.Out(Mathf.Clamp01(t / (FadeIn * 1.2f))))
+                : Mathf.Lerp(0.8f, 1f, MotionStyle.Out(Mathf.Clamp01(t / (FadeIn * 2f))));
             text.localScale = new Vector3(scale, scale, 1f);
 
             float alpha = !popup.Instant && t < FadeIn ? t / FadeIn

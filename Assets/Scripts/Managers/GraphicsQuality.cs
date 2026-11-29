@@ -44,6 +44,7 @@ namespace SoulBind.Managers
         private static int _originalVSync;
         private static int _originalFrameRate;
         private static bool _started;
+        private static bool _hosting;
 
         /// <summary>The tier in use now.</summary>
         public static Tier Current { get; private set; } = Tier.High;
@@ -210,6 +211,7 @@ namespace SoulBind.Managers
         private static void ResetOnPlay()
         {
             _started = false;
+            _hosting = false;
             _copy = null;
             _postCamera = null;
             _postProfile = null;
@@ -240,23 +242,50 @@ namespace SoulBind.Managers
             Current = saved == Auto ? Detect() : (Tier)Mathf.Clamp(saved, 0, 2);
             bool phone = Application.isMobilePlatform;
 
-            // Phones: a fixed frame rate saves battery and heat. A turn-based game reads fine at 30.
-            // Computers: follow the screen's refresh (vSync), or every other refresh on Low.
+            ApplyFrameRate(phone);
+
+            ApplyPipeline(phone);
+            ApplyCamera();
+            Debug.Log("[GQ] Graphics " + Label + ", " + SystemInfo.systemMemorySize + " MB RAM, "
+                + SystemInfo.graphicsMemorySize + " MB video, " + SystemInfo.processorCount + " cores.");
+        }
+
+        // Phones: a fixed frame rate saves battery and heat. A turn-based game reads fine at 30.
+        // Computers: follow the screen's refresh (vSync), or every other refresh on Low.
+        // Exception: while this device hosts an online match, Low runs at 60 with vSync off. The host
+        // handles every command and sends every snapshot once per frame, so at 30 fps its frame time
+        // (33 ms, often more) is added to every player's delay.
+        private static void ApplyFrameRate(bool phone)
+        {
+            bool hostBoost = _hosting && Current == Tier.Low;
             if (phone)
             {
                 QualitySettings.vSyncCount = 0;
-                Application.targetFrameRate = Current == Tier.Low ? 30 : 60;
+                Application.targetFrameRate = Current == Tier.Low && !hostBoost ? 30 : 60;
+            }
+            else if (hostBoost)
+            {
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = 60;
             }
             else
             {
                 QualitySettings.vSyncCount = Current == Tier.Low ? 2 : 1;
                 Application.targetFrameRate = -1;
             }
+        }
 
-            ApplyPipeline(phone);
-            ApplyCamera();
-            Debug.Log("[GQ] Graphics " + Label + ", " + SystemInfo.systemMemorySize + " MB RAM, "
-                + SystemInfo.graphicsMemorySize + " MB video, " + SystemInfo.processorCount + " cores.");
+        /// <summary>
+        /// Called by NetworkMatch on the host when the online match starts and stops. On Low it switches the
+        /// frame rate to 60 while hosting and back afterwards.
+        /// </summary>
+        public static void SetHosting(bool hosting)
+        {
+            if (_hosting == hosting)
+                return;
+            _hosting = hosting;
+            if (_started)
+                ApplyFrameRate(Application.isMobilePlatform);
         }
 
         // Cheap phones: 3 GB of memory or less, or 4 cores or fewer. Laptops with built-in graphics

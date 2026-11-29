@@ -66,6 +66,9 @@ namespace SoulBind.Online
                 controller.ChatShown += SendChatToPlayers;
                 NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
                 NetworkManager.SceneManager.OnLoadEventCompleted += OnMatchSceneLoaded;
+                NetLag.HostSeats = _seatByClient;
+                // The host's frame rate adds to every player's delay, so it never runs at the Low tier's 30.
+                GraphicsQuality.SetHosting(true);
             }
             else
             {
@@ -77,6 +80,9 @@ namespace SoulBind.Online
 
         public override void OnNetworkDespawn()
         {
+            GraphicsQuality.SetHosting(false);
+            if (ReferenceEquals(NetLag.HostSeats, _seatByClient))
+                NetLag.HostSeats = null;
             if (controller != null)
             {
                 controller.MatchChanged -= SendSnapshots;
@@ -123,6 +129,7 @@ namespace SoulBind.Online
             }
             if (_started)
             {
+                NetLag.TrackHostFrame(Time.unscaledDeltaTime);
                 if (Time.unscaledTime >= _nextTimerSync)
                     SendTimer();
                 return;
@@ -410,7 +417,11 @@ namespace SoulBind.Online
             if (bytes == null || bytes.Length != MatchCommand.EncodedSize)
                 return; // not something this game sends
 
+            // Time the whole handling (apply, then the snapshots it queues) so a slow host shows in the logs.
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            string kind = bytes.Length > 0 ? ((CommandKind)bytes[0]).ToString() : "command";
             CommandResult result = controller.ApplyRemoteCommand(seat, bytes);
+            NetLag.HostHandled(kind, sender, (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000d / System.Diagnostics.Stopwatch.Frequency);
             if (result != CommandResult.Applied)
             {
                 // Nothing changed. A fresh snapshot puts that player's screen back in step with the host,

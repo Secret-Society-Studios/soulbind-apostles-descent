@@ -68,7 +68,7 @@ namespace SoulBind.UI
             new Step
             {
                 Title = "3  Combo",
-                Text = "Drag The Magician onto the discard pile, then The Lovers. Both are Radiance, and two cards of " +
+                Text = "Drag The Magician onto the play queue, then The Lovers. Both are Radiance, and two cards of " +
                        "one element in a turn trigger its combo.",
                 Allowed = TutorialActions.Cards, Done = Check.RadianceCombo
             },

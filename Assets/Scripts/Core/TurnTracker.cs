@@ -189,6 +189,21 @@ namespace SoulBind.Core
             return remaining;
         }
 
+        /// <summary>
+        /// Living Apostles in this round's turn order, first to act first, including those who already acted.
+        /// An Apostle's place in it stays the same for the whole round, so the turn queue badges can show a fixed
+        /// number. Between Phases (awaiting the next one) it is the finished round's order.
+        /// </summary>
+        public void GetRoundOrder(IReadOnlyList<ApostleState> apostles, List<int> result)
+        {
+            result.Clear();
+            for (int i = 0; i < _sequenceCount; i++)
+            {
+                if (IsAlive(apostles, _sequence[i]))
+                    result.Add(_sequence[i]);
+            }
+        }
+
         /// <summary>Copies living Apostles in the original seating order, independent of turn direction.</summary>
         public void GetLivingSeatOrder(IReadOnlyList<ApostleState> apostles, List<int> result)
         {

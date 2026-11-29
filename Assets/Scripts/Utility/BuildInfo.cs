@@ -13,7 +13,8 @@ namespace SoulBind.Utility
         /// Raise this by one whenever anything players send each other changes: commands, snapshots,
         /// card rules or numbers, chat ids. A patch that only changes art or menus can keep it.
         /// </summary>
-        public const int ProtocolVersion = 11;
+        // 12 (2026-11-29): queued cards join an attack, Death executes below 10, High Priestess draws at turn end.
+        public const int ProtocolVersion = 12;
 
         /// <summary>The version typed in Player Settings, as shown on the menus ("1.0.3").</summary>
         public static string GameVersion => Application.version;

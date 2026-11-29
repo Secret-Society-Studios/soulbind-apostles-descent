@@ -1,4 +1,12 @@
-# Drop target cue (play queue and discard pile)
+# Drop target cue (play queue)
+
+> **Update (2026-11-28):** the discard pile is **no longer a drop target**. The play queue is the only place
+> cards are dragged into. During a drag the pile no longer slides out or lights up, and a card dropped
+> anywhere except the queue (or a red-ringed enemy, which attacks) goes back to the hand with nothing spent.
+> Before, a drop anywhere else played the card (`MatchController.DropCardOnPile`, now removed). The tutorial's
+> combo step now says "Drag The Magician onto the play queue". The pile's cue code
+> (`DiscardPileView.SetDragging`, its `DropTargetCue`) is still in place but isn't triggered by drags any more.
+> The text below describes the original two-target version.
 
 ## What it does
 
@@ -51,3 +59,18 @@ If UI animation is turned off (`GraphicsQuality.AnimateUi`), the pulse holds at 
 
 - For the first 0.22 s of a drag, the discard pile is still sliding, and drops are tested against where it
   is at that moment.
+
+## Fix: attack cards stopped attacking (2026-11-29)
+
+- **Bug:** after the discard pile stopped being a drop target, you couldn't attack with cards dropped on the
+  queue.
+  - The queue drop (`MatchController.DropCardOnQueue`) always played the card with **no target**, so an ATK
+    card only gave its DEF and effect.
+  - Attacks used to work because a drop anywhere else on the table went through `DropCardOnPile` →
+    `ClickCard`, which auto-targets. Removing that path left only an exact drop on a red-ringed enemy.
+- **Fix:** a drop on the queue now works like tapping the card (`ClickCard`):
+  - An ATK card attacks the only enemy in reach.
+  - With several enemies in reach, the card is selected so you tap a red-ringed enemy.
+  - Non-attack cards, and ATK cards with no one in reach, go in the queue as before.
+  - Dropping straight onto a red-ringed enemy still attacks it.
+  - Drops anywhere else still return the card to the hand.

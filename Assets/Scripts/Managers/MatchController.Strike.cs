@@ -13,8 +13,28 @@ namespace SoulBind.Managers
     public sealed partial class MatchController
     {
         private const float EffectBeat = 0.36f;
-        private const float QuickShake = 0.05f;
-        private const float FullShake = 0.12f;
+        // Feedback tiers for one landing card (see HitStop and TableEffects.AddTrauma). A small hit is a
+        // light nudge, a medium one adds a short freeze, a large one is the full punch.
+        private const int TierSmall = 0;
+        private const int TierMedium = 1;
+        private const int TierLarge = 2;
+        // Doubled-up pass (2026-11-29): the first version was too subtle to notice in play.
+        private static readonly float[] TierTrauma = { 0.22f, 0.55f, 0.95f };
+        private static readonly float[] TierHitStop = { 0f, 0.07f, 0.15f };
+        private static readonly float[] TierSquash = { 0.6f, 0.9f, 1f };
+        // Knockback of the target, in Apostle diameters.
+        private static readonly float[] TierRecoil = { 0.10f, 0.22f, 0.38f };
+        private static readonly float[] TierNumberScale = { 1f, 1.25f, 1.8f };
+        private static readonly float[] TierNumberPop = { 0.25f, 0.4f, 0.7f };
+        private const float LargeFlashStrength = 1f;
+        // Crunch layer: the pitch climbs a semitone per damaging hit in a row (capped), so a combo rises.
+        private const float CrunchChainSeconds = 1.5f; // a new Strike within this of the last hit continues the chain
+        private const int CrunchMaxSemitones = 7;
+        private static readonly float[] TierCrunchVolume = { 0.6f, 0.85f, 1f };
+        private int _hitChain;          // damaging hits in a row so far
+        private float _lastHitTime = -100f; // real time of the last damaging hit
+        private const int MediumDamage = 3;
+        private const int LargeDamage = 8;
         private const float MaxStrikeSeconds = 20f; // input is locked meanwhile, so it can never hang
 
         private readonly List<ArcanaId> _engagedCards = new List<ArcanaId>(8);
@@ -76,6 +96,10 @@ namespace SoulBind.Managers
             _strikeWorldLanded = false;
             _effectBeatLeft = 0f;
             _strikeDeadline = Time.unscaledTime + MaxStrikeSeconds;
+            // A Strike that starts too long after the last hit begins a fresh chain (cards inside one
+            // Strike always continue it, however long a swing takes).
+            if (Time.unscaledTime - _lastHitTime > CrunchChainSeconds)
+                _hitChain = 0;
 
             IReadOnlyList<ApostleState> apostles = CurrentMatch.Battlefield.Apostles;
             for (int i = 0; i < apostles.Count && i < _lastVessel.Length; i++)
@@ -176,10 +200,21 @@ namespace SoulBind.Managers
             _stepNext++;
         }
 
+        // How hard one hit lands on screen: by the damage it dealt, a broken DEF, or a knockout.
+        private static int HitTier(int damage, bool brokeDefense, bool knockedOut)
+        {
+            if (knockedOut || damage >= LargeDamage)
+                return TierLarge;
+            if (brokeDefense || damage >= MediumDamage)
+                return TierMedium;
+            return TierSmall; // blocked, or 1 to 2 damage
+        }
+
         // This card lands: its damage on each target, or Blocked where DEF took it.
         private void Impact()
         {
             bool last = _stepNext == _stepCount - 1;
+            int cardTier = TierSmall;
             bool brokeDefense = false;
             bool dealtDamage = false;
             int stolenSouls = 0;
@@ -222,6 +257,12 @@ namespace SoulBind.Managers
                 if (view < 0)
                     continue;
 
+                // Shown Vessel is already lowered by Deal, so 0 here means this card knocked the target out.
+                bool knockedOut = damage > 0
+                    && StrikeDisplay.ShownVessel(CurrentMatch.Battlefield.Apostles[view]) <= 0;
+                int tier = HitTier(damage, breakthrough && damage > 0, knockedOut);
+                cardTier = Mathf.Max(cardTier, tier);
+
                 _defended[view] = StrikeDisplay.ShownDefense(CurrentMatch.Battlefield.Apostles[view]) > 0;
                 bool slashPlayed = PlayArcanaOnPiece(ArcanaEffect.Slash, _views[view],
                     flip: Vector3.Dot(_lungeDirection, screenRight) < 0f);
@@ -229,11 +270,24 @@ namespace SoulBind.Managers
                 if (damage > 0)
                 {
                     _views[view].PlayDamaged(-_lungeDirection);
+                    _views[view].Squash(TierSquash[tier]);
+                    _views[view].Recoil(_lungeDirection, apostleDiameter * TierRecoil[tier]);
+                    if (_effects != null)
+                    {
+                        // Mid-body of the target, so the arc and sparks burst from the chest, not the feet.
+                        AvatarSkin skin = AvatarSkin.Current;
+                        float body = skin != null ? skin.Height : 1.1f;
+                        Vector3 up = camera != null ? camera.transform.up : Vector3.up;
+                        _effects.HitBurst(_discTargets[view] + up * (body * 0.5f), _lungeDirection, tier);
+                    }
+                    if (CurrentMatch.Battlefield.Apostles[view].Id == ViewerId)
+                        Haptics.Pulse(40); // only your own piece being hit
                     if (!slashPlayed && _effects != null)
                         _effects.Strike(_discTargets[view], _lungeDirection, apostleDiameter * 1.4f);
                     if (_numbers != null)
                         _numbers.Show(above, breakthrough ? $"<color=#A9D8FF>DEF broken</color>\n{-damage}" : (-damage).ToString(),
-                            new Color(1f, 0.36f, 0.40f), instant: true);
+                            new Color(1f, 0.36f, 0.40f), instant: true,
+                            fontScale: TierNumberScale[tier], pop: TierNumberPop[tier]);
                 }
                 else if (_numbers != null)
                 {
@@ -246,6 +300,16 @@ namespace SoulBind.Managers
             {
                 AudioClip impact = brokeDefense && sounds.ShieldBreak != null ? sounds.ShieldBreak : sounds.AttackHit;
                 GameAudio.PlaySfx(impact, dealtDamage ? 1f : 0.55f);
+                if (dealtDamage)
+                {
+                    // One crunch per card, however many targets it hit. First hit of a chain is unpitched.
+                    GameAudio.PlaySfxSemitones(sounds.HitCrunch, Mathf.Min(_hitChain, CrunchMaxSemitones),
+                        TierCrunchVolume[cardTier]);
+                    _hitChain++;
+                    _lastHitTime = Time.unscaledTime;
+                }
+                else
+                    _hitChain = 0; // a blocked hit breaks the chain
             }
             if (stolenSouls > 0)
             {
@@ -262,10 +326,16 @@ namespace SoulBind.Managers
 
             if (_effects != null)
             {
-                _effects.Shake(brokeDefense || (last && dealtDamage) ? FullShake : QuickShake, 0.25f);
+                _effects.AddTrauma(TierTrauma[cardTier]);
+                if (dealtDamage && cardTier == TierLarge)
+                    _effects.HitFlash(LargeFlashStrength);
                 if (last && stolenSouls == 0)
                     _effects.DarkPulse(0.6f);
             }
+            // A short freeze on medium and large hits only. It runs on real time and skips itself while
+            // paused, so the strike playback above is never held up for more than a moment.
+            if (dealtDamage && TierHitStop[cardTier] > 0f)
+                HitStop.Freeze(TierHitStop[cardTier]);
             PlayNewEffects(1);
             StateChanged?.Invoke(); // the Vessel bars drop
         }

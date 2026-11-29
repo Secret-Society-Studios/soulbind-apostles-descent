@@ -219,6 +219,8 @@ namespace SoulBind.UI
         private readonly List<UnityEngine.UI.Image> _capacityPips = new List<UnityEngine.UI.Image>(MaxCapacityPips);
         private RectTransform _capacityBar;
         private int _dragCapacityCost;
+        // What the Capacity bar shows as unspent, so the drag pulse marks the right pips off your turn too.
+        private int _shownCapacityRemaining;
         private TMP_Text _capacityText;
         // Under a pinned preview: a tap anywhere else closes it, and never reaches the board.
         private GameObject _previewBlocker;
@@ -618,7 +620,8 @@ namespace SoulBind.UI
                 }
                 CreateSwapMark(seat);
 
-                IReadOnlyList<ArcanaId> hand = match.GetHand(apostle.Id);
+                // Staged pre-moves count as already out of the hand (see MatchController.PreMove).
+                IReadOnlyList<ArcanaId> hand = matchController.VisibleHand(apostle.Id);
                 for (int c = 0; c < hand.Count; c++)
                     seat.Shown.Add(hand[c]);
                 seat.Arriving = dealOpening ? hand.Count : 0;
@@ -701,7 +704,7 @@ namespace SoulBind.UI
             for (int s = 0; s < _seats.Count; s++)
             {
                 Seat seat = _seats[s];
-                IReadOnlyList<ArcanaId> hand = match.GetHand(seat.ApostleId);
+                IReadOnlyList<ArcanaId> hand = matchController.VisibleHand(seat.ApostleId);
 
                 // Which cards left this hand? Those that went to the discard pile fly there.
                 System.Array.Clear(_cardCounts, 0, ArcanaSlots);
@@ -1176,10 +1179,17 @@ namespace SoulBind.UI
             var text = (TextMeshProUGUI)textRect.gameObject.AddComponent(typeof(TextMeshProUGUI));
             if (UiKit.InterSemiBold != null)
                 text.font = UiKit.InterSemiBold;
-            text.fontSize = 20f;
+            // 26 canvas px on a phone, 20 on desktop. It may shrink to that floor but never below, so the long
+            // "CAPACITY 15/15  ·  COST 10" form is cut with an ellipsis instead of becoming unreadable.
+            float floor = Application.isMobilePlatform ? 26f : 20f;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = floor;
+            text.fontSizeMax = floor + 4f;
+            text.fontSize = floor + 4f;
             text.fontStyle = FontStyles.Bold;
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
             text.color = CapacityLit;
             text.raycastTarget = false;
             _capacityText = text;
@@ -1199,7 +1209,10 @@ namespace SoulBind.UI
             bool yourTurn = match.CurrentApostle != null && match.CurrentCapacity != null
                             && match.CurrentApostle.Id == seat.ApostleId;
             int maximum = yourTurn ? match.CurrentCapacity.Maximum : match.GetCapacityPreview(seat.ApostleId);
-            int remaining = yourTurn ? match.CurrentCapacity.Remaining : maximum;
+            // Off your turn, cards staged as pre-moves are already taken off, like cards played on your turn.
+            int staged = !yourTurn && seat.ApostleId == matchController.ViewerId ? matchController.PreMoveCapacity : 0;
+            int remaining = yourTurn ? match.CurrentCapacity.Remaining : Mathf.Max(0, maximum - staged);
+            _shownCapacityRemaining = remaining;
             Color lit = yourTurn ? CapacityLit : Color.Lerp(CapacityLit, CapacitySpent, 0.45f);
 
             // Real pip art (UiSkin) shows its own colours; off-turn it is only dimmed.
@@ -1238,12 +1251,12 @@ namespace SoulBind.UI
             }
 
             RectTransform textRect = _capacityText.rectTransform;
-            textRect.sizeDelta = new Vector2(CapacityBarWidth, 24f);
+            // Wider than the pip bar so "CAPACITY 15/15" never wraps (it did, as "CAPAC / ITY / 12/15"), and
+            // tall enough for the 26 px minimum.
+            textRect.sizeDelta = new Vector2(CapacityBarWidth + 160f, 34f);
             textRect.anchoredPosition = new Vector2(0f, -CapacityBarHeight / 2f - 15f);
-            string capacityLabel = $"CAPACITY {remaining}/{maximum}";
-            if (_dragged != null)
-                capacityLabel += $"  ·  COST {_dragCapacityCost}";
-            _capacityText.text = capacityLabel;
+            // No "· COST n" text while dragging: the pulsing pips (PulseCapacityCost) already show what the card uses.
+            _capacityText.text = $"CAPACITY {remaining}/{maximum}";
             _capacityText.color = yourTurn ? CapacityLit : UiKit.Gold;
             if (_dragCapacityCost > 0)
                 PulseCapacityCost(remaining);
@@ -1268,8 +1281,10 @@ namespace SoulBind.UI
             if (_dragged != null && !CanDrag(_dragged.CardId))
                 EndDrag();
             if (matchController != null && matchController.IsPaused) return;
-            if (_dragCapacityCost > 0 && matchController.CurrentMatch is Match dragMatch && dragMatch.CurrentCapacity != null)
-                PulseCapacityCost(dragMatch.CurrentCapacity.Remaining);
+            // Pulse from what the bar shows: off your turn that is your own next-turn Capacity minus staged
+            // pre-moves, not the Capacity of the Apostle who is playing now.
+            if (_dragCapacityCost > 0 && matchController.CurrentMatch != null)
+                PulseCapacityCost(_shownCapacityRemaining);
             if (!_playingCard && _playOrder.Count > 0)
                 PlayNextCard();
             TickSwapMarks(Time.unscaledDeltaTime);
@@ -1653,10 +1668,9 @@ namespace SoulBind.UI
             if (IsOverYourHand(point, eventData.pressEventCamera))
                 return;
 
-            // Dropped anywhere else: on a red-ringed Apostle it attacks that Apostle; otherwise the card
-            // is played (an ATK card with targets in reach waits, lifted, for a target to be tapped).
-            if (!matchController.TryDropCardOnBoard(card.CardId, point))
-                matchController.DropCardOnPile(card.CardId);
+            // On a red-ringed Apostle it attacks that Apostle. Anywhere else (the discard pile included) the
+            // card goes back to the hand: the play queue is the only place cards are dragged into.
+            matchController.TryDropCardOnBoard(card.CardId, point);
         }
 
         // True when the point is over your hand area.
@@ -1675,16 +1689,14 @@ namespace SoulBind.UI
                     eventData.pressEventCamera != null ? eventData.pressEventCamera : _camera, out Vector3 world))
                 card.Rect.position = world;
 
-            bool overPile = discardPile != null && discardPile.ContainsScreenPoint(eventData.position);
+            // The discard pile is not a drop target, so it isn't told about the drag (no slide-out, no cue).
             bool playable = matchController.GetUnplayableReason(card.CardId) == null;
-            if (discardPile != null)
-                discardPile.SetDragging(playable ? card.CardId : (ArcanaId?)null, overPile);
             PlayQueue queue = CardQueue;
             bool overQueue = queue != null && queue.ContainsDrop(eventData.position);
             if (queue != null)
                 queue.ShowDropGuide(playable, overQueue);
             // Only an aura while dragging (no animation); ask the controller only when it changes.
-            ArcanaId? wanted = playable && overQueue && !overPile ? card.CardId : (ArcanaId?)null;
+            ArcanaId? wanted = playable && overQueue ? card.CardId : (ArcanaId?)null;
             if (wanted != _shownAura)
             {
                 _shownAura = wanted;

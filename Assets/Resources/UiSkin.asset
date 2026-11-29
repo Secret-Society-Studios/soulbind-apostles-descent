@@ -52,6 +52,7 @@ MonoBehaviour:
   menuSettingsIcon: {fileID: 21300000, guid: 6e947d9d2cfb0934fa832ce4fd402a48, type: 3}
   gameChatIcon: {fileID: 21300000, guid: 7ffbaa9aa49a44a4c81418543975d363, type: 3}
   gameRecenterIcon: {fileID: 21300000, guid: f205fc2d9baa9464688c30243e7f3e42, type: 3}
+  gameTurnQueueIcon: {fileID: 21300000, guid: 583bd2bc597529d4391e6c7d127e3d73, type: 3}
   menuBackground: {fileID: 21300000, guid: d303da3b69b62a645837b4a3add633c7, type: 3}
   menuLogo: {fileID: 21300000, guid: 31254baffd95f784998f30501de79ffe, type: 3}
   menuPanel: {fileID: 21300000, guid: 668d646f37be1314284bb1de71710aa0, type: 3}

@@ -43,7 +43,12 @@ namespace SoulBind.UI
         private static readonly int ProgressId = Shader.PropertyToID("_Progress");
         private static readonly int AspectId = Shader.PropertyToID("_Aspect");
         private static readonly int SpeedId = Shader.PropertyToID("_Speed");
-        private static readonly Color InkColor = new Color(0.02f, 0.01f, 0.02f, 0.8f);
+        private static readonly int RimColorId = Shader.PropertyToID("_RimColor");
+        private static readonly int RimStrengthId = Shader.PropertyToID("_RimStrength");
+        // Darker than before (0.8 -> 0.92) so the inked part clearly differs from the bright, clear part.
+        private static readonly Color InkColor = new Color(0.02f, 0.01f, 0.02f, 0.92f);
+        private int _shownSeconds = -1;
+        private string _shownBase;
         private const float InkSpeed = 0.08f;
         private Material _inkMaterial;
         private float _inkWidth = -1f;
@@ -97,7 +102,7 @@ namespace SoulBind.UI
             Place(endTurnButton, transform, 0f, EndTurnY, width, bottomHeight, Mathf.Max(textSize, endTurnFontSize * scale));
             if (endTurnButton != null)
             {
-                _endTurnLabel = endTurnButton.GetComponentInChildren<TMP_Text>(true);
+                _endTurnLabel = TextOutline.FindLabel(endTurnButton);
                 _endTurnBackground = endTurnButton.targetGraphic;
                 // Darken the elapsed portion behind the label while the full button still takes clicks.
                 _endTurnElapsed = UiKit.Stretch(UiKit.CreateRect("ElapsedTime", endTurnButton.transform));
@@ -159,7 +164,7 @@ namespace SoulBind.UI
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
             rect.anchoredPosition = new Vector2(x, y);
             rect.sizeDelta = new Vector2(width, height);
-            TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+            TMP_Text label = TextOutline.FindLabel(button);
             if (label != null)
             {
                 label.enableAutoSizing = true;
@@ -171,7 +176,15 @@ namespace SoulBind.UI
         private void ExecuteStack()
         {
             Match match = matchController.CurrentMatch;
-            if (match == null || !matchController.IsLocalTurn || match.AttackCards.Count == 0)
+            if (match == null || !matchController.IsLocalTurn)
+                return;
+            // Cards staged as pre-moves are played first; Strike is pressed again once they are all in.
+            if (matchController.HasPreMoves)
+            {
+                matchController.CommitPreMoves();
+                return;
+            }
+            if (match.AttackCards.Count == 0)
                 return;
             if (match.Engagement == EngagementState.Engaged)
                 matchController.Strike();
@@ -228,6 +241,13 @@ namespace SoulBind.UI
                     _inkSpeed = speed;
                     _inkMaterial.SetFloat(SpeedId, speed);
                 }
+                // The ember rim: steady gold normally, a fast white-hot pulse in the warning seconds (the button
+                // is red then, so gold-white keeps the contrast). Held steady when UI animation is off.
+                float pulse = warning && GraphicsQuality.AnimateUi
+                    ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f * 2.5f) : 0f;
+                Color rim = warning ? Color.Lerp(UiKit.GoldBright, Color.white, 0.4f + 0.6f * pulse) : UiKit.Gold;
+                _inkMaterial.SetColor(RimColorId, rim);
+                _inkMaterial.SetFloat(RimStrengthId, warning ? 1f : 0.9f);
             }
             else
                 _endTurnElapsed.anchorMin = new Vector2(remaining, 0f);
@@ -240,8 +260,15 @@ namespace SoulBind.UI
 
             bool opponentTurn = timed && match.CurrentApostle.Id != matchController.ViewerId;
             string label = opponentTurn ? "Opponent's turn" : "End Turn";
-            if (_endTurnLabel != null && _endTurnLabel.text != label)
-                _endTurnLabel.text = label;
+            // A whole-seconds countdown on the label in the warning period, so the time left is a number too.
+            // Rebuilt only when the second or the base text changes, so it makes no garbage per frame.
+            int seconds = warning ? Mathf.Max(1, Mathf.CeilToInt(left)) : 0;
+            if (_endTurnLabel != null && (seconds != _shownSeconds || label != _shownBase))
+            {
+                _shownSeconds = seconds;
+                _shownBase = label;
+                _endTurnLabel.text = seconds > 0 ? label + " (" + seconds + ")" : label;
+            }
         }
 
         // Shows only the buttons that make sense right now, and only on the local player's turn.
@@ -252,7 +279,7 @@ namespace SoulBind.UI
             // Buttons only work for this screen's player, on their own turn.
             bool canAct = running && !match.IsAwaitingPhaseStart && matchController.IsLocalTurn;
 
-            bool canExecute = canAct && match.AttackCards.Count > 0;
+            bool canExecute = canAct && (match.AttackCards.Count > 0 || matchController.HasPreMoves);
             SetVisible(strikeButton, canExecute);
             // No title on the strike button: it shows only the ATK / DEF / CAP totals (PlayQueue), with the
             // element chips above it. "Play queued cards" / "Strike <name>" was removed to match the earlier look.

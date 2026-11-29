@@ -281,18 +281,20 @@ namespace SoulBind.Tests.EditMode
         }
 
         [Test]
-        public void Engaging_ResolvesWaitingCardsFirst_TheirAtkIsLost()
+        public void Engaging_WaitingCardsJoinTheAttack()
         {
             Match match = NewMatch();
             ApostleState target = Opponent(match);
             target.MoveTo(FreeNeighbor(match, match.CurrentApostle.Position));
-            match.PlayCard(ArcanaId.Star, 0);
+            match.PlayCard(ArcanaId.Death, 0); // queued without attacking: 7 ATK
 
             Assert.AreEqual(CardPlayResult.Success, match.PlayCard(ArcanaId.Magician, target.Id));
 
-            Assert.AreEqual(6, match.CurrentApostle.Shield, "The Star resolved as a plain play");
-            Assert.AreEqual(1, match.AttackCards.Count, "Only the Magician waits");
-            Assert.AreEqual(3, match.PendingAttack);
+            Assert.AreEqual(EngagementState.Engaged, match.Engagement);
+            Assert.AreEqual(0, match.CurrentApostle.Shield, "Nothing resolved yet");
+            Assert.AreEqual(2, match.AttackCards.Count, "Death joined the Magician's attack");
+            Assert.AreEqual(0, match.Deck.DiscardCount);
+            Assert.GreaterOrEqual(match.PendingAttack, 9, "Death's 7 ATK counts with the Magician's 2");
         }
 
         // ---- Strike and disengaging ----

@@ -29,6 +29,8 @@ namespace SoulBind.UI
         private static readonly Vector2 SolidUv = new Vector2(-1f, -1f); // the shader's "no art here"
 
         private static Material _material;
+        // The same shader with its moving gloss off, for cards that should look matte (the discard pile).
+        private static Material _flatMaterial;
 
         // Serialized so copies of a card back keep them.
         [SerializeField] private Sprite art;
@@ -50,6 +52,19 @@ namespace SoulBind.UI
                 _material = new Material(Resources.Load<Shader>("CardFaceUi")) { name = "CardFaceUi" };
             body.material = _material;
             return body;
+        }
+
+        /// <summary>Turns the moving gloss on (the default) or off for this card.</summary>
+        public void SetGloss(bool on)
+        {
+            if (_flatMaterial == null && _material != null)
+            {
+                _flatMaterial = new Material(_material) { name = "CardFaceUi (no gloss)" };
+                _flatMaterial.SetFloat("_Sheen", 0f);
+            }
+            Material wanted = on ? _material : _flatMaterial;
+            if (wanted != null && material != wanted)
+                material = wanted;
         }
 
         /// <summary>The art filling the card's face.</summary>

@@ -68,14 +68,17 @@ namespace SoulBind.Online
             public readonly bool IsHost;
             public readonly bool IsYou;
             public readonly bool IsReady;
+            // Their profile portrait id (ProfilePortraits), or "" if they didn't share one (an older build).
+            public readonly string Portrait;
 
-            public RoomPlayer(string name, int color, bool isHost, bool isYou, bool isReady)
+            public RoomPlayer(string name, int color, bool isHost, bool isYou, bool isReady, string portrait)
             {
                 Name = name;
                 Color = color;
                 IsHost = isHost;
                 IsYou = isYou;
                 IsReady = isReady;
+                Portrait = portrait ?? string.Empty;
             }
         }
 
@@ -83,6 +86,9 @@ namespace SoulBind.Online
         // The session player property that holds the typed name.
         private const string NameKey = "name";
         private const string ReadyKey = "ready";
+        // The session player property with the profile portrait id, shown on the lobby's seat cards. Lobby only:
+        // it is not sent into the match, so the match protocol is unchanged.
+        private const string PortraitKey = "portrait";
         // The session player property that holds the picked colour.
         private const string ColorKey = "color";
         private const string ColorRequestKey = "colorRequest";
@@ -211,6 +217,7 @@ namespace SoulBind.Online
             {
                 { NameKey, name},
                 { ColorKey, color},
+                { PortraitKey, new PlayerProperty(ProfilePortraits.Selected, VisibilityPropertyOptions.Member) },
             };
         }
 
@@ -400,7 +407,11 @@ namespace SoulBind.Online
                     if (player.Id == me && ApostleColors.LocalChoice != color)
                         ApostleColors.LocalChoice = color;
                 }
-                players.Add(new RoomPlayer(name, color, isHost, player.Id == me, isHost || PlayerIsReady(player)));
+                string portrait = player.Properties != null
+                    && player.Properties.TryGetValue(PortraitKey, out PlayerProperty shared) && shared != null
+                    ? shared.Value : string.Empty;
+                players.Add(new RoomPlayer(name, color, isHost, player.Id == me, isHost || PlayerIsReady(player),
+                    portrait));
             }
         }
 
@@ -423,6 +434,27 @@ namespace SoulBind.Online
 
         public bool LocalReady => _session != null && _session.CurrentPlayer != null
             && PlayerIsReady(_session.CurrentPlayer);
+
+        /// <summary>
+        /// Shares this player's profile portrait with the room after it changes (it is also sent when joining or
+        /// hosting). Best effort: a failure only means the others keep seeing the old picture.
+        /// </summary>
+        public async void SharePortrait()
+        {
+            ISession session = _session;
+            if (session == null || session.CurrentPlayer == null || MatchStarted || IsStarting)
+                return;
+            try
+            {
+                session.CurrentPlayer.SetProperty(PortraitKey,
+                    new PlayerProperty(ProfilePortraits.Selected, VisibilityPropertyOptions.Member));
+                await session.SaveCurrentPlayerDataAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("OnlineSession: couldn't share the portrait: " + e.Message);
+            }
+        }
 
         public async Task<string> SetReadyAsync(bool ready)
         {

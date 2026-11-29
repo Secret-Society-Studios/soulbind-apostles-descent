@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SoulBind.Managers;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -44,17 +45,32 @@ namespace SoulBind.UI
         private float _auraTime;
         private float _auraSize = 1f;
 
-        private float _shakeTime;
-        private float _shakeDuration;
-        private float _shakeStrength;
+        // Trauma shake: hits add trauma (0 to 1), it drains at a fixed real-time rate, and the camera moves
+        // by trauma squared, so light hits barely nudge it and heavy ones punch.
+        private const float TraumaDecay = 1.2f;      // per real second
+        private const float MaxShakeOffset = 0.45f;  // world units at trauma 1 (was 0.24: hits were not noticeable)
+        private const float MaxShakeRoll = 2.5f;     // degrees at trauma 1 (was 1.2)
+        private const float NoiseSpeed = 28f;
+        private float _trauma;
+        private float _noiseTime;
         private Vector3 _shakeOffset;
+        private Quaternion _shakeRoll = Quaternion.identity;
         private Vector3 _shakenPosition;
+        private Quaternion _shakenRotation;
         private bool _shaken;
 
         private Image _vignette;
         private float _pulseTime = -1f;
         private float _pulseDuration;
         private float _pulseStrength;
+
+        // Red edge flash for the heaviest hits. Real time, so a hit-stop freeze cannot stretch it.
+        private const float FlashSeconds = 0.15f;
+        private const float FlashPeak = 0.5f;        // edges only (a vignette), never a full-screen blast
+        private Image _flash;
+        private float _flashTime = -1f;
+        private float _flashStrength;
+        private HitFx _hitFx;
 
         // Creates the table effects under a parent.
         public static TableEffects Create(Transform parent)
@@ -90,9 +106,34 @@ namespace SoulBind.UI
             _vignette.raycastTarget = false;
             _vignette.color = new Color(0f, 0f, 0f, 0f);
             _vignette.enabled = false;
+
+            var flashObject = new GameObject("HitFlash", typeof(RectTransform));
+            flashObject.transform.SetParent(canvasObject.transform, false);
+            var flashRect = (RectTransform)flashObject.transform;
+            flashRect.anchorMin = Vector2.zero;
+            flashRect.anchorMax = Vector2.one;
+            flashRect.offsetMin = Vector2.zero;
+            flashRect.offsetMax = Vector2.zero;
+            _flash = flashObject.AddComponent<Image>();
+            _flash.sprite = MotionStyle.Vignette;
+            _flash.raycastTarget = false;
+            _flash.color = new Color(UiKit.HitFlash.r, UiKit.HitFlash.g, UiKit.HitFlash.b, 0f);
+            _flash.enabled = false;
+
+            _hitFx = HitFx.Create(transform);
         }
 
         // ---------- What other scripts call ----------
+
+        /// <summary>
+        /// The bright slash arc and spark burst at a contact point. direction is the attacker-to-target world
+        /// direction; tier is 0 small, 1 medium, 2 large (small has sparks only).
+        /// </summary>
+        public void HitBurst(Vector3 contact, Vector3 direction, int tier)
+        {
+            if (_hitFx != null)
+                _hitFx.Burst(contact, direction, tier);
+        }
 
         /// <summary>A puff of dark smoke that spreads and fades, left behind a moving piece.</summary>
         public void Smoke(Vector3 position, float size)
@@ -208,14 +249,42 @@ namespace SoulBind.UI
             _vignette.enabled = true;
         }
 
-        /// <summary>A short, subtle camera shake (if screen shake is on). strength is in world units.</summary>
+        /// <summary>
+        /// A quick red flash at the screen's edges (0.15 s) for the heaviest hits. Skipped when Screen shake is
+        /// 0%, UI animation is off or Reduce flashing is on, so those players get no sudden flashes at all.
+        /// </summary>
+        public void HitFlash(float strength)
+        {
+            if (MotionStyle.AppliedShake <= 0f || !GraphicsQuality.AnimateUi || MotionStyle.ReduceFlashing)
+                return;
+            _flashTime = 0f;
+            _flashStrength = Mathf.Clamp01(strength);
+            _flash.enabled = true;
+        }
+
+        /// <summary>
+        /// Adds screen-shake trauma (0 to 1). Hits add to what is left, they do not reset it. Does nothing
+        /// when the player set Screen shake to 0%.
+        /// </summary>
+        public void AddTrauma(float amount)
+        {
+            if (MotionStyle.AppliedShake <= 0f)
+                return;
+            _trauma = Mathf.Clamp01(_trauma + amount);
+        }
+
+        /// <summary>
+        /// The older call, kept for callers such as the cinematics. strength was world units (0.05 slight,
+        /// 0.12 strong, 0.3 huge); it now maps roughly linearly to trauma. duration is ignored: trauma
+        /// decays on its own.
+        /// </summary>
         public void Shake(float strength, float duration)
         {
-            if (!MotionStyle.ScreenShake)
-                return;
-            _shakeStrength = strength;
-            _shakeDuration = MotionStyle.Seconds(duration);
-            _shakeTime = 0f;
+            // Two straight segments through the three sizes in use: 0.05 -> 0.15, 0.12 -> 0.35, 0.3 -> 0.6.
+            float trauma = strength <= 0.12f
+                ? Mathf.Lerp(0.15f, 0.35f, Mathf.InverseLerp(0.05f, 0.12f, strength))
+                : Mathf.Lerp(0.35f, 0.6f, Mathf.InverseLerp(0.12f, 0.3f, strength));
+            AddTrauma(trauma);
         }
 
         // ---------- Running the effects ----------
@@ -268,6 +337,25 @@ namespace SoulBind.UI
                 ring.transform.localScale = Vector3.one * (_defenseSize[i] * 0.95f);
             }
 
+            if (_flashTime >= 0f)
+            {
+                _flashTime += Time.unscaledDeltaTime;
+                float f = _flashTime / FlashSeconds;
+                if (f >= 1f)
+                {
+                    _flashTime = -1f;
+                    _flash.enabled = false;
+                }
+                else
+                {
+                    // Jumps in over the first fifth, then falls away.
+                    float a = f < 0.2f ? f / 0.2f : 1f - (f - 0.2f) / 0.8f;
+                    Color c = UiKit.HitFlash;
+                    c.a = a * a * FlashPeak * _flashStrength;
+                    _flash.color = c;
+                }
+            }
+
             if (_pulseTime >= 0f)
             {
                 _pulseTime += delta;
@@ -293,24 +381,46 @@ namespace SoulBind.UI
                 return;
             Transform camTransform = cam.transform;
 
-            // Take back last frame's offset, unless something else moved the camera since (then its new
-            // position is the real one).
-            if (_shaken && camTransform.position == _shakenPosition)
-                camTransform.position -= _shakeOffset;
+            // Take back last frame's offset and roll, unless something else moved the camera since (then
+            // its new pose is the real one).
+            if (_shaken)
+            {
+                if (camTransform.position == _shakenPosition)
+                    camTransform.position -= _shakeOffset;
+                if (camTransform.rotation == _shakenRotation)
+                    camTransform.rotation = Quaternion.Inverse(_shakeRoll) * camTransform.rotation;
+            }
             _shaken = false;
             _shakeOffset = Vector3.zero;
+            _shakeRoll = Quaternion.identity;
 
-            if (_shakeTime >= _shakeDuration)
+            if (_trauma <= 0f)
                 return;
-            _shakeTime += Time.deltaTime;
-            float fade = 1f - Mathf.Clamp01(_shakeTime / _shakeDuration);
-            float strength = _shakeStrength * fade * fade;
-            // Smooth noise rather than random jumps: a heavy shudder, not a rattle.
-            float time = _shakeTime * 28f;
-            _shakeOffset = camTransform.right * ((Mathf.PerlinNoise(time, 0.3f) - 0.5f) * 2f * strength)
-                           + camTransform.up * ((Mathf.PerlinNoise(0.7f, time) - 0.5f) * 2f * strength);
+            // Real time, so a hit-stop freeze neither stalls the decay nor leaves the camera off-centre.
+            float delta = Time.unscaledDeltaTime;
+            _trauma = Mathf.Max(0f, _trauma - TraumaDecay * delta);
+            float applied = MotionStyle.AppliedShake;
+            if (_trauma <= 0f || applied <= 0f)
+            {
+                if (applied <= 0f)
+                    _trauma = 0f;
+                return;
+            }
+
+            float shake = _trauma * _trauma * applied;
+            _noiseTime += delta * NoiseSpeed;
+            // Smooth noise rather than random jumps: a heavy shudder, not a rattle. Only the camera moves,
+            // never the pieces.
+            float x = (Mathf.PerlinNoise(_noiseTime, 0.3f) - 0.5f) * 2f;
+            float y = (Mathf.PerlinNoise(0.7f, _noiseTime) - 0.5f) * 2f;
+            float roll = (Mathf.PerlinNoise(_noiseTime * 0.8f, 5.1f) - 0.5f) * 2f;
+            _shakeOffset = camTransform.right * (x * MaxShakeOffset * shake)
+                           + camTransform.up * (y * MaxShakeOffset * shake);
+            _shakeRoll = Quaternion.AngleAxis(roll * MaxShakeRoll * shake, camTransform.forward);
             camTransform.position += _shakeOffset;
+            camTransform.rotation = _shakeRoll * camTransform.rotation;
             _shakenPosition = camTransform.position;
+            _shakenRotation = camTransform.rotation;
             _shaken = true;
         }
 

@@ -325,6 +325,7 @@ namespace SoulBind.UI
         private void OpenMenu()
         {
             if (_controller != null) _controller.SetMenuPaused(true);
+            if (!_menu.activeSelf) UiSounds.PopupOpen();
             _menu.transform.SetAsLastSibling();
             _menu.SetActive(true);
         }
@@ -332,6 +333,7 @@ namespace SoulBind.UI
         // Closes the in-match Menu.
         private void CloseMenu()
         {
+            if (_menu.activeSelf) UiSounds.PopupClose();
             _menu.SetActive(false);
             if (_controller != null) _controller.SetMenuPaused(false);
         }
@@ -396,12 +398,16 @@ namespace SoulBind.UI
             {
                 SettingsPanel panel = settings.GetComponentInChildren<SettingsPanel>();
                 if (panel == null || !panel.CancelBindingWithEscape())
+                {
+                    UiSounds.PopupClose();
                     settings.gameObject.SetActive(false);
+                }
                 return;
             }
             Transform help = transform.Find("HelpPopup");
             if (help != null && help.gameObject.activeSelf)
             {
+                UiSounds.PopupClose();
                 help.gameObject.SetActive(false);
                 return;
             }
@@ -817,10 +823,11 @@ namespace SoulBind.UI
             AddImage(quit, ButtonColor, true);
             Button quitButton = quit.gameObject.AddComponent<Button>();
             quitButton.onClick.AddListener(OpenMenu);
+            UiSounds.Mute(quitButton); // OpenMenu plays the popup sound
             TMP_Text quitLabel = CreateText("Label", quit, phone ? 30f : 28f, FontStyles.Bold);
             Stretch(quitLabel.rectTransform);
             quitLabel.text = "Menu";
-            if (UiSkin.Current != null) UiKit.AddButtonIcon(quitLabel, UiSkin.Current.GameMenuIcon, true);
+            if (UiSkin.Current != null) UiKit.AddButtonIcon(quitLabel, UiSkin.Current.GameMenuIcon, true, framed: true);
             GothicTheme.StyleButton(quitButton);
             _quitButton = quit.gameObject;
             UiKit.OnTop(_quitButton, 120);
@@ -919,9 +926,12 @@ namespace SoulBind.UI
             title.text = "Match Menu";
             title.color = GoldColor;
 
-            MenuButton(box, "ResumeButton", "Resume", 100f, CloseMenu, UiKit.ButtonStyle.Primary);
-            MenuButton(box, "SettingsButton", "Settings", 182f, OpenSettings);
-            MenuButton(box, "HowToPlayButton", "How to Play", 264f, () => HelpPopup.Open(transform));
+            // These three each play a popup sound of their own, so they skip the click sound.
+            UiSounds.Mute(MenuButton(box, "ResumeButton", "Resume", 100f, CloseMenu, UiKit.ButtonStyle.Primary)
+                .GetComponent<Button>());
+            UiSounds.Mute(MenuButton(box, "SettingsButton", "Settings", 182f, OpenSettings).GetComponent<Button>());
+            UiSounds.Mute(MenuButton(box, "HowToPlayButton", "How to Play", 264f, () => HelpPopup.Open(transform))
+                .GetComponent<Button>());
             _leaveButton = MenuButton(box, "LeaveButton", "Leave Match", 346f, AskToQuit);
             _menu.SetActive(false);
         }

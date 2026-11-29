@@ -25,6 +25,7 @@ namespace SoulBind.UI
         }
 
         private readonly List<int> _order = new List<int>(GameConstants.MaxPlayers);
+        private readonly List<int> _roundOrder = new List<int>(GameConstants.MaxPlayers);
         private readonly Marker[] _markers = new Marker[GameConstants.MaxPlayers];
         private MatchController _controller;
         private NamePlates _namePlates;
@@ -50,7 +51,12 @@ namespace SoulBind.UI
             _button = (RectTransform)_buttonLabel.transform.parent;
             _button.anchorMin = _button.anchorMax = _button.pivot = Vector2.one;
             _button.anchoredPosition = new Vector2(-right, -20f);
-            _button.sizeDelta = new Vector2(phone ? 200f : 176f, height);
+            // With an icon it is a square tile like Chat, Re-center and Menu beside it; without one it keeps
+            // the wider button so the words fit.
+            Sprite icon = UiSkin.Current != null ? UiSkin.Current.GameTurnQueueIcon : null;
+            if (icon != null)
+                Kit.AddButtonIcon(_buttonLabel, icon, true, framed: true);
+            _button.sizeDelta = icon != null ? new Vector2(height, height) : new Vector2(phone ? 200f : 176f, height);
             Kit.OnTop(_button.gameObject, 120);
 
             _badges = Kit.Stretch(Kit.CreateRect("TurnNumbers", root));
@@ -90,6 +96,7 @@ namespace SoulBind.UI
             }
 
             int remaining = match.Turns.GetDisplayTurns(match.Battlefield.Apostles, _order);
+            match.Turns.GetRoundOrder(match.Battlefield.Apostles, _roundOrder);
             Rect area = _badges.rect;
             for (int i = 0; i < _markers.Length; i++)
                 PlaceMarker(_markers[i], i + 1, remaining, camera, area);
@@ -124,9 +131,12 @@ namespace SoulBind.UI
             if (!visible)
                 return;
 
-            if (marker.Position != position + 1)
+            // The number is the Apostle's fixed place in this round's turn order (1 = acts first), not how many
+            // turns away it is, so it doesn't count down as turns pass. It changes when a new round sets a new order.
+            int turnNumber = _roundOrder.IndexOf(id) + 1;
+            if (marker.Position != turnNumber)
             {
-                marker.Position = position + 1;
+                marker.Position = turnNumber;
                 marker.Number.SetText("{0}", marker.Position);
             }
             marker.Number.color = current ? Kit.GoldBright : completed ? Kit.Muted : Kit.Text;

@@ -73,7 +73,8 @@ namespace SoulBind.Core
         public void AddCapacityThisTurn(int amount) => _match.IncreaseCurrentCapacity(amount);
 
         /// <summary>Draws one card into the player's hand. Returns false if both piles are empty.</summary>
-        public bool DrawCard() => _match.DrawCardForCurrent();
+        /// <summary>The High Priestess: draw one more card when this turn ends.</summary>
+        public void DrawCardAtTurnEnd() => _match.AddEndOfTurnDraw();
 
         /// <summary>Strength only: its doubling waits for another Corruption-reducing card this turn.</summary>
         public void MarkStrengthAwaitingPartner() => _match.MarkStrengthAwaitingPartner();

@@ -101,7 +101,7 @@ namespace SoulBind.UI
                     {
                         TMP_Text label = UiKit.Button(transform, "RecenterButton", "Re-center",
                             UiKit.ButtonStyle.Secondary, rig.Recenter, phone ? 30f : 28f);
-                        if (UiSkin.Current != null) UiKit.AddButtonIcon(label, UiSkin.Current.GameRecenterIcon, true);
+                        if (UiSkin.Current != null) UiKit.AddButtonIcon(label, UiSkin.Current.GameRecenterIcon, true, framed: true);
                         RectTransform button = (RectTransform)label.transform.parent;
                         button.anchorMin = button.anchorMax = button.pivot = Vector2.one;
                         button.anchoredPosition = new Vector2(phone ? -132f : -112f, -20f);
@@ -132,6 +132,9 @@ namespace SoulBind.UI
                 // Quick chat: the Chat button left of Menu, and bubbles above each speaker's cards.
                 ChatView.Create((RectTransform)transform, matchController);
                 TurnQueueView.Create((RectTransform)transform, matchController, _namePlates, phone);
+                // Ping and frame rate, top-left (the right side is full of buttons). Online matches only.
+                if (MatchSettings.IsSet && MatchSettings.IsOnline)
+                    NetStatsView.Create((RectTransform)transform, phone);
                 // The practice match's step-by-step coach.
                 if (matchController.IsTutorial)
                     TutorialGuide.Create((RectTransform)transform, matchController);

@@ -46,6 +46,38 @@ namespace SoulBind.Tests.EditMode
             CollectionAssert.AreEqual(new[] { 2, 1, 3 }, result);
         }
 
+        [Test]
+        public void RoundOrder_StaysFixedThroughTheRoundAndSkipsEliminatedApostles()
+        {
+            var apostles = Apostles(1, 2, 3, 4);
+            var tracker = new TurnTracker(new[] { 3, 1, 4, 2 });
+            var result = new List<int>();
+            tracker.GetRoundOrder(apostles, result);
+            CollectionAssert.AreEqual(new[] { 3, 1, 4, 2 }, result);
+
+            // Turns passing don't renumber anyone: the queue shows each Apostle's place in the round.
+            tracker.EndTurn(apostles);
+            tracker.EndTurn(apostles);
+            tracker.GetRoundOrder(apostles, result);
+            CollectionAssert.AreEqual(new[] { 3, 1, 4, 2 }, result);
+
+            ById(apostles, 4).TakeDamage(50);
+            tracker.GetRoundOrder(apostles, result);
+            CollectionAssert.AreEqual(new[] { 3, 1, 2 }, result);
+        }
+
+        [Test]
+        public void RoundOrder_FollowsTheNewPhaseOrder()
+        {
+            var apostles = Apostles(1, 2, 3);
+            var tracker = new TurnTracker(new[] { 1, 2, 3 });
+            var result = new List<int>();
+            RunToPhaseEnd(tracker, apostles);
+            tracker.BeginNextPhase(apostles, TurnDirection.Backward, 2);
+            tracker.GetRoundOrder(apostles, result);
+            CollectionAssert.AreEqual(new[] { 2, 1, 3 }, result);
+        }
+
         private static List<ApostleState> Apostles(params int[] ids)
         {
             var list = new List<ApostleState>();

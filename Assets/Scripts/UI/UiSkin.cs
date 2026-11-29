@@ -69,11 +69,14 @@ namespace SoulBind.UI
         [SerializeField] private Sprite menuSettingsIcon;
         [SerializeField] private Sprite gameChatIcon;
         [SerializeField] private Sprite gameRecenterIcon;
+        [Tooltip("Icon on the in-game Turn Queue button. Draw it white: it shows as drawn. Empty shows the words.")]
+        [SerializeField] private Sprite gameTurnQueueIcon;
         public Sprite MenuAvatarIcon => menuAvatarIcon;
         public Sprite MenuCollectionIcon => menuCollectionIcon;
         public Sprite MenuSettingsIcon => menuSettingsIcon;
         public Sprite GameChatIcon => gameChatIcon;
         public Sprite GameRecenterIcon => gameRecenterIcon;
+        public Sprite GameTurnQueueIcon => gameTurnQueueIcon;
 
         [Header("Main menu design (Art/UI/MainMenu)")]
         [Tooltip("Full-screen still background. An animated one goes in FxLibrary > Main Menu Background.")]

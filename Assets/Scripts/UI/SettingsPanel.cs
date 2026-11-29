@@ -101,7 +101,8 @@ namespace SoulBind.UI
                 GameAudio.StopVoice();
                 Narrator.Preview();
             });
-            Note(page, 6, width, () => "Voice is reserved for player voice chat.");
+            Choice(page, "Vibration", 6, width, () => OnOff(Haptics.Enabled), () => Haptics.Enabled = !Haptics.Enabled);
+            Note(page, 7, width, () => "Voice is reserved for player voice chat. Vibration works on phones.");
         }
 
         private void BuildControls(RectTransform page, float width)
@@ -216,7 +217,15 @@ namespace SoulBind.UI
             Choice(page, "Match chat", 1, width, () => OnOff(ChatSettings.Enabled),
                 () => ChatSettings.Enabled = !ChatSettings.Enabled);
             Range(page, "Enemy HUD opacity", 2, width, () => NamePlates.EnemyOpacity, v => NamePlates.EnemyOpacity = v, 0.2f);
-            Note(page, 3, width, () => BoardView.ColorVision switch
+            // 0% turns every screen shake off; the quick freeze and squash on hits stay, they are tiny.
+            Range(page, "Screen shake", 3, width, () => MotionStyle.ShakeStrength, v => MotionStyle.ShakeStrength = v);
+            // Swaps the white hit blink for a soft red tint and drops the screen-edge flash.
+            Choice(page, "Reduce flashing", 4, width, () => OnOff(MotionStyle.ReduceFlashing),
+                () => MotionStyle.ReduceFlashing = !MotionStyle.ReduceFlashing);
+            // Ping and frame rate label in online matches (a testing aid while online lag is being measured).
+            Choice(page, "Connection stats", 5, width, () => OnOff(NetLag.ShowOverlay),
+                () => NetLag.ShowOverlay = !NetLag.ShowOverlay);
+            Note(page, 6, width, () => BoardView.ColorVision switch
             {
                 BoardView.ColorVisionMode.Protanopia =>
                     "Blue movement, yellow selection, and orange attack targets. Also recolors special tiles, player markers, and queue counters.",
@@ -285,6 +294,7 @@ namespace SoulBind.UI
         {
             CancelBinding();
             GameAudio.Save();
+            PlayerPrefs.Save(); // the Screen shake slider and Reduce flashing only write the value
         }
 
         private static string OnOff(bool enabled) => enabled ? "On" : "Off";
@@ -343,6 +353,9 @@ namespace SoulBind.UI
                 return;
             Transform existing = canvasRoot.Find("SettingsPopup");
             GameObject popup = existing != null ? existing.gameObject : Create(canvasRoot);
+            // A popup just built is already active, so count it as closed.
+            if (existing == null || !existing.gameObject.activeSelf)
+                SoulBind.Managers.UiSounds.PopupOpen();
             popup.SetActive(true);
             popup.transform.SetAsLastSibling();
         }
@@ -378,6 +391,7 @@ namespace SoulBind.UI
 
             TMP_Text close = Kit.Button(box, "Close", "Close", Kit.ButtonStyle.Primary, popup.Close, 20f);
             Kit.At((RectTransform)close.transform.parent, (DialogWidth - 200f) * 0.5f, CloseTop, 200f, CloseHeight);
+            SoulBind.Managers.UiSounds.Mute(close.transform.parent.GetComponent<Button>()); // Close plays its own sound
             return dim.gameObject;
         }
 
@@ -395,6 +409,11 @@ namespace SoulBind.UI
         }
 
         // Hides the popup.
-        private void Close() => gameObject.SetActive(false);
+        private void Close()
+        {
+            if (gameObject.activeSelf)
+                SoulBind.Managers.UiSounds.PopupClose();
+            gameObject.SetActive(false);
+        }
     }
 }

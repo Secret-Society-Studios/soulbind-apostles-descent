@@ -28,7 +28,8 @@ namespace SoulBind.UI
         private const float GapAbovePiece = 28f;  // between the top of the piece and the plate
         private const float FarOpacity = 0.07f;
         private const float PhoneScale = 1.2f;
-        private const float BuffLineHeight = 22f;
+        private const float BuffLineHeight = 32f;
+        private const float TagHeight = 30f;
         private const float TagGap = 2f;          // between the plate, or the buff line, and the tag
 
         private static readonly Color VesselColor = UiKit.Vessel;
@@ -56,6 +57,7 @@ namespace SoulBind.UI
             public RectTransform VesselFill;
             public RectTransform ShieldFill;
             public Image VesselFillImage;
+            public BarTrail VesselTrail;   // only on the fallback bar; the HUD art has its own trails
             public RectTransform CorruptionFill;
             public Image CorruptionFillImage;
             public RectTransform SoulLockBadge;
@@ -263,10 +265,13 @@ namespace SoulBind.UI
                 plate.Souls.text = StrikeDisplay.ShownSouls(apostle).ToString();
                 int vessel = SoulBind.Managers.StrikeDisplay.ShownVessel(apostle);
                 int defense = StrikeDisplay.ShownDefense(apostle);
-                plate.Vessel.text = $"{vessel}/{GameConstants.MaxVessel}{ApostleHealthDisplay.ShieldAmount(defense)}";
+                plate.Vessel.text = $"{vessel}/{GameConstants.MaxVessel}"; // the shield number is on the bar
                 ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
-                SetFill(plate.VesselFill, plate.VesselFillImage, healthEnd);
-                ApostleHealthDisplay.ShowShield(plate.ShieldFill, plate.VesselFill, healthEnd, shieldEnd);
+                if (plate.VesselTrail != null)
+                    plate.VesselTrail.Set(healthEnd, vessel);
+                else
+                    SetFill(plate.VesselFill, plate.VesselFillImage, healthEnd);
+                ApostleHealthDisplay.ShowShield(plate.ShieldFill, plate.VesselFill, healthEnd, shieldEnd, defense);
                 ApostleBarStatus.Show(plate.SoulLockBadge, !apostle.IsEliminated && apostle.IsSoullocked);
                 ApostleBarStatus.Show(plate.CorruptionBadge, !apostle.IsEliminated && apostle.IsCorrupted);
                 SetFill(plate.CorruptionFill, plate.CorruptionFillImage, (float)apostle.Corruption / GameConstants.MaxCorruption);
@@ -410,6 +415,10 @@ namespace SoulBind.UI
             RectTransform vessel = NewBar("VesselBar", plate.Rect, BarLeft, 26f, BarWidth, 16f, VesselColor,
                 out plate.VesselFill, out plate.VesselFillImage);
             plate.ShieldFill = ApostleHealthDisplay.CreateShield(plate.VesselFill);
+            // The white trail and "-N" pop on the drawn bar. Removed again below when HUD art replaces this bar:
+            // the art's own bars carry the same effect.
+            plate.VesselTrail = BarTrail.Attach(plate.Rect.gameObject, plate.VesselFill, plate.VesselFillImage,
+                vessel, BarTrail.HealPopColor, popOnLoss: true);
             plate.Vessel = NewText("Label", vessel, "", 12f, FontStyles.Bold);
             Stretch(plate.Vessel.rectTransform);
             plate.Vessel.alignment = TextAlignmentOptions.Center;
@@ -421,22 +430,28 @@ namespace SoulBind.UI
                 out plate.CorruptionFill, out plate.CorruptionFillImage);
 
             // A small tag above the plate: AWAKENED, SOULLOCKED, or TAP TO PICK.
-            plate.Tag = NewText("Tag", plate.Rect, "", 12f, FontStyles.Bold);
+            // The plate itself is scaled by PhoneScale on phones, so the size is raised to land on 26 canvas px
+            // there (20 on desktop). The tag and buff line are the only plate texts left once the HUD art is on.
+            float readable = Application.isMobilePlatform ? Mathf.Ceil(26f / PhoneScale) : 20f;
+            plate.Tag = NewText("Tag", plate.Rect, "", readable, FontStyles.Bold);
             plate.Tag.rectTransform.anchorMin = new Vector2(0f, 1f);
             plate.Tag.rectTransform.anchorMax = new Vector2(1f, 1f);
             plate.Tag.rectTransform.pivot = new Vector2(0.5f, 0f);
             plate.Tag.rectTransform.anchoredPosition = new Vector2(0f, 2f);
-            plate.Tag.rectTransform.sizeDelta = new Vector2(0f, 18f);
+            plate.Tag.rectTransform.sizeDelta = new Vector2(0f, TagHeight);
+            plate.Tag.textWrappingMode = TextWrappingModes.NoWrap;
             plate.Tag.alignment = TextAlignmentOptions.Center;
             plate.Tag.color = GothicTheme.GoldBright;
 
             // Buffs in force or starting next round, on one line above the plate.
-            plate.Buffs = NewText("Buffs", plate.Rect, "", 16f, FontStyles.Normal);
+            plate.Buffs = NewText("Buffs", plate.Rect, "", readable, FontStyles.Normal);
             plate.Buffs.rectTransform.anchorMin = new Vector2(0f, 1f);
             plate.Buffs.rectTransform.anchorMax = new Vector2(1f, 1f);
             plate.Buffs.rectTransform.pivot = new Vector2(0.5f, 0f);
             plate.Buffs.rectTransform.anchoredPosition = new Vector2(0f, TagGap);
-            plate.Buffs.rectTransform.sizeDelta = new Vector2(0f, BuffLineHeight);
+            // Wider than the plate (60 each side): the larger buff text would otherwise be cut off.
+            plate.Buffs.rectTransform.sizeDelta = new Vector2(120f, BuffLineHeight);
+            plate.Buffs.overflowMode = TextOverflowModes.Ellipsis;
             plate.Buffs.alignment = TextAlignmentOptions.Center;
             plate.Buffs.textWrappingMode = TextWrappingModes.NoWrap;
 
@@ -444,6 +459,11 @@ namespace SoulBind.UI
             plate.Art = ApostleHudArt.Create(plate.Rect, apostleId, Width);
             if (plate.Art != null)
             {
+                if (plate.VesselTrail != null)
+                {
+                    Destroy(plate.VesselTrail);
+                    plate.VesselTrail = null;
+                }
                 foreach (Transform child in plate.Rect)
                     if (child != plate.Art.transform && child != plate.Tag.transform && child != plate.Buffs.transform)
                         child.gameObject.SetActive(false);
@@ -520,7 +540,9 @@ namespace SoulBind.UI
             tmp.alignment = TextAlignmentOptions.MidlineLeft;
             tmp.color = UiKit.Text;
             tmp.raycastTarget = false;
-            UiKit.ApplyTypography(tmp, name == "Name");
+            // The plate is a Button (for targeting), but its texts are stats, not a button label: keep the
+            // pixel font instead of the serif button font.
+            UiKit.ApplyTypography(tmp, name == "Name", allowButtonFont: false);
             return tmp;
         }
     }

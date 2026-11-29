@@ -19,6 +19,7 @@ MonoBehaviour:
   move: {fileID: 8300000, guid: 1906ec1c6eb64f25965bd2a0cf975bb4, type: 3}
   spawnLand: {fileID: 8300000, guid: f8bbf7b7610e4984a8e87f9654a168ca, type: 3}
   attackHit: {fileID: 8300000, guid: d935a5a172de4c18bc425915c8f7afff, type: 3}
+  hitCrunch: {fileID: 8300000, guid: e69082cf2aec4b209117b0931eef81d3, type: 3}
   shieldBreak: {fileID: 8300000, guid: c0abccfe84d54a8db817b37aff0f4f73, type: 3}
   heal: {fileID: 8300000, guid: d706e0ef17974b15b0ddbb58884afc8b, type: 3}
   purify: {fileID: 8300000, guid: 3dd4f5143f5a4cf695ae287b2d99b86e, type: 3}
@@ -33,11 +34,11 @@ MonoBehaviour:
   turnStart: {fileID: 8300000, guid: 5d78986f6ac944b4b7b0587cc578e028, type: 3}
   victory: {fileID: 8300000, guid: 53cf7252a8574b26861f528c2d4720f4, type: 3}
   defeat: {fileID: 8300000, guid: 85ff62689a3d48faa7b3bf3e7b95f99c, type: 3}
-  buttonClick: {fileID: 0}
-  buttonHover: {fileID: 0}
-  popupOpen: {fileID: 0}
-  popupClose: {fileID: 0}
-  notAllowed: {fileID: 0}
+  buttonClick: {fileID: 8300000, guid: df878e9532fb4da4b48f22b56d14c3ee, type: 3}
+  buttonHover: {fileID: 8300000, guid: 275f3f253c414107bd44f572dfe6d768, type: 3}
+  popupOpen: {fileID: 8300000, guid: 15cdab3350934b24b33a5f7fd47a5b31, type: 3}
+  popupClose: {fileID: 8300000, guid: a6aef618a1a84bc69d1d16ab0f0c26c1, type: 3}
+  notAllowed: {fileID: 8300000, guid: 22c75b818421403e8e75a42203489d25, type: 3}
   cards:
   - {fileID: 8300000, guid: 2f1da8a759ad467d91eb111150770438, type: 3}
   - {fileID: 8300000, guid: 412e8e09481a492eaff7e3dffcb98cdd, type: 3}

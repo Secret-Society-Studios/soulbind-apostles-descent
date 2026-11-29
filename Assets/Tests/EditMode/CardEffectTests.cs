@@ -146,6 +146,7 @@ namespace SoulBind.Tests.EditMode
         {
             Match match = MatchSideBySide(out _, out ApostleState opponent);
             match.PlayCard(ArcanaId.Magician, 0); // played for DEF only
+            match.PlayQueued(); // resolved before attacking (still-queued cards would join the attack)
 
             match.PlayCard(ArcanaId.Death, opponent.Id);
 
@@ -265,16 +266,29 @@ namespace SoulBind.Tests.EditMode
         }
 
         [Test]
-        public void Death_TargetAtFiveVessel_IsNotExecuted()
+        public void Death_TargetAtTenVessel_IsNotExecuted()
         {
             Match match = MatchSideBySide(out _, out ApostleState opponent);
-            opponent.TakeDamage(45); // 5 Vessel: not "less than 5"
+            opponent.TakeDamage(40); // 10 Vessel: not "less than 10"
             opponent.AddShield(5);
 
-            match.PlayCard(ArcanaId.Death, opponent.Id);
+            match.PlayCard(ArcanaId.Death, opponent.Id); // 7 ATK - 5 DEF = 2 damage
             match.Strike(out _);
 
-            Assert.AreEqual(3, opponent.Vessel);
+            Assert.AreEqual(8, opponent.Vessel);
+        }
+
+        [Test]
+        public void Death_TargetAtNineVessel_IsExecuted()
+        {
+            Match match = MatchSideBySide(out _, out ApostleState opponent);
+            opponent.TakeDamage(41); // 9 Vessel: less than 10
+            opponent.AddShield(5);
+
+            match.PlayCard(ArcanaId.Death, opponent.Id); // breaks DEF for 2
+            match.Strike(out _);
+
+            Assert.IsTrue(opponent.IsEliminated);
         }
 
         [Test]
@@ -295,6 +309,7 @@ namespace SoulBind.Tests.EditMode
             opponent.TakeDamage(46);
             opponent.AddShield(2);
             match.PlayCard(ArcanaId.Death, 0); // for DEF only
+            match.PlayQueued(); // resolved before attacking (still-queued cards would join the attack)
 
             match.PlayCard(ArcanaId.Magician, opponent.Id); // 3 ATK - 2 DEF = 1 damage
             match.Strike(out _);

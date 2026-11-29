@@ -48,7 +48,7 @@ Scenes: `MainMenu.unity`, `SampleScene.unity` (the match).
 
 - **Online:** the host runs the only real `Match`. Clients send 9-byte commands, and the host validates them and
   sends per-player snapshots (hidden hands and draw pile). Flood limits and a version check are in
-  `NetworkMatch`. **Raise `BuildInfo.ProtocolVersion`** (currently 4) whenever commands,
+  `NetworkMatch`. **Raise `BuildInfo.ProtocolVersion`** (currently 12) whenever commands,
   snapshots, card numbers or chat ids change.
 - **Strike display:** rules resolve a Strike at once. `StrikeDisplay` + `MatchController.Strike.cs`
   then play it card by card (damage split by `StrikeBreakdown`), locking input until done (max 20 s).
@@ -66,6 +66,12 @@ Scenes: `MainMenu.unity`, `SampleScene.unity` (the match).
 12, then 15 by phase (3 rounds per phase). Corruption of 5 or more means Corrupted, and 10 or more
 means severe. Special tiles are Heal (+5, not while at full Vessel), Purify (-1 Corruption, not at 0),
 and Soul (+3), 3 of each. Awaken at 20 Souls.
+
+## Art direction
+
+`Docs/ArtBible.md` (approved) sets the style, palette and type: crisp pixel art, near-black panels
+with antique gold, Silkscreen for text and Playfair Display SC for button labels only. New art and
+UI follow it. Put new colours in `UiKit`, not as one-off literals.
 
 ## Art import gotchas
 

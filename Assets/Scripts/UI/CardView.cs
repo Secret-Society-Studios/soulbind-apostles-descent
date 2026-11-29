@@ -53,11 +53,12 @@ namespace SoulBind.UI
         private Color _effectColor;
         private bool _colorsSaved;
         private CardBody _body;
+        // On by default; the discard pile turns it off (SetGloss).
+        private bool _gloss = true;
 
         public ArcanaId CardId { get; private set; }
 
         public RectTransform Rect => (RectTransform)transform;
-        private CombatCardGlow _combatGlow;
         private bool _faceUp = true;
 
         public event Action<CardView> HoverStarted;
@@ -71,8 +72,6 @@ namespace SoulBind.UI
         public void Show(CardDefinition card)
         {
             CardId = card.Id;
-            _combatGlow ??= new CombatCardGlow(Rect);
-            _combatGlow.Show(card, _faceUp);
             Color elementColor = GetElementColor(card.Element);
             SaveColors();
 
@@ -156,6 +155,7 @@ namespace SoulBind.UI
                 return;
             fullArt.enabled = false;
             _body = CardBody.Create(fullArt.transform.parent, fullArt.transform.GetSiblingIndex() + 1);
+            _body.SetGloss(_gloss);
 
             float corner = Rect.rect.width * CardBody.CornerShare;
             UiKit.Round(dimOverlay, corner);
@@ -243,7 +243,14 @@ namespace SoulBind.UI
             if (_faceUp == faceUp)
                 return;
             _faceUp = faceUp;
-            _combatGlow?.Show(CardCatalog.Get(CardId), faceUp);
+        }
+
+        /// <summary>The moving gloss across the card face. On by default.</summary>
+        public void SetGloss(bool on)
+        {
+            _gloss = on;
+            if (_body != null)
+                _body.SetGloss(on);
         }
 
         // Greys the card out when it cannot be played.
@@ -309,39 +316,6 @@ namespace SoulBind.UI
                 case SoulBind.Core.Element.Crimson: return "Cr";
                 default: return "N";
             }
-        }
-    }
-
-    internal sealed class CombatCardGlow
-    {
-        private readonly Image _attack;
-        private readonly Image _defense;
-
-        internal CombatCardGlow(RectTransform card)
-        {
-            _attack = Edge(card, "Attack Glow", 0f, new Color(1f, 0.20f, 0.32f, 0.95f));
-            _defense = Edge(card, "Defense Glow", 1f, new Color(0.24f, 0.78f, 1f, 0.95f));
-        }
-
-        private static Image Edge(RectTransform parent, string name, float side, Color color)
-        {
-            RectTransform rect = UiKit.CreateRect(name, parent);
-            rect.anchorMin = new Vector2(side, 0.09f);
-            rect.anchorMax = new Vector2(side, 0.91f);
-            rect.sizeDelta = new Vector2(10f, 0f);
-            Image image = rect.gameObject.AddComponent<Image>();
-            image.sprite = MotionStyle.Glow;
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        internal void Show(CardDefinition card, bool faceUp = true)
-        {
-            _attack.enabled = faceUp && card.Attack > 0;
-            _defense.enabled = faceUp && card.Defense > 0;
-            _attack.transform.SetAsLastSibling();
-            _defense.transform.SetAsLastSibling();
         }
     }
 }

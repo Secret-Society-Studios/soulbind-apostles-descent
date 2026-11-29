@@ -16,6 +16,7 @@ namespace SoulBind.UI
 
         private const float MenuButtonHeight = 50f;
         private const float MenuButtonGap = 10f;
+        private const float PlayButtonHeight = MenuButtonHeight * 1.4f; // the big PLAY on the main menu
 
         private GameObject _singleScreen;
         private GameObject _collectionsScreen;
@@ -24,27 +25,38 @@ namespace SoulBind.UI
         private static void AddFooterButton(RectTransform utilities, int index, string name, Sprite icon,
             UnityEngine.Events.UnityAction onClick)
         {
-            const float width = 88f;
+            // Square icon tiles built like the lobby's Avatar button: the frame capped at the menu's 3x pixels
+            // (fitted to the tile's height it was drawn at ~5x and very thick) and the icon filling most of the tile.
+            // Was 88x72 with a 32 px icon squeezed inside a ~27 px frame.
+            const float size = 88f;
             TMP_Text label = Kit.Button(utilities, name, name, Kit.ButtonStyle.Secondary, onClick, 15f,
                 distinguishMenuStyles: true);
             label.enableAutoSizing = true;
             label.fontSizeMin = 11f;
             label.fontSizeMax = 15f;
             var button = (RectTransform)label.transform.parent;
-            Kit.At(button, index * 96f, 84f, width, 72f);
-            Kit.AddButtonIcon(label, icon, true);
-            Transform iconTransform = button.Find("Icon");
-            if (iconTransform is RectTransform iconRect)
-                Kit.At(iconRect, 22f, 14f, 44f, 44f);
+            Kit.At(button, index * 96f, 84f, size, size);
+            Kit.AddButtonIcon(label, icon, true, framed: true);
+            PixelArtFit fit = button.GetComponent<PixelArtFit>();
+            if (fit != null)
+            {
+                fit.MaxPixelScale = Kit.MenuPixelScale;
+                fit.Apply();
+            }
+            if (button.Find("Icon") is RectTransform iconRect)
+            {
+                iconRect.anchorMin = new Vector2(0.16f, 0.16f);
+                iconRect.anchorMax = new Vector2(0.84f, 0.84f);
+            }
         }
 
         // One full-width button in the main column, row 0 at the top.
         private static void AddMenuButton(RectTransform column, int row, string text, Kit.ButtonStyle style,
-            UnityEngine.Events.UnityAction onClick)
+            UnityEngine.Events.UnityAction onClick, float top = 0f)
         {
             float size = style == Kit.ButtonStyle.Primary || style == Kit.ButtonStyle.Outline ? 21f : 18f;
             TMP_Text label = Kit.Button(column, text, text, style, onClick, size, distinguishMenuStyles: true);
-            float y = row * (MenuButtonHeight + MenuButtonGap);
+            float y = top + row * (MenuButtonHeight + MenuButtonGap);
             Kit.At((RectTransform)label.transform.parent, 0f, y, 420f, MenuButtonHeight);
         }
 

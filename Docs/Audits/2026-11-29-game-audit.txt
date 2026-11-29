@@ -1,0 +1,120 @@
+SOULBIND: APOSTLE'S DESCENT - GAME AUDIT
+Date: 2026-11-29
+Scope: experience, UI and mechanics.
+
+How this was done: the code and docs were read, and the real Core rules were compiled outside Unity
+to run 4,500 bot-vs-bot matches (1,500 each at 2, 4 and 6 players, SmartBot in every seat).
+The game was not played by hand, so experience and UI notes come from the code, not a playtest.
+
+==========================================================================================
+1. FIX FIRST
+==========================================================================================
+
+1.1 Card art text does not match the rules
+    All 22 cards' printed ATK / DEF / CAP match the code. Three cards' rules text does not:
+
+    Card             Printed on the art                                 What the game does
+    ---------------  -------------------------------------------------  -------------------------------------
+    The Hermit       "If an opponent fails to break your DEF,          +2 max Capacity for 2 rounds
+                     increase their Corruption by 2" (The Moon's text)
+    Death            Execute if Vessel is less than 10                  Executes below 5
+                                                                        (DeathEffect.ExecuteBelowVessel = 5)
+    High Priestess   Draw a card "when turn ends"                       Draws immediately
+
+    Players trust the printed card. Fix the art, or change the rules to match it.
+
+    UPDATE 2026-11-29: resolved. The Hermit was redrawn with the right text; Death now executes below 10;
+    The High Priestess now draws at the end of the turn. See Docs/Features/card-rule-fixes.md.
+
+1.2 Matches are long, especially for phones
+    Average length: 2 players 21.5 rounds, 4 players 32.6, 6 players 39.0
+    (one round = every Apostle takes a turn).
+    A 6-player game is about 230 turns. With 40 s online timers that is easily 20-40 minutes.
+    Levers: StartingVessel (50), SoulsStolenPerAttack (1), SoulsToAwaken (20).
+
+1.3 Over 20 recent features have never been run
+    Docs/Features/README.md lists 22 of 30 features as "needs a check in Play mode": pre-move,
+    discard viewer, profile portraits, shield label, card art and more. Do a full playtest pass
+    before the next APK.
+
+==========================================================================================
+2. MECHANICS
+==========================================================================================
+
+2.1 Turn order is fair
+    2 players: seat 1 wins 51.0%, seat 2 49.0%.
+    6 players: every seat is within about 2 points of the fair 16.7%.
+
+2.2 Win conditions are a good mix
+    Ascension is 48% of wins at 2 players and about 30% at 4-6. Both paths matter.
+
+2.3 Card strength at 2 players (clearest signal)
+    "Lift" = win rate when played minus win rate when never held, in points.
+    "Dead" = held but never played.
+
+    Strong:  The Sun +15.2, The Emperor +12.7, The Devil +12.2
+             (mostly 1-2 copy cards, so duels can swing on who draws them)
+    Weak:    The Hierophant -11.6 (19% dead)
+             The Fool -7.6 (6 copies, the most common card, so its weakness is felt every duel)
+             The Empress -3.9
+    Swingy:  Justice is 31% dead at 2 players but the best card at 6 players (+16.3),
+             because it hits every opponent.
+
+2.4 Card strength at 4-6 players
+    Every card shows a positive lift there: players who live longer hold more cards.
+    Compare cards to each other instead. Lowest: The Moon, The World, The Hierophant, The Hermit.
+
+2.5 Combos
+    Crimson fires least often but has the best win rate at 6 players (21.4% vs about 18%).
+
+2.6 Caveat
+    Bots played bots. A high dead rate (Justice, Hierophant, Tower) may mean the bot plays the
+    card badly, not that the card is weak. Use these numbers as pointers, not verdicts.
+
+==========================================================================================
+3. UI
+==========================================================================================
+
+3.1 Text too small
+    About 48 labels are under the Art Bible minimum (20 px desktop, 26 px phone), mostly on menus:
+    Lobby 11, Online 10, Main menu 6, Screens 6, Profile 4, Telemetry 4, Turn timer 3, Settings 3.
+
+3.2 Pixel scale differs between menu and match
+    Menu panels draw the frame art at 3x. In matches, buttons follow their height and panels are at 1x.
+
+3.3 Turn Queue button is icon-only
+    It no longer shows whether the turn numbers are on or off ("Hide Queue" is gone).
+
+3.4 Colour-blind risk
+    Seat colours include both red and green. Add a number badge or pattern per seat.
+
+3.5 Profile popup has no Esc
+    Only the portrait picker closes with Esc.
+
+==========================================================================================
+4. EXPERIENCE
+==========================================================================================
+
+4.1 Onboarding
+    The tutorial is only offered on the first Play vs bot. There is no way to replay it from the menu.
+
+4.2 Pre-move (design choices to confirm in a playtest)
+    - It takes two presses: one commits the staged cards, the second Strikes.
+    - While you have cards staged, they replace the opponent's queue on screen during their turn.
+    - Staged cards you do not play carry over to your next turn without telling you.
+
+4.3 Profile
+    - Quitting a match is not counted as a loss, so win rate and streaks are inflated.
+    - Online card counts are saved on send, not on acceptance, so they can be inflated.
+    - Nothing to work toward: no ranks, titles or achievements.
+    - Portraits are local only; other players can't see them yet (needs a protocol bump).
+
+==========================================================================================
+5. RECOMMENDED NEXT STEPS
+==========================================================================================
+
+    1. Fix the three card text mismatches (art or rules).
+    2. Run a Play-mode check pass over the untested features.
+    3. Balance experiments for match length (lower Vessel or steal more Souls), re-simulated each time.
+    4. Buff The Fool and The Hierophant; tone down The Sun and The Emperor in duels.
+    5. Fix the profile's quit-is-not-a-loss gap and the small menu text.

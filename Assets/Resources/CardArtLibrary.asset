@@ -32,7 +32,7 @@ MonoBehaviour:
   - Card: 8
     Front: {fileID: -882413176719121340, guid: 6e5e06991e9e0c946ba535a9a4d67a93, type: 3}
   - Card: 9
-    Front: {fileID: 5754730943217366316, guid: cee0a4ff4992fef4f88358c9f020b242, type: 3}
+    Front: {fileID: 4184532986871271341, guid: cee0a4ff4992fef4f88358c9f020b242, type: 3}
   - Card: 10
     Front: {fileID: 1335688807592803634, guid: 4afed777611c6444e89f655313ba9a21, type: 3}
   - Card: 11

@@ -16,7 +16,16 @@ namespace SoulBind.UI
     public static class UiKit
     {
         // Keep the shared button frame around the supplied icon artwork.
-        public static void AddButtonIcon(TMP_Text label, Sprite sprite, bool iconOnly = false)
+        // Share of an icon-only button's size kept clear on each side by FramedIcon. The button art's frame
+        // (outline, gold bevel, inner line) is 4 of its 16 px, about 25% of the height, and the art is scaled to
+        // the button's height (PixelArtFit), so a fixed 14 px inset let icons run over the frame on 76-96 px buttons.
+        public const float FramedIconInset = 0.28f;
+
+        /// <summary>
+        /// Adds an icon to a button. iconOnly hides the label. framed (with iconOnly) sizes the icon as a share of
+        /// the button (FramedIconInset) instead of a fixed 14 px inset, so it stays inside the skin's frame at any size.
+        /// </summary>
+        public static void AddButtonIcon(TMP_Text label, Sprite sprite, bool iconOnly = false, bool framed = false)
         {
             if (label == null || sprite == null) return;
             var parent = (RectTransform)label.transform.parent;
@@ -35,6 +44,12 @@ namespace SoulBind.UI
                 rect.anchorMax = Vector2.one;
                 rect.offsetMin = new Vector2(14f, 14f);
                 rect.offsetMax = new Vector2(-14f, -14f);
+                if (framed)
+                {
+                    rect.anchorMin = new Vector2(FramedIconInset, FramedIconInset);
+                    rect.anchorMax = new Vector2(1f - FramedIconInset, 1f - FramedIconInset);
+                    rect.offsetMin = rect.offsetMax = Vector2.zero;
+                }
             }
             else label.rectTransform.offsetMin = new Vector2(48f, label.rectTransform.offsetMin.y);
         }
@@ -59,13 +74,22 @@ namespace SoulBind.UI
         public static readonly Color PlayFill = Hex(0xB8862E);
         public static readonly Color PlayText = Hex(0x1A1008);
         internal static readonly Color32 ButtonTextOutline = new Color32(12, 6, 11, 255);
+        private static readonly Color ButtonLabelOutline = new Color32(30, 8, 6, 255);
         public static readonly Color ReadyFill = Hex(0x1F3A2A);
         public static readonly Color ReadyText = Hex(0x8FE0A8);
         public static readonly Color OpenFill = Hex(0x262420);
+        // Connection quality in the online stats label: good, fair, poor.
+        public static readonly Color PingGood = Hex(0x8FE0A8);
+        public static readonly Color PingFair = Hex(0xF2C766);
+        public static readonly Color PingPoor = Hex(0xFF6B5E);
         public static readonly Color Scrim = new Color(0f, 0f, 0f, 0.7f);
         public static readonly Color Vessel = new Color(0.90f, 0.40f, 0.45f);
         public static readonly Color Corruption = new Color(0.55f, 0.30f, 0.70f);
         public static readonly Color SevereCorruption = new Color(0.85f, 0.15f, 0.30f);
+        // Edge flash and body tint when a heavy Strike lands. Warmer and brighter than Vessel so it reads as a hit.
+        public static readonly Color HitFlash = new Color(1f, 0.30f, 0.34f);
+        // Hot white-gold for the hit slash arc and sparks (drawn additively, so they glow). Mix with GoldBright.
+        public static readonly Color HitSpark = new Color(1f, 0.96f, 0.82f);
 
         public enum ButtonStyle
         {
@@ -246,6 +270,16 @@ namespace SoulBind.UI
         /// </summary>
         public static bool MenuFrames { get; set; }
 
+        /// <summary>
+        /// How many canvas pixels one pixel of the skin's frame art covers on the main menu. The menu frames are
+        /// drawn small (48x16 buttons) so each art pixel shows as a crisp 3x3 block, like the logo's pixels.
+        /// The match keeps 1x for now, since its buttons and panels are smaller (Docs/ArtBriefs/menu-buttons.md).
+        /// </summary>
+        public const float MenuPixelScale = 3f;
+
+        // Image.pixelsPerUnitMultiplier for skin art: lower values draw the sliced borders bigger.
+        private static float SkinArtMultiplier => MenuFrames ? 1f / MenuPixelScale : 1f;
+
         public static Sprite PanelArt => UiSkin.Current != null
             ? (MenuFrames ? UiSkin.Current.MenuPanel : UiSkin.Current.GamePanel) : null;
         public static Sprite ButtonArt => UiSkin.Current != null
@@ -275,7 +309,7 @@ namespace SoulBind.UI
             ring.color = Color.white;
             // Frame art may include an opaque centre; it must never cover the panel's content.
             ring.fillCenter = false;
-            ring.pixelsPerUnitMultiplier = 1f;
+            ring.pixelsPerUnitMultiplier = SkinArtMultiplier;
         }
 
         // UiSkin's art, tinted by the box's colour. Null keeps the drawn rounded box.
@@ -285,7 +319,7 @@ namespace SoulBind.UI
                 return;
             image.sprite = art;
             image.color = Color.white;
-            image.pixelsPerUnitMultiplier = 1f;
+            image.pixelsPerUnitMultiplier = SkinArtMultiplier;
         }
 
         /// <summary>A thin rounded border over rect (a child named Border), returned so it can be recoloured.</summary>
@@ -350,24 +384,24 @@ namespace SoulBind.UI
         }
 
         /// <summary>Shared fonts for runtime labels, including widgets built outside UiKit.</summary>
-        public static void ApplyTypography(TMP_Text text, bool heading = false, bool emphasized = false)
+        /// <param name="allowButtonFont">
+        /// False for text that only sits inside a clickable element without being its label (name plates,
+        /// stat readouts). Otherwise any text under a Button gets the serif button font, which made the
+        /// name plates' small stat text serif and hard to read.
+        /// </param>
+        public static void ApplyTypography(TMP_Text text, bool heading = false, bool emphasized = false,
+            bool allowButtonFont = true)
         {
-            if (text == null)
-                return;
+            if (text == null || TextOutline.IsCopy(text))
+                return; // an outline copy mirrors its label, so it must not be restyled
             bool strong = emphasized || (text.fontStyle & FontStyles.Bold) != 0
                 || text.font == InterSemiBold || text.font == InterBold;
-            TMP_FontAsset font = text.GetComponentInParent<UnityEngine.UI.Button>(true) != null
+            TMP_FontAsset font = allowButtonFont && text.GetComponentInParent<UnityEngine.UI.Button>(true) != null
                 ? ButtonFont : (heading ? Display : (strong ? InterSemiBold : Inter));
             if (font == null)
                 return;
             text.font = font;
             text.fontStyle &= ~FontStyles.Bold; // the font asset already supplies its weight
-            if (font == ButtonFont)
-            {
-                text.outlineColor = ButtonTextOutline;
-                text.outlineWidth = 0.36f;
-                text.UpdateMeshPadding();
-            }
         }
 
         /// <summary>One control style for menu-built and scene-built buttons; layout and actions stay intact.</summary>
@@ -380,6 +414,8 @@ namespace SoulBind.UI
             if (image == null)
                 return;
             button.targetGraphic = image;
+            // One click and hover sound for every styled button; restyling finds it and adds nothing.
+            SoulBind.Managers.UiSounds.ButtonSound.Attach(button);
             UiSkin skin = UiSkin.Current;
             bool primary = style == ButtonStyle.Primary || style == ButtonStyle.Outline;
             // Menu controls share the ember set; Quit alone uses the gray set.
@@ -390,7 +426,19 @@ namespace SoulBind.UI
                 ? skin.SecondaryButton : baseArt;
             image.sprite = art != null ? art : RoundedFill(radius);
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = art != null ? 1f : 2f;
+            image.pixelsPerUnitMultiplier = art != null ? SkinArtMultiplier : 2f;
+            // Button art is scaled to fill the button's height exactly, so its middle rows (the studs) never
+            // stretch. This replaces the fixed 3x for buttons, on the menu and in the match.
+            PixelArtFit fit = image.GetComponent<PixelArtFit>();
+            if (art != null)
+            {
+                if (fit == null)
+                    fit = image.gameObject.AddComponent<PixelArtFit>();
+                fit.enabled = true;
+                fit.Apply();
+            }
+            else if (fit != null)
+                fit.enabled = false;
             image.color = style == ButtonStyle.Ghost && !MenuFrames
                 ? Color.clear : (art != null ? Color.white : Inset);
 
@@ -428,9 +476,22 @@ namespace SoulBind.UI
             button.colors = colors;
             foreach (TMP_Text label in button.GetComponentsInChildren<TMP_Text>(true))
             {
+                if (TextOutline.IsCopy(label))
+                    continue;
                 ApplyTypography(label, emphasized: true);
                 label.color = art != null ? Text : (style == ButtonStyle.Primary ? GoldBright : Text);
                 label.characterSpacing = 0f;
+            }
+
+            // The ember art is orange, so its label gets a dark outline to read on it. A button restyled to
+            // a calmer style (a selected tab turning unselected) loses the outline again.
+            TMP_Text main = TextOutline.FindLabel(button);
+            if (main != null)
+            {
+                if (style == ButtonStyle.Primary)
+                    TextOutline.Add(main, ButtonLabelOutline, main.fontSize >= 28f ? 3f : 2f);
+                else
+                    TextOutline.Remove(main);
             }
         }
 

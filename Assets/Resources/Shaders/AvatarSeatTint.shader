@@ -14,6 +14,8 @@ Shader "SoulBind/AvatarSeatTint"
         [PerRendererData] _EnableExternalAlpha ("Enable External Alpha", Float) = 0
         _PaintedSatMin ("Painted saturation start", Range(0,1)) = 0.25
         _PaintedSatMax ("Painted saturation full", Range(0,1)) = 0.45
+        // Hit blink: 0 = normal, 1 = pure white (alpha kept). Set per renderer by AvatarAnimator.
+        [PerRendererData] _FlashAmount ("Flash amount", Range(0,1)) = 0
     }
 
     SubShader
@@ -47,6 +49,7 @@ Shader "SoulBind/AvatarSeatTint"
             float _PaintedTint;
             float _PaintedSatMin;
             float _PaintedSatMax;
+            float _FlashAmount;
 
             fixed4 SeatTintFrag(v2f IN) : SV_Target
             {
@@ -62,6 +65,9 @@ Shader "SoulBind/AvatarSeatTint"
                 c.rgb *= tint;
                 c.a *= IN.color.a;
                 c.rgb *= c.a;
+                // Premultiplied output: white at this alpha is (a, a, a). A multiplicative tint could never
+                // get whiter than the sprite, which is why the blink lives here.
+                c.rgb = lerp(c.rgb, c.aaa, _FlashAmount);
                 return c;
             }
             ENDCG

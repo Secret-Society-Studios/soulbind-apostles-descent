@@ -59,6 +59,7 @@ namespace SoulBind.UI
         private Image _vesselImage;
         private Image _corruptionImage;
         private Image _soulsImage;
+        private BarTrail _vesselTrail, _soulsTrail;
         private GameObject _buffList;
         private TMP_Text _buffText;
         public int ApostleId { get; private set; }
@@ -102,8 +103,16 @@ namespace SoulBind.UI
             _vesselImage = FillImage(vesselFill);
             _corruptionImage = FillImage(corruptionFill);
             _soulsImage = FillImage(_soulsFill);
+            // White lead / drain trails and number pops. The pops live on the bar, so they disappear with it when
+            // the HUD art takes over (ApostleHudArt does the same job itself).
             if (vesselFill != null)
-                _corruptionBadge = ApostleBarStatus.Create((RectTransform)vesselFill.parent, "CORRUPTED",
+                _vesselTrail = BarTrail.Attach(gameObject, vesselFill, _vesselImage, (RectTransform)vesselFill.parent,
+                    BarTrail.HealPopColor, popOnLoss: true);
+            if (_soulsFill != null)
+                _soulsTrail = BarTrail.Attach(gameObject, _soulsFill, _soulsImage, (RectTransform)_soulsFill.parent,
+                    BarTrail.SoulPopColor, popOnLoss: false);
+            if (vesselFill != null)
+                _corruptionBadge =ApostleBarStatus.Create((RectTransform)vesselFill.parent, "CORRUPTED",
                     ApostleBarStatus.CorruptedTint, 68f, 16f);
             if (_soulsFill != null)
                 _soulLockBadge = ApostleBarStatus.Create((RectTransform)_soulsFill.parent, "LOCK", UiKit.GoldBright, 38f, 16f);
@@ -306,12 +315,15 @@ namespace SoulBind.UI
             int souls = SoulBind.Managers.StrikeDisplay.ShownSouls(apostle);
             int defense = SoulBind.Managers.StrikeDisplay.ShownDefense(apostle);
             ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
-            SetFill(vesselFill, _vesselImage, healthEnd);
-            ApostleHealthDisplay.ShowShield(_shieldFill, vesselFill, healthEnd, shieldEnd);
+            if (_vesselTrail != null)
+                _vesselTrail.Set(healthEnd, vessel);
+            else
+                SetFill(vesselFill, _vesselImage, healthEnd);
+            ApostleHealthDisplay.ShowShield(_shieldFill, vesselFill, healthEnd, shieldEnd, defense);
             ApostleBarStatus.Show(_corruptionBadge, !apostle.IsEliminated && apostle.IsCorrupted);
             ApostleBarStatus.Show(_soulLockBadge, !apostle.IsEliminated && apostle.IsSoullocked);
             if (vesselText != null)
-                vesselText.text = $"Vessel {vessel}/{GameConstants.MaxVessel}{ApostleHealthDisplay.ShieldAmount(defense)}";
+                vesselText.text = $"Vessel {vessel}/{GameConstants.MaxVessel}"; // the shield number is on the bar
 
             SetFill(corruptionFill, _corruptionImage, (float)apostle.Corruption / GameConstants.MaxCorruption);
             if (corruptionFillImage != null && KeepsGameColours(corruptionFillImage))
@@ -320,7 +332,10 @@ namespace SoulBind.UI
                 corruptionText.text = apostle.IsCorrupted ? $"Corruption {apostle.Corruption}  CORRUPTED"
                                                           : $"Corruption {apostle.Corruption}";
 
-            SetFill(_soulsFill, _soulsImage, (float)souls / GameConstants.SoulsToAwaken);
+            if (_soulsTrail != null)
+                _soulsTrail.Set((float)souls / GameConstants.SoulsToAwaken, souls);
+            else
+                SetFill(_soulsFill, _soulsImage, (float)souls / GameConstants.SoulsToAwaken);
             if (_soulsText != null)
                 _soulsText.text = $"Souls {souls}/{GameConstants.SoulsToAwaken}";
 

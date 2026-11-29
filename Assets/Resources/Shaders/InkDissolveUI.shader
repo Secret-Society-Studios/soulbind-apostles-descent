@@ -28,6 +28,14 @@ Shader "SoulBind/InkDissolveUI"
         _Softness ("Edge softness", Range(0.001,0.2)) = 0.015
         // Quad width / height, so the blobs are round instead of stretched on a wide button.
         _Aspect ("Aspect", Float) = 4
+
+        // Glowing ember line along the ink's torn edge, so the time left reads at a glance. ActionBar sets
+        // the colour (UiKit gold) and pulses the strength in the warning seconds.
+        _RimColor ("Rim colour", Color) = (1, 0.86, 0.5, 1)
+        _RimWidth ("Rim width (0..1 across the button)", Range(0.005,0.2)) = 0.04
+        _RimStrength ("Rim strength", Range(0,1)) = 0.9
+        // A faint white sheen over the part that is still clear, for contrast against the ink.
+        _Lift ("Clear-part lift", Range(0,0.3)) = 0.06
     }
 
     SubShader
@@ -100,6 +108,10 @@ Shader "SoulBind/InkDissolveUI"
             float _Speed;
             float _Softness;
             float _Aspect;
+            fixed4 _RimColor;
+            float _RimWidth;
+            float _RimStrength;
+            float _Lift;
 
             v2f vert(appdata_t v)
             {
@@ -147,6 +159,14 @@ Shader "SoulBind/InkDissolveUI"
                 return v / 0.875;
             }
 
+            // Standard "over" blend of two non-premultiplied colours, so the sheen, the ink and the rim stack.
+            float4 overColor(float4 src, float4 dst)
+            {
+                float a = src.a + dst.a * (1.0 - src.a);
+                float3 rgb = (src.rgb * src.a + dst.rgb * dst.a * (1.0 - src.a)) / max(a, 0.0001);
+                return float4(rgb, a);
+            }
+
             fixed4 frag(v2f IN) : SV_Target
             {
                 float u = IN.texcoord.x;
@@ -163,6 +183,22 @@ Shader "SoulBind/InkDissolveUI"
 
                 half4 c = (tex2D(_MainTex, IN.texcoord) + _TextureSampleAdd) * IN.color;
                 c.a *= coverage;
+
+                // No rim or sheen at full time: the edge sits just off the right side then.
+                float gate = 1.0 - smoothstep(0.97, 1.0, _Progress);
+
+                // Glow peaks on the edge (d = 0): long falloff on the clear side, short bright line on the ink.
+                float rw = max(_RimWidth, 0.0001);
+                float ahead = pow(saturate(1.0 + min(d, 0.0) / rw), 2.0);
+                float inside = saturate(1.0 - max(d, 0.0) / (rw * 0.35));
+                float glow = min(ahead, inside);
+                float hot = glow * glow * glow * glow;
+                float3 rimRgb = lerp(_RimColor.rgb, float3(1.0, 1.0, 1.0), hot * 0.55);
+
+                float4 layer = float4(1.0, 1.0, 1.0, _Lift * (1.0 - coverage) * gate);
+                layer = overColor(float4(c.rgb, c.a), layer);
+                layer = overColor(float4(rimRgb, saturate(glow * _RimStrength * gate)), layer);
+                c = half4(layer);
 
                 #ifdef UNITY_UI_CLIP_RECT
                 c.a *= UnityGet2DClipping(IN.worldPosition.xy, _ClipRect);

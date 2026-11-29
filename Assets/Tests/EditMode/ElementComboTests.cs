@@ -172,11 +172,11 @@ namespace SoulBind.Tests.EditMode
         {
             Match match = MatchWithHand(2, ArcanaId.HighPriestess, ArcanaId.Hermit, ArcanaId.Fool, ArcanaId.Fool, ArcanaId.Fool);
             ApostleState player = match.CurrentApostle;
-            Play(match, ArcanaId.HighPriestess); // hand 5 - 1 + 1 drawn
+            Play(match, ArcanaId.HighPriestess); // hand 5 - 1 (its extra card comes at the end of the turn)
             int remaining = match.CurrentCapacity.Remaining;
 
             Assert.AreEqual(CardPlayResult.ComboTargetRequired, match.PlayCard(ArcanaId.Hermit, 0));
-            Assert.AreEqual(5, match.GetHand(player.Id).Count, "Nothing changed");
+            Assert.AreEqual(4, match.GetHand(player.Id).Count, "Nothing changed");
             Assert.AreEqual(remaining, match.CurrentCapacity.Remaining);
             Assert.IsFalse(match.IsComboTriggered(Element.Nocturne));
         }

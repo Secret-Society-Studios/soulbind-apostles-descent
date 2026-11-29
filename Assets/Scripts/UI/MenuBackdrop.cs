@@ -18,8 +18,14 @@ namespace SoulBind.UI
         private const float DriftSeconds = 40f; // one full sway, left and back
         private const float DriftShare = 0.03f; // of the picture's width
 
+        private const float ShimmerSpeed = 0.15f;
+        private static readonly int ShimmerSpeedId = Shader.PropertyToID("_Speed");
+
         private RenderTexture _blurred;
         private RectTransform _picture;
+        private Material _lava;
+        private bool _shimmerAnimated = true;
+        private MenuAmbience _ambience;
         private readonly Image[] _ash = new Image[28];
         private readonly Vector2[] _ashOrigins = new Vector2[28];
 
@@ -72,10 +78,30 @@ namespace SoulBind.UI
             image.texture = _blurred;
             image.raycastTarget = false;
 
+            // The lava shimmer shader; if it's missing or unsupported the default material stays.
+            Shader shimmer = Resources.Load<Shader>("Shaders/MenuLavaShimmerUI");
+            if (shimmer != null && shimmer.isSupported)
+            {
+                _lava = new Material(shimmer);
+                image.material = _lava;
+                ApplyShimmerSpeed(GraphicsQuality.AnimateUi);
+            }
+
             RectTransform shade = UiKit.Stretch(UiKit.CreateRect("Dim", transform));
             Image cover = shade.gameObject.AddComponent<Image>();
             cover.color = new Color(dim.r, dim.g, dim.b, Dim);
             cover.raycastTarget = false;
+
+            // After the dim layer, so the moonlight and embers aren't darkened with the picture.
+            _ambience = MenuAmbience.Create((RectTransform)transform, _picture);
+        }
+
+        private void ApplyShimmerSpeed(bool animate)
+        {
+            if (_lava == null)
+                return;
+            _lava.SetFloat(ShimmerSpeedId, animate ? ShimmerSpeed : 0f);
+            _shimmerAnimated = animate;
         }
 
         private static RenderTexture Blur(Sprite art)
@@ -133,6 +159,10 @@ namespace SoulBind.UI
                 float sway = Mathf.Sin(time * Mathf.PI * 2f / DriftSeconds);
                 _picture.anchoredPosition = new Vector2(sway * DriftShare * _picture.rect.width, 0f);
             }
+            if (_lava != null && _shimmerAnimated != GraphicsQuality.AnimateUi)
+                ApplyShimmerSpeed(GraphicsQuality.AnimateUi);
+            if (_ambience != null)
+                _ambience.Tick();
             for (int i = 0; i < _ash.Length; i++)
             {
                 Image mote = _ash[i];
@@ -152,6 +182,8 @@ namespace SoulBind.UI
 
         private void OnDestroy()
         {
+            if (_lava != null)
+                Destroy(_lava);
             if (_blurred == null)
                 return;
             _blurred.Release();

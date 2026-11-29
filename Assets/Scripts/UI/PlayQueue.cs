@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SoulBind.Core;
 using SoulBind.Managers;
 using SoulBind.Utility;
@@ -53,7 +54,6 @@ namespace SoulBind.UI
             public Image Edge;
             public Image ElementIcon;
             public CardBody Card;
-            public CombatCardGlow CombatGlow;
             public Vector2 RestPosition;
             public TMP_Text Number;
             public TMP_Text Name;
@@ -61,6 +61,7 @@ namespace SoulBind.UI
             public GameObject ComboTag;
             public Image ComboTagImage;
             public Button Back;
+            public GameObject PreMoveShade; // dims a staged pre-move and carries its tag
         }
 
         private sealed class Chip
@@ -327,7 +328,6 @@ namespace SoulBind.UI
             row.Stats.color = SubText;
             // Use the same full card renderer as the hand, over the missing-art fallback.
             row.Card = CardBody.Create(row.Rect, row.Rect.childCount);
-            row.CombatGlow = new CombatCardGlow(row.Rect);
 
             // COMBO tag on the right edge, only on cards whose combo is active.
             RectTransform tag = NewRect("ComboTag", row.Rect);
@@ -340,12 +340,30 @@ namespace SoulBind.UI
             Stretch(tagText.rectTransform);
             tagText.alignment = TextAlignmentOptions.Center;
             row.ComboTag = tag.gameObject;
+
+            // A staged pre-move (not played yet): a dark veil over the card and a PRE-MOVE tag. A veil rather than
+            // a CanvasGroup fade, because dragging a row already drives the row's CanvasGroup alpha.
+            RectTransform shade = NewRect("PreMoveShade", row.Rect);
+            Stretch(shade);
+            Image shadeImage = AddImage(shade.gameObject);
+            shadeImage.color = new Color(0.04f, 0.03f, 0.07f, 0.55f);
+            UiKit.Round(shadeImage, 16f);
+            RectTransform preTag = NewRect("PreMoveTag", shade);
+            preTag.anchorMin = preTag.anchorMax = new Vector2(0.5f, 0.5f);
+            preTag.sizeDelta = new Vector2(150f, 30f);
+            AddImage(preTag.gameObject).color = new Color(0.08f, 0.06f, 0.10f, 0.92f);
+            TMP_Text preText = NewText("Text", preTag, "PRE-MOVE", 16f, FontStyles.Bold);
+            Stretch(preText.rectTransform);
+            preText.alignment = TextAlignmentOptions.Center;
+            preText.color = GothicTheme.GoldBright;
+            row.PreMoveShade = shade.gameObject;
             return row;
         }
 
         public void DropRow(int from, PointerEventData data, RectTransform draggedRow)
         {
-            if (!_controller.IsLocalTurn) return;
+            // Staged pre-moves can be reordered or dragged back while an opponent plays.
+            if (!_controller.IsLocalTurn && !_controller.HasPreMoves) return;
             for (int i = _rows.Length - 1; i >= 0; i--)
                 if (_rows[i].Rect.gameObject.activeInHierarchy &&
                     RectTransformUtility.RectangleContainsScreenPoint(_rows[i].Rect, data.position, data.pressEventCamera))
@@ -397,7 +415,7 @@ namespace SoulBind.UI
 
         private void LateUpdate()
         {
-            float backdropTarget = _shownCount > 0 || _dragging ? 1f : EmptyBackdropAlpha;
+            float backdropTarget = _shownCount > 0 || _controller.HasPreMoves || _dragging ? 1f : EmptyBackdropAlpha;
             _backdropGroup.alpha = Mathf.MoveTowards(_backdropGroup.alpha, backdropTarget,
                 Time.unscaledDeltaTime / BackdropFadeSeconds * (1f - EmptyBackdropAlpha));
             if (_shownPalette != BoardView.ColorVision)
@@ -424,7 +442,7 @@ namespace SoulBind.UI
             bool visible = match != null && !match.IsOver && match.CurrentApostle != null;
             _root.gameObject.SetActive(visible);
             if (_summary != null)
-                _summary.gameObject.SetActive(visible && match.AttackCards.Count > 0);
+                _summary.gameObject.SetActive(visible && (match.AttackCards.Count > 0 || _controller.HasPreMoves));
             if (!visible)
             {
                 _shownMatch = null;
@@ -434,6 +452,10 @@ namespace SoulBind.UI
             bool yours = match.CurrentApostle.Id == _controller.ViewerId;
             bool engaged = match.Engagement == EngagementState.Engaged;
             var cards = match.AttackCards;
+            // Staged pre-moves follow the real queued cards. While an opponent plays, they replace the opponent's
+            // stack (which the hand animations already show), so the rows are unambiguous.
+            IReadOnlyList<ArcanaId> staged = _controller.PreMoves;
+            int realCount = yours || staged.Count == 0 ? cards.Count : 0;
             int owner = match.CurrentApostle.Id;
             if (yours && _shownMatch == match && owner == _shownOwner)
             {
@@ -445,7 +467,7 @@ namespace SoulBind.UI
             _shownOwner = owner;
             _shownCount = cards.Count;
             _shownEngaged = engaged;
-            int shown = Mathf.Min(cards.Count, MaxRows);
+            int shown = Mathf.Min(realCount + staged.Count, MaxRows);
             // Always shown during a match, like the discard pile's empty slot, so the queue's spot is known
             // before the first card goes in.
             _backdrop.gameObject.SetActive(true);
@@ -460,11 +482,13 @@ namespace SoulBind.UI
                 row.Rect.gameObject.SetActive(used);
                 if (!used)
                     continue;
-                CardDefinition card = CardCatalog.Get(cards[i]);
-                attack += CardAttack.Of(cards[i]);
+                bool preMove = i >= realCount;
+                ArcanaId id = preMove ? staged[i - realCount] : cards[i];
+                CardDefinition card = CardCatalog.Get(id);
+                attack += CardAttack.Of(id);
                 defense += card.Defense;
-                ShowRow(row, i, card, CardAttack.Of(cards[i]), match.IsComboTriggered(card.Element));
-                row.Back.interactable = yours && _controller.IsLocalTurn;
+                ShowRow(row, i, card, CardAttack.Of(id), !preMove && match.IsComboTriggered(card.Element), preMove);
+                row.Back.interactable = preMove || (yours && _controller.IsLocalTurn);
                 Place(row.Rect, Pad + (inner - CardWidth) / 2f + (i % 2 == 0 ? -8f : 8f),
                     VerticalPad + (shown - 1 - i) * step, CardWidth, RowHeight);
                 row.RestPosition = row.Rect.anchoredPosition;
@@ -473,7 +497,11 @@ namespace SoulBind.UI
             if (shown > 0 && _summary != null)
             {
                 // ATK and DEF only: CAP was dropped from the button (the capacity bar already shows what's spent).
-                int shownAttack = engaged ? match.PendingAttack : attack;
+                // Engaged: the pending ATK already counts the real cards, so add only the staged ones.
+                int stagedAttack = 0;
+                for (int i = 0; i < staged.Count; i++)
+                    stagedAttack += CardAttack.Of(staged[i]);
+                int shownAttack = engaged && yours ? match.PendingAttack + stagedAttack : attack;
                 _total.text = $"<color=#E75A60>ATK {shownAttack}</color>  <color=#6DB8D2>DEF {defense}</color>";
                 string plain = $"ATK {shownAttack}  DEF {defense}";
                 for (int i = 0; i < _totalOutline.Length; i++)
@@ -490,8 +518,9 @@ namespace SoulBind.UI
         }
 
         // Fills a row with a queued card's number, name and attack.
-        private static void ShowRow(Row row, int index, CardDefinition card, int attack, bool combo)
+        private static void ShowRow(Row row, int index, CardDefinition card, int attack, bool combo, bool preMove)
         {
+            row.PreMoveShade.SetActive(preMove);
             Color element = BoardView.ElementIndicatorColor(card.Element);
             row.Number.text = $"STEP {index + 1} · {ElementNames[(int)card.Element]}";
             row.Number.color = element;
@@ -514,7 +543,6 @@ namespace SoulBind.UI
             row.Edge.color = element;
             row.ComboTag.SetActive(combo);
             row.ComboTagImage.color = element;
-            row.CombatGlow.Show(card);
         }
 
         // A counter appears once its element is played. A triggered combo gets a white ring.

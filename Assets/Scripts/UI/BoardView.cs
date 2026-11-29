@@ -943,6 +943,10 @@ namespace SoulBind.UI
             return tileScale * (2f * hexSize) / height;
         }
 
+        // The plain tile's art and colour, for the How to Play scenes (they draw the same floor as the map).
+        internal Sprite PlainTileArt => plainTileSprite;
+        internal Color PlainTileColor => tileColor;
+
         // The art for a special tile type.
         internal Sprite SpecialArt(SpecialTileType type)
         {
