@@ -50,6 +50,9 @@ namespace SoulBind.Online
         private double _startAt;
         private int _displayedStartSeconds = -1;
         private float _nextSnapshotRequest;
+        private float _lastHostSignal;          // when the last host timer ping arrived (client)
+        private bool _hostStalled;
+        private const float HostQuietSeconds = 5f; // the host pings about 4 times a second
 
         public override void OnNetworkSpawn()
         {
@@ -125,6 +128,7 @@ namespace SoulBind.Online
                 }
                 if (controller.IsWaitingForOnlineStart && _startAt > 0d)
                     ShowStartCountdown();
+                WatchHost();
                 return;
             }
             if (_started)
@@ -166,6 +170,37 @@ namespace SoulBind.Online
             ShowStartCountdown();
             if (NetworkManager.ServerTime.Time >= _startAt)
                 StartMatch();
+        }
+
+        // Client: the host's timer ping is a heartbeat (unreliable, about 4 a second, only while the match
+        // runs). When it goes quiet the host is most likely backgrounded: Android freezes the whole app,
+        // so the match stalls for everyone. We can't fix that from here, only tell the player why.
+        private void WatchHost()
+        {
+            if (!controller.IsOnlineClient)
+                return;
+            float now = Time.unscaledTime;
+            if (_lastHostSignal <= 0f)
+                _lastHostSignal = now;
+            bool quiet = now - _lastHostSignal > HostQuietSeconds;
+            if (quiet == _hostStalled)
+                return;
+            _hostStalled = quiet;
+            controller.SetHostStalled(quiet);
+        }
+
+        // Coming back from the background: the connection may have missed snapshots. Nothing is resent by
+        // itself, but the host's timer ping carries the latest snapshot number and already makes us ask
+        // for a missed one (see TimerRpc). This asks at once instead of waiting for the next ping.
+        // It reuses the existing request, so the host's flood limits and checks apply and the protocol
+        // version stays the same.
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused || !IsSpawned || IsServer || controller == null || !controller.IsOnlineClient)
+                return;
+            _lastHostSignal = Time.unscaledTime; // the quiet spell was ours, not the host's
+            _nextSnapshotRequest = Time.unscaledTime + 1f;
+            RequestSnapshotRpc(controller.LastReceivedSnapshotSequence);
         }
 
         [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
@@ -302,6 +337,7 @@ namespace SoulBind.Online
         {
             if (rpcParams.Receive.SenderClientId == NetworkManager.ServerClientId)
             {
+                _lastHostSignal = Time.unscaledTime;
                 controller.ReceiveHostTimer(key, limit, left, sampledAt, advancing);
                 if (sequence > controller.LastReceivedSnapshotSequence && Time.unscaledTime >= _nextSnapshotRequest)
                 {

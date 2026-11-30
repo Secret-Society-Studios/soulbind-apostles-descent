@@ -53,11 +53,11 @@ namespace SoulBind.UI
                 BuildSwatch(frame, i);
 
             TMP_Text note = Kit.Label(frame, "Note",
-                "Online, colours held by other players are unavailable.", 14f, Kit.Inter, Kit.Muted,
+                "Online, colours held by other players are unavailable.", Kit.Readable(14f), Kit.Inter, Kit.Muted,
                 TextAlignmentOptions.TopLeft);
             Kit.At(note.rectTransform, SwatchLeft, 516f, 3f * SwatchWidth + 2f * SwatchGap, 50f);
 
-            _avatarSaveStatus = Kit.Label(frame, "SaveStatus", "", 14f, Kit.Inter, Kit.Gold);
+            _avatarSaveStatus = Kit.Label(frame, "SaveStatus", "", Kit.Readable(14f), Kit.Inter, Kit.Gold);
             Kit.At(_avatarSaveStatus.rectTransform, SwatchLeft, 574f, 422f, 40f);
 
             ShowAvatarColor();
@@ -87,9 +87,9 @@ namespace SoulBind.UI
             disc.anchoredPosition = new Vector2(0f, -60f);
             _swatchDiscs[color] = disc;
             disc.GetComponent<Image>().raycastTarget = false;
-            TMP_Text name = Kit.Label(card, "Name", ApostleColors.PaletteName(color), 16f, Kit.InterSemiBold, Kit.Soft);
+            TMP_Text name = Kit.Label(card, "Name", ApostleColors.PaletteName(color), Kit.Readable(16f), Kit.InterSemiBold, Kit.Soft);
             _avatarColorLabels[color] = name;
-            Kit.At(name.rectTransform, 0f, 108f, SwatchWidth, 26f);
+            Kit.At(name.rectTransform, 0f, 102f, SwatchWidth, 44f);
 
             // Inside the frame's border, so the bright outline never sits outside the frame art.
             RectTransform mark = Kit.Box(card, "Picked", Color.clear, Kit.GoldBright, 6f, 3f);
@@ -141,8 +141,8 @@ namespace SoulBind.UI
                 Color c = ApostleColors.Palette(i);
                 c.a = available ? 1f : 0.3f;
                 disc.color = c;
-                _avatarColorLabels[i].text = ApostleColors.PaletteName(i) + (available ? "" : " (taken)");
-                _avatarColorLabels[i].fontSize = available ? 16f : 13f;
+                _avatarColorLabels[i].text = ApostleColors.PaletteName(i) + (available ? "" : "\n(taken)");
+                _avatarColorLabels[i].fontSize = Kit.Readable(available ? 16f : 13f);
             }
         }
 

@@ -262,14 +262,57 @@ namespace SoulBind.UI
             UiSounds.Click();
         }
 
-        // Esc closes the picker first, before anything under it.
-        private void UpdatePortraitPickerKeys()
+        // Esc, which is also Android's Back button in the Input System, closes the top-most open popup, one
+        // per press. With nothing open it steps back a screen, and on the main screen it asks to quit.
+        private void UpdateBackKey()
         {
-            if (_portraitPicker == null || !_portraitPicker.activeSelf)
+            if (StudioIntro.Showing)
                 return;
             UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                HandleBack();
+        }
+
+        // The popups are listed top first: the portrait picker draws over the profile page, and the quit and
+        // tutorial boxes are only reachable from the main screen.
+        private void HandleBack()
+        {
+            if (_portraitPicker != null && _portraitPicker.activeSelf)
                 ClosePortraitPicker();
+            else if (_quitPopup != null && _quitPopup.activeSelf)
+                CancelQuit();
+            else if (_tutorialPopup != null && _tutorialPopup.activeSelf)
+                CancelTutorial();
+            else if (_profilePopup != null && _profilePopup.activeSelf)
+                CloseProfile();
+            else
+                GoBackOneScreen();
+        }
+
+        // Does what the screen's own back button does.
+        private void GoBackOneScreen()
+        {
+            switch (_screen)
+            {
+                case Screen.Main:
+                    AskToQuit();
+                    break;
+                case Screen.Lobby:
+                    LeaveRoom();
+                    break;
+                case Screen.Avatar:
+                    if (!_savingLobbyColor)
+                        ShowScreen(_avatarFromLobby ? Screen.Lobby : Screen.Main);
+                    break;
+                case Screen.Settings:
+                    // Esc first cancels a key that is waiting to be bound.
+                    if (_settingsPanel == null || !_settingsPanel.CancelBindingWithEscape())
+                        ShowScreen(Screen.Main);
+                    break;
+                default:
+                    ShowScreen(Screen.Main);
+                    break;
+            }
         }
     }
 }

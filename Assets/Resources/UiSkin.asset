@@ -26,6 +26,9 @@ MonoBehaviour:
   apostleHudSoulIcon: {fileID: 21300000, guid: 58d2c57bb4b0d7f478af693f3e152649, type: 3}
   apostleHudCorruptionIcon: {fileID: 21300000, guid: c7305215de458f641b917a82fc7ae89e, type: 3}
   apostleHudDefenseIcon: {fileID: 21300000, guid: d79c52edd91318745804e78f768ac580, type: 3}
+  plateFrame: {fileID: 0}
+  plateSeatDiamond: {fileID: 0}
+  platePip: {fileID: 0}
   capacityPipLit: {fileID: 21300000, guid: f1ac2b8d841f4439a4d5eb3bbb810442, type: 3}
   capacityPipSpent: {fileID: 21300000, guid: 0c836fc334e54511910b6418c7bd1b0a, type: 3}
   capacityFrame: {fileID: 21300000, guid: b94cb322c614491aa28aa08c20d0037f, type: 3}
@@ -71,6 +74,9 @@ MonoBehaviour:
   gameMenuIcon: {fileID: 21300000, guid: c23800749008bca46a01845fa107b7bc, type: 3}
   gameHelpIcon: {fileID: 0}
   gameBanner: {fileID: 21300000, guid: 60562e7cb9b19234dbfc3c943ca3e2e1, type: 3}
+  phaseMedallion: {fileID: 0}
+  phaseRibbon: {fileID: 0}
+  phaseRibbonTail: {fileID: 0}
   unitySplashLogo: {fileID: 21300000, guid: 5a3b8ed306c5493095944312f66a4729, type: 3}
   studioVideo: {fileID: 0}
   studioLogo: {fileID: 21300000, guid: 30b17a2f917a5d54aaeabd413fda39bd, type: 3}

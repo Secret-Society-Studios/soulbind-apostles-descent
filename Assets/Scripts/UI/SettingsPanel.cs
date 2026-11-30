@@ -15,7 +15,7 @@ namespace SoulBind.UI
     {
         private const float RowHeight = 38f;
         private const float RowGap = 44f;
-        private const float LabelWidth = 182f;
+        private const float LabelWidth = 200f;
         private const float PageTop = 56f;
         private const float NoteGap = 4f;
         private const float NoteHeight = 72f;
@@ -43,8 +43,11 @@ namespace SoulBind.UI
             for (int i = 0; i < names.Length; i++)
             {
                 int tab = i;
-                _tabs[i] = Kit.Button(root, names[i], names[i], Kit.ButtonStyle.Secondary, () => ShowPage(tab), 15f,
+                _tabs[i] = Kit.Button(root, names[i], names[i], Kit.ButtonStyle.Secondary, () => ShowPage(tab), Kit.Readable(15f),
                     distinguishMenuStyles: true);
+                _tabs[i].enableAutoSizing = true; // "Accessibility" is the widest word and may need to shrink a little
+                _tabs[i].fontSizeMax = Kit.Readable(15f);
+                _tabs[i].fontSizeMin = 13f;
                 Kit.At((RectTransform)_tabs[i].transform.parent, i * (tabWidth + 6f), 0f, tabWidth, 40f);
                 _pages[i] = Kit.At(Kit.CreateRect(names[i] + "Page", root), 0f, PageTop, width, ContentHeight - PageTop);
             }
@@ -127,7 +130,7 @@ namespace SoulBind.UI
                 for (int i = 0; i < groups.Length; i++)
                 {
                     int index = i;
-                    tabs[i] = Kit.Button(page, labels[i], labels[i], Kit.ButtonStyle.Secondary, () => ShowControls(index), 15f);
+                    tabs[i] = Kit.Button(page, labels[i], labels[i], Kit.ButtonStyle.Secondary, () => ShowControls(index), Kit.Readable(15f));
                     Kit.At((RectTransform)tabs[i].transform.parent, i * (tabWidth + 6f), 0f, tabWidth, 34f);
                     groups[i] = Kit.At(Kit.CreateRect(labels[i] + "Group", page), 0f, 44f, width, 7f * RowGap);
                 }
@@ -246,7 +249,7 @@ namespace SoulBind.UI
             {
                 change();
                 Refresh();
-            }, 17f);
+            }, Kit.Readable(17f));
             Kit.At((RectTransform)label.transform.parent, LabelWidth + 12f, y, width - LabelWidth - 12f, height);
             _refresh.Add(() => label.text = read());
         }
@@ -260,7 +263,7 @@ namespace SoulBind.UI
                 y + RowHeight / 2f - 8f, width - LabelWidth - 82f);
             slider.minValue = min;
             slider.maxValue = max;
-            TMP_Text value = Kit.Label(page, name + "Value", "", 17f, Kit.InterSemiBold, Kit.Text, TextAlignmentOptions.Right);
+            TMP_Text value = Kit.Label(page, name + "Value", "", Kit.Readable(17f), Kit.InterSemiBold, Kit.Text, TextAlignmentOptions.Right);
             Kit.At(value.rectTransform, width - 64f, y, 64f, RowHeight);
             slider.onValueChanged.AddListener(v =>
             {
@@ -276,7 +279,7 @@ namespace SoulBind.UI
 
         private void Note(RectTransform page, int row, float width, Func<string> read)
         {
-            TMP_Text note = Kit.Label(page, "Help", "", 16f, Kit.Inter, Kit.Soft, TextAlignmentOptions.TopLeft);
+            TMP_Text note = Kit.Label(page, "Help", "", Kit.Readable(16f), Kit.Inter, Kit.Soft, TextAlignmentOptions.TopLeft);
             note.textWrappingMode = TextWrappingModes.Normal;
             Kit.At(note.rectTransform, 0f, row * RowGap + NoteGap, width, NoteHeight);
             _refresh.Add(() => note.text = read());
@@ -304,7 +307,7 @@ namespace SoulBind.UI
 
         private static void RowLabel(RectTransform root, string name, float y, float height = RowHeight)
         {
-            TMP_Text label = Kit.Label(root, name + "Label", name, 17f, Kit.InterSemiBold, Kit.Soft, TextAlignmentOptions.Left);
+            TMP_Text label = Kit.Label(root, name + "Label", name, Kit.Readable(17f), Kit.InterSemiBold, Kit.Soft, TextAlignmentOptions.Left);
             Kit.At(label.rectTransform, 0f, y, LabelWidth, height);
         }
 

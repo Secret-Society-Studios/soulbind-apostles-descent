@@ -203,7 +203,7 @@ namespace SoulBind.Core
                     NoteHand(match, actor, tally);
 
                 BotAction action = bot.Decide(match);
-                bool isPlay = action.Kind == BotActionKind.PlayCard && actor > 0;
+                bool isPlay = (action.Kind == BotActionKind.PlayCard || action.Kind == BotActionKind.QueueCard) && actor > 0;
                 Element element = isPlay ? CardCatalog.Get(action.Card).Element : default;
                 // One short of the combo before this card means this card triggers it.
                 bool completesCombo = isPlay

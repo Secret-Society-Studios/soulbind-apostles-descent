@@ -667,8 +667,39 @@ namespace SoulBind.Online
 
         // ---------- Setup ----------
 
-        // Starts Unity Services and signs in anonymously, once.
-        private static async Task SignInAsync()
+        private static Task _signIn;
+
+        // Domain reload is off, so a finished or failed sign-in from the last play session must not linger.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSignIn() => _signIn = null;
+
+        // Starts Unity Services and signs in anonymously, once. Callers that arrive while a sign-in is
+        // running (host and room list at the same moment) wait for that one instead of starting a second,
+        // which would throw. A failure clears it so the next try starts fresh.
+        private static Task SignInAsync()
+        {
+            if (_signIn != null)
+                return _signIn;
+            Task started = RunSignInAsync();
+            // Already finished (e.g. signed in already): nothing to share, and its finally has run before this line.
+            if (!started.IsCompleted)
+                _signIn = started;
+            return started;
+        }
+
+        private static async Task RunSignInAsync()
+        {
+            try
+            {
+                await SignInCoreAsync();
+            }
+            finally
+            {
+                _signIn = null; // success is remembered by IsSignedIn; failure may be retried
+            }
+        }
+
+        private static async Task SignInCoreAsync()
         {
             if (UnityServices.State == ServicesInitializationState.Uninitialized)
                 await UnityServices.InitializeAsync();
@@ -760,7 +791,12 @@ namespace SoulBind.Online
             Debug.LogWarning("OnlineSession: " + LastMessage);
             Leave();
             if (SceneManager.GetActiveScene().buildIndex != 0)
+            {
+                // A dropped host or connection isn't this player's fault, so the match is neither a loss now
+                // nor on the next launch.
+                PlayerProfile.ClearMatchInProgress();
                 SceneManager.LoadScene(0);
+            }
         }
 
         private void OnDestroy()

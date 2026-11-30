@@ -137,6 +137,7 @@ namespace SoulBind.UI
 
         // Called every frame in the room. Reads the room twice a second and only redraws on a change.
         private bool _seatAnnounced;
+        private bool _waitingAnnounced;
 
         private void ShowLobby(OnlineSession session, bool force)
         {
@@ -161,6 +162,13 @@ namespace SoulBind.UI
             }
             // Players who joined learn the seat count from the host's room settings.
             int seats = session.IsHost ? _players : Mathf.Max(joined, session.SeatCount);
+
+            // The host waits for the rest of the table: said once, so it never nags while seats fill.
+            if (!_waitingAnnounced && session.IsHost && !session.IsStarting && joined < seats)
+            {
+                _waitingAnnounced = true;
+                Managers.Narrator.Say(Managers.NarratorLine.WaitingForApostles);
+            }
 
             // Skip the redraw when nothing that is shown has changed.
             _lobbyKey.Clear();
@@ -228,8 +236,8 @@ namespace SoulBind.UI
             _readyButton.interactable = !_savingReady && !session.IsStarting && !session.MatchStarted;
             _readyLabel.text = _savingReady ? "Saving…" : session.LocalReady ? "Unready" : "Ready";
             _lobbyHint.text = host
-                ? "Share the code. Players who join take the next open seat, in their own colour if it is free."
-                : "The host picks the number of Apostles and starts the match.";
+                ? "Share the code to invite players."
+                : "The host starts the match.";
         }
 
         // One seat card: a player who joined (in join order), or an open seat a bot will take.
@@ -321,10 +329,10 @@ namespace SoulBind.UI
             _lobbyScreen = frame.gameObject;
             BuildBackButton(frame, LeaveRoom);
 
-            TMP_Text codeLabel = Kit.Label(frame, "CodeLabel", "ROOM CODE", 13f, Kit.Inter, Kit.Muted,
+            TMP_Text codeLabel = Kit.Label(frame, "CodeLabel", "ROOM CODE", Kit.Readable(13f), Kit.Inter, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(codeLabel.rectTransform, 128f, 38f, 300f, 18f);
-            codeLabel.characterSpacing = 20f;
+            Kit.At(codeLabel.rectTransform, 128f, 34f, 300f, 24f);
+            codeLabel.characterSpacing = 12f;
             _lobbyCode = Kit.Label(frame, "Code", "", 44f, Kit.DisplayHeavy, Kit.Title, TextAlignmentOptions.Left);
             Kit.At(_lobbyCode.rectTransform, 128f, 56f, 270f, 54f);
             _lobbyCode.characterSpacing = 2f;
@@ -333,7 +341,7 @@ namespace SoulBind.UI
             _lobbyCode.fontSizeMax = 44f;
             _lobbyCode.textWrappingMode = TextWrappingModes.NoWrap;
             _lobbyCode.overflowMode = TextOverflowModes.Ellipsis;
-            _copyLabel = Kit.Button(frame, "Copy", "Copy", Kit.ButtonStyle.Secondary, CopyCode, 16f, 8f,
+            _copyLabel = Kit.Button(frame, "Copy", "Copy", Kit.ButtonStyle.Secondary, CopyCode, Kit.Readable(16f), 8f,
                 distinguishMenuStyles: true);
             Kit.At((RectTransform)_copyLabel.transform.parent, 408f, 62f, 100f, 44f);
             _lobbyName = Kit.Label(frame, "RoomName", "", 19f, Kit.Display, Kit.Text, TextAlignmentOptions.Left);
@@ -344,8 +352,8 @@ namespace SoulBind.UI
 
             _seatsTaken = Kit.Label(frame, "SeatsTaken", "", 22f, Kit.Display, Kit.Text, TextAlignmentOptions.Right);
             Kit.At(_seatsTaken.rectTransform, 724f, 46f, 500f, 30f);
-            _seatsHint = Kit.Label(frame, "SeatsHint", "", 13f, Kit.Inter, Kit.Muted, TextAlignmentOptions.Right);
-            Kit.At(_seatsHint.rectTransform, 724f, 82f, 500f, 20f);
+            _seatsHint = Kit.Label(frame, "SeatsHint", "", Kit.Readable(13f), Kit.Inter, Kit.Muted, TextAlignmentOptions.Right);
+            Kit.At(_seatsHint.rectTransform, 664f, 80f, 560f, 28f);
 
             // Seats: two columns, three rows.
             for (int i = 0; i < _seatCards.Length; i++)
@@ -445,19 +453,19 @@ namespace SoulBind.UI
             Kit.Stretch(card.Initial.rectTransform);
 
             card.Name = Kit.Label(rect, "Name", "", 18f, Kit.InterBold, Kit.Text, TextAlignmentOptions.Left);
-            Kit.At(card.Name.rectTransform, 104f, 42f, 180f, 26f);
+            Kit.At(card.Name.rectTransform, 104f, 42f, 165f, 26f);
             card.Name.textWrappingMode = TextWrappingModes.NoWrap;
             card.Name.overflowMode = TextOverflowModes.Ellipsis;
-            card.Role = Kit.Label(rect, "Role", "", 13f, Kit.Inter, Kit.Muted, TextAlignmentOptions.Left);
-            Kit.At(card.Role.rectTransform, 104f, 72f, 190f, 34f);
+            card.Role = Kit.Label(rect, "Role", "", Kit.Readable(13f), Kit.Inter, Kit.Muted, TextAlignmentOptions.Left);
+            Kit.At(card.Role.rectTransform, 104f, 72f, 270f, 56f);
 
             RectTransform tag = Kit.Box(rect, "Tag", Kit.OpenFill, Color.clear, 6f);
-            Kit.At(tag, 295f, 57f, 70f, 26f);
+            Kit.At(tag, 275f, 40f, 100f, 30f);
             card.TagFill = tag.GetComponent<Image>();
             card.TagFill.raycastTarget = false;
-            card.Tag = Kit.Label(tag, "Text", "", 12f, Kit.InterBold, Kit.Muted);
+            card.Tag = Kit.Label(tag, "Text", "", Kit.Readable(12f), Kit.InterBold, Kit.Muted);
             Kit.Stretch(card.Tag.rectTransform);
-            card.Tag.characterSpacing = 10f;
+            card.Tag.characterSpacing = 6f;
 
             rect.GetComponent<Image>().raycastTarget = false;
             return card;
@@ -491,29 +499,30 @@ namespace SoulBind.UI
             Kit.Divider(panel, 26f, 214f, 278f);
             RectTransform timer = Kit.At(Kit.CreateRect("TimerOptions", panel), 26f, 220f, 278f, 36f);
             _lobbyTimerOptions = timer.gameObject;
-            TMP_Text timerLabel = Kit.Label(timer, "Label", "Turn timer", 15f, Kit.Inter, Kit.Muted, TextAlignmentOptions.Left);
+            TMP_Text timerLabel = Kit.Label(timer, "Label", "Timer", Kit.Readable(15f), Kit.Inter, Kit.Muted, TextAlignmentOptions.Left);
             Kit.At(timerLabel.rectTransform, 0f, 0f, 104f, 36f);
             for (int i = 0; i < OnlineTurnDurations.Length; i++)
             {
                 int seconds = OnlineTurnDurations[i];
                 TMP_Text choice = Kit.Button(timer, $"Timer{seconds}", $"{seconds}s", Kit.ButtonStyle.Secondary,
-                    () => SelectOnlineTurnSeconds(seconds), 15f, distinguishMenuStyles: true);
+                    () => SelectOnlineTurnSeconds(seconds), Kit.Readable(15f), distinguishMenuStyles: true);
                 Kit.At((RectTransform)choice.transform.parent, 104f + 60f * i, 0f, 54f, 36f);
                 _lobbyTimerChoices[i] = choice;
             }
             SelectOnlineTurnSeconds(_onlineTurnSeconds);
-            _lobbyHint = Kit.Label(panel, "Hint", "", 13f, Kit.Inter, Kit.Muted, TextAlignmentOptions.TopLeft);
-            Kit.At(_lobbyHint.rectTransform, 26f, 262f, 278f, 32f);
-            _lobbyStatus = Kit.Label(panel, "Status", "", 13f, Kit.Inter, Kit.Gold, TextAlignmentOptions.Left);
-            Kit.At(_lobbyStatus.rectTransform, 26f, 296f, 278f, 36f);
+            _lobbyHint = Kit.Label(panel, "Hint", "", Kit.Readable(13f), Kit.Inter, Kit.Muted, TextAlignmentOptions.TopLeft);
+            Kit.At(_lobbyHint.rectTransform, 26f, 258f, 278f, 44f);
+            _lobbyStatus = Kit.Label(panel, "Status", "", Kit.Readable(13f), Kit.Inter, Kit.Gold, TextAlignmentOptions.Left);
+            Kit.At(_lobbyStatus.rectTransform, 26f, 304f, 278f, 42f);
+            _lobbyStatus.overflowMode = TextOverflowModes.Ellipsis;
 
             TMP_Text start = Kit.Button(panel, "Start", "Start Match", Kit.ButtonStyle.Primary, StartOnline, 21f,
                 distinguishMenuStyles: true);
-            Kit.At((RectTransform)start.transform.parent, 26f, 340f, 278f, 60f);
+            Kit.At((RectTransform)start.transform.parent, 26f, 350f, 278f, 60f);
             _startButton = start.transform.parent.GetComponent<Button>();
-            TMP_Text leave = Kit.Button(panel, "Leave", "Leave room", Kit.ButtonStyle.Secondary, LeaveRoom, 15f,
+            TMP_Text leave = Kit.Button(panel, "Leave", "Leave room", Kit.ButtonStyle.Secondary, LeaveRoom, Kit.Readable(15f),
                 distinguishMenuStyles: true);
-            Kit.At((RectTransform)leave.transform.parent, 26f, 412f, 278f, 48f);
+            Kit.At((RectTransform)leave.transform.parent, 26f, 422f, 278f, 48f);
         }
 
         private void SelectOnlineTurnSeconds(int seconds)
@@ -532,12 +541,14 @@ namespace SoulBind.UI
         // "Label ........ value" across the panel. Returns the value's text.
         private static TMP_Text InfoRow(RectTransform panel, string label, float y)
         {
-            TMP_Text name = Kit.Label(panel, label + "Label", label, 15f, Kit.Inter, Kit.Muted,
+            TMP_Text name = Kit.Label(panel, label + "Label", label, Kit.Readable(15f), Kit.Inter, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(name.rectTransform, 26f, y, 150f, 22f);
-            TMP_Text value = Kit.Label(panel, label, "", 15f, Kit.InterSemiBold, Kit.Text,
+            Kit.At(name.rectTransform, 26f, y, 110f, 26f);
+            TMP_Text value = Kit.Label(panel, label, "", Kit.Readable(15f), Kit.InterSemiBold, Kit.Text,
                 TextAlignmentOptions.Right);
-            Kit.At(value.rectTransform, 154f, y, 150f, 22f);
+            Kit.At(value.rectTransform, 110f, y, 194f, 26f);
+            value.textWrappingMode = TextWrappingModes.NoWrap;
+            value.overflowMode = TextOverflowModes.Ellipsis;
             return value;
         }
     }

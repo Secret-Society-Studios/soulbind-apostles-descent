@@ -25,7 +25,7 @@ namespace SoulBind.UI
     /// and Leave Match. Leaving asks first.
     /// MatchHud creates it at runtime on its Canvas, so it needs no setup. Display only.
     /// </summary>
-    public sealed class MatchOverlay : MonoBehaviour
+    public sealed partial class MatchOverlay : MonoBehaviour
     {
         private const float BannerTime = 3.6f;  // at normal animation speed
         private const float BandOpenTime = 0.45f;
@@ -41,6 +41,7 @@ namespace SoulBind.UI
         private static readonly Color ButtonColor = UiKit.Inset;
 
         private MatchController _controller;
+        private PhaseBanner _phaseBanner;
 
         // Banners
         private CanvasGroup _bannerGroup;
@@ -107,6 +108,8 @@ namespace SoulBind.UI
             MatchOverlay overlay = go.AddComponent<MatchOverlay>();
             overlay._controller = controller;
             overlay.Build(rect);
+            // Built last, so it draws over the banners but under the menus (which have their own canvases).
+            overlay._phaseBanner = PhaseBanner.Create(rect, controller);
             UiKit.OnTop(go, 110);
             controller.StateChanged += overlay.Refresh;
             overlay.Refresh();
@@ -162,6 +165,8 @@ namespace SoulBind.UI
                 _endShown = false;
                 _lastTurnKey = TurnTimer.NoTurn; // so the first turn gets a banner too
                 _endScreenTimer = -1f;
+                _introWait = -1f;
+                _introTime = -1f;
                 _endScreen.SetActive(false);
                 _showResultButton.SetActive(false);
                 _outPanel.SetActive(false);
@@ -258,6 +263,11 @@ namespace SoulBind.UI
             {
                 int turnId = match.CurrentApostle.Id;
                 _turnBanner = turnId == viewer ? "Your turn" : $"{Name(turnId)}'s turn";
+                // Cards staged during the others' turns are still waiting; say so, or the player may not notice
+                // they carried over. It follows "Your turn" in the banner queue.
+                int staged = turnId == viewer ? _controller.PreMoves.Count : 0;
+                if (staged > 0)
+                    QueueBanner(staged == 1 ? "1 card staged" : $"{staged} cards staged");
                 if (!_bannerIsDeath)
                     _bannerTimer = 0f;
             }
@@ -371,6 +381,7 @@ namespace SoulBind.UI
             ReadPauseKey();
             UpdateBanner(Time.unscaledDeltaTime);
             UpdateGuide(Time.unscaledDeltaTime);
+            UpdateEndCardIntro(Time.unscaledDeltaTime);
 
             if (_showOutAt >= 0f && Time.time >= _showOutAt)
             {
@@ -492,6 +503,12 @@ namespace SoulBind.UI
         {
             if (_bannerTimer <= 0f)
             {
+                // The Phase banner goes first; "Your turn" and the rest wait until it has faded out.
+                if (_phaseBanner != null && _phaseBanner.IsBusy)
+                {
+                    _bannerGroup.alpha = 0f;
+                    return;
+                }
                 if (_bannerQueue.Count == 0 && _deathBannerQueue.Count == 0 && _turnBanner == null && !_corruptionBanner)
                 {
                     _bannerIsDeath = false;
@@ -543,71 +560,49 @@ namespace SoulBind.UI
                 return;
 
             _endShown = true;
-            GameAudio.PlayMusic(SoundLibrary.Current != null ? SoundLibrary.Current.ResultMusic : null);
+            // The Ascension track also plays over the result (the user's choice, 2026-11-29); the result slot is
+            // only a fallback. If it is already playing from an Awakening, PlayMusic keeps it going without a restart.
+            SoundLibrary sounds = SoundLibrary.Current;
+            AudioClip endMusic = sounds == null ? null
+                : sounds.AscensionMusic != null ? sounds.AscensionMusic : sounds.ResultMusic;
+            GameAudio.PlayMusic(endMusic, 1.5f);
             int viewer = _controller.ViewerId;
             int winner = match.WinnerId;
             bool youWon = winner != 0 && winner == viewer && _controller.BotsPlayOthers;
-            SoundLibrary sounds = SoundLibrary.Current;
             if (sounds != null)
                 GameAudio.PlaySfx(winner != 0 && winner == viewer ? sounds.Victory : sounds.Defeat);
 
+            string title, subtitle;
             switch (match.EndReason)
             {
                 case MatchEndReason.Ascension:
-                    _titleText.text = youWon ? "You Ascended!" : $"{Name(winner)} Ascends!";
-                    _subtitleText.text = youWon
+                    title = youWon ? "You Ascended" : $"{Name(winner)} Ascends!";
+                    subtitle = youWon
                         ? "You reached the Ascension tile while Awakened."
                         : $"{Name(winner)} reached the Ascension tile while Awakened.";
                     break;
                 case MatchEndReason.LastApostleStanding:
-                    _titleText.text = youWon ? "Victory!" : $"{Name(winner)} Wins!";
-                    _subtitleText.text = youWon
+                    title = youWon ? "Victory" : $"{Name(winner)} Wins!";
+                    subtitle = youWon
                         ? "You are the last Apostle standing."
                         : $"{Name(winner)} is the last Apostle standing.";
                     break;
                 default:
-                    _titleText.text = "No Survivors";
-                    _subtitleText.text = "The last Apostles fell together. Nobody wins.";
+                    title = "No Survivors";
+                    subtitle = "The last Apostles fell together. Nobody wins.";
                     break;
             }
             if (!youWon && winner != 0 && _controller.BotsPlayOthers)
-                _subtitleText.text += "  You were defeated.";
-            _titleText.color = youWon ? GoldColor : Color.white;
+                subtitle += "  You were defeated.";
 
-            _tableText.text = BuildSummary(match, viewer);
+            // The profile was saved on the state change that ended the match, so the card reads the new totals.
+            FillResultCard(match, viewer, winner, youWon, title, subtitle);
             // Main Menu only makes sense when the menu scene is in the build, before this one.
             _mainMenuButton.SetActive(SceneManager.GetActiveScene().buildIndex > 0);
             // Online, a new match starts from the room screen instead.
             _playAgainButton.SetActive(!_controller.IsOnline);
-            _endScreen.SetActive(true);
-            _showResultButton.SetActive(false);
-        }
-
-        // The result screen text: rounds, the winner and each Apostle's line.
-        private static string BuildSummary(Match match, int viewer)
-        {
-            var text = new StringBuilder(512);
-            text.Append("Rounds played: ").Append(match.Turns.RoundNumber)
-                .Append("    Phase ").Append(match.Turns.Phase).Append("\n\n");
-            text.Append("<mspace=0.6em>");
-            text.Append("Apostle       Vessel  Souls  Corruption\n");
-            IReadOnlyList<ApostleState> apostles = match.Battlefield.Apostles;
-            for (int i = 0; i < apostles.Count; i++)
-            {
-                ApostleState apostle = apostles[i];
-                string color = ColorUtility.ToHtmlStringRGB(ApostleColors.Get(apostle.Id));
-                string name = Fit(Name(apostle.Id), 11);
-                string status = apostle.Id == match.WinnerId ? "  winner" : apostle.IsEliminated ? "  out" : string.Empty;
-                if (apostle.Id == viewer)
-                    status += "  (you)";
-                text.Append("<color=#").Append(color).Append('>').Append(name.PadRight(12)).Append("</color>")
-                    .Append(apostle.Vessel.ToString().PadLeft(7))
-                    .Append(apostle.Souls.ToString().PadLeft(7))
-                    .Append(apostle.Corruption.ToString().PadLeft(12))
-                    .Append(status).Append('\n');
-            }
-            text.Append("</mspace>");
-            return text.ToString();
+            LayoutResultButtons();
+            PlayEndCardIntro();
         }
 
         // Reloads the match scene for a rematch.
@@ -630,7 +625,11 @@ namespace SoulBind.UI
         // The main menu is the first scene in the Build Settings.
         private void MainMenu()
         {
-            if (_controller != null) _controller.SetMenuPaused(false);
+            if (_controller != null)
+            {
+                _controller.RecordAbandon(); // no-op once the match is over, so the result screen's button is safe
+                _controller.SetMenuPaused(false);
+            }
             OnlineSession.LeaveIfActive();
             SceneManager.LoadScene("MainMenu");
         }
@@ -645,15 +644,13 @@ namespace SoulBind.UI
         // Brings the result screen back.
         private void ShowResultAgain()
         {
+            SnapCardIntro(); // no second entrance
             _endScreen.SetActive(true);
             _showResultButton.SetActive(false);
         }
 
         // The Apostle's player name.
         private static string Name(int id) => PlayerNames.Get(id);
-
-        // Cuts a long name so the result table stays lined up.
-        private static string Fit(string name, int max) => name.Length <= max ? name : name.Substring(0, max - 1) + ".";
 
         // The banner line for a Wheel of Fortune swap; card names only for the two players in it.
         private static string SwapText(CardSwap swap, int viewer)
@@ -772,23 +769,9 @@ namespace SoulBind.UI
             _endScreen = end.gameObject;
             UiKit.OnTop(_endScreen);
 
-            RectTransform panel = CreateRect("Panel", end);
-            panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
-            panel.sizeDelta = new Vector2(760f, 560f);
-            AddImage(panel, PanelColor, true);
-            GothicTheme.AddThemeFrame(panel, UiKit.Line);
-
-            _titleText = CreateText("Title", panel, 60f, FontStyles.Bold);
-            Row(_titleText.rectTransform, 30f, 80f);
-            _subtitleText = CreateText("Subtitle", panel, 24f, FontStyles.Normal);
-            Row(_subtitleText.rectTransform, 112f, 40f);
-            _tableText = CreateText("Summary", panel, 22f, FontStyles.Normal);
-            Row(_tableText.rectTransform, 170f, 280f);
-            _tableText.alignment = TextAlignmentOptions.Top;
-
-            _playAgainButton = CreateButton("PlayAgainButton", panel, "Play Again", new Vector2(-245f, 50f), PlayAgain);
-            CreateButton("ViewBoardButton", panel, "View Board", new Vector2(0f, 50f), ViewBoard);
-            _mainMenuButton = CreateButton("MainMenuButton", panel, "Main Menu", new Vector2(245f, 50f), MainMenu);
+            // The result card (MatchOverlay.ResultCard.cs) sets _titleText, _subtitleText, _tableText (now the
+            // profile strip) and the three buttons.
+            BuildResultCard(end);
             _endScreen.SetActive(false);
 
             // After View Board: a small button to bring the result back.

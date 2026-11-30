@@ -191,7 +191,7 @@ namespace SoulBind.UI
             _readableLayout = true;
             var rect = (RectTransform)transform;
             _hudArt = ApostleHudArt.Create(rect, ApostleId, ReadableSize.x,
-                colorStripe != null ? colorStripe.sprite : null, alwaysExpanded: true);
+                colorStripe != null ? colorStripe.sprite : null, alwaysExpanded: true, showSeat: true);
             var buffs = (RectTransform)_buffList.transform;
             buffs.pivot = new Vector2(0f, 1f);
             buffs.anchoredPosition = new Vector2(0f, -BuffListGap);

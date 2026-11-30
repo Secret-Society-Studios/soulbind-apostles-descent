@@ -2,7 +2,7 @@ id,event,line,priority,cooldown_s
 N_title_01,Title,"Welcome to SoulBind.",1,0
 N_title_02,Title,"Welcome, Apostle.",1,0
 N_lobby_01,Lobby,"Choose your seat.",1,0
-N_lobby_02,Lobby,"Waiting for Apostles.",1,0
+N_lobby_02,Lobby,"Waiting for Apostles.",1,20
 P7_pick_01,P7,"Choose your ground.",2,0
 G8_set_01,G8,"The board is set.",2,0
 G_start_01,MatchStart,"Let the descent begin.",3,0
@@ -45,3 +45,56 @@ G17_bot_01,G17,"A bot takes the seat.",2,0
 G17_left_01,G17,"An Apostle has left.",2,0
 TimerLow_01,TimeLow,"Time is running out.",5,0
 PlayerCorrupted_01,YouAreCorrupted,"You are corrupted.",5,0
+N_sealed_01,MatchStart,"The contract is sealed. Begin.",2,0
+G11_taken_01,G11,"Your turn is taken from you.",3,0
+G7_waiting_01,G7_Chooser,"The others are waiting. Choose.",5,0
+G7_phase2_01,G7_Phase2,"Phase two begins. (not recorded yet)",3,0
+G7_phase3_01,G7_Phase3,"Phase three begins. (not recorded yet)",3,0
+G7_final_01,G7_Final,"The final phase begins. (not recorded yet)",3,0
+C_firstblood_01,FirstBlood,"First blood. The descent has truly begun.",4,0
+C_newcard_01,NewCard,"A new card. A new fate.",1,25
+C_cast_01,CardCast,"The card is cast.",4,0
+C_handfull_01,HandFull,"Your hand is full. Choose wisely.",2,20
+C_deckthin_01,DeckThin,"The deck runs thin. Time is short.",3,999
+C_deckspent_01,DeckSpent,"The deck is spent. Only blades remain.",4,0
+C_steel_01,Combat,"Steel meets flesh.",2,8
+C_crushing_01,Combat,"A crushing blow.",3,8
+C_shieldup_01,Combat,"A shield rises against the dark.",2,10
+C_shieldbreak_01,Combat,"The shield shatters.",3,6
+C_failing_01,Combat,"Your vessel is failing.",4,30
+C_oneblow_01,Combat,"One more blow, and you fall.",5,30
+C_stillstands_01,Combat,"Not yet. The Apostle still stands.",3,20
+T_swap_01,Tiles,"Positions are traded. (not triggered yet)",3,0
+T_ground_01,Tiles,"New ground rises from the sea. (not triggered yet)",3,0
+T_sea_01,Tiles,"The sea burns beneath them. (not triggered yet)",3,0
+G4_deepen_01,G4,"The corruption deepens.",2,10
+G_corrupt10_02,Corrupt10,"Darkness has taken hold. There is no turning back.",4,0
+G12_nearly_01,G12,"Your souls are nearly enough. The Hex awaits.",3,30
+G12_overflow_01,G12,"Your souls overflow. Spend them, or lose them. (not triggered yet)",3,30
+G12_another_01,G12,"Another Apostle awakens. Stop them.",5,0
+G12_strikes_01,G12,"The Awakened strikes.",4,10
+P4_hex_01,P4,"The Hex accepts its master.",6,0
+G14_yours_01,G14,"The contract is yours. Ascend.",6,0
+G14_forfeit_01,G14,"Your soul is forfeit.",6,0
+A_fool_01,Arcana,"The Fool steps forward. Blindly, bravely.",4,0
+A_magician_01,Arcana,"The Magician bends the table to his will.",4,0
+A_priestess_01,Arcana,"The High Priestess sees what you hide.",4,0
+A_empress_01,Arcana,"The Empress gives. And the Empress remembers.",4,0
+A_emperor_01,Arcana,"The Emperor commands. None may refuse.",4,0
+A_hierophant_01,Arcana,"The Hierophant. Blessed by the Hierophant.",4,0
+A_lovers_01,Arcana,"The Lovers bind two fates as one.",4,0
+A_chariot_01,Arcana,"The Chariot charges. Stand aside, or be crushed.",4,0
+A_strength_01,Arcana,"Strength. Not rage, but will.",4,0
+A_hermit_01,Arcana,"The Hermit withdraws, and watches in the dark.",4,0
+A_wheel_01,Arcana,"The Wheel of Fortune. The Wheel turns.",4,0
+A_justice_01,Arcana,"Justice weighs every sin. The scales do not lie.",4,0
+A_hangedman_01,Arcana,"The Hanged Man gives up the world to see it clearly.",4,0
+A_death_01,Arcana,"Death arrives. No contract survives it.",4,0
+A_temperance_01,Arcana,"Temperance. Rest, and grow stronger.",4,0
+A_devil_01,Arcana,"The Devil offers a bargain. Your soul is the price.",4,0
+A_tower_01,Arcana,"The Tower falls. Nothing stands forever.",4,0
+A_star_01,Arcana,"The Star shines on the weary. Hope remains.",4,0
+A_moon_01,Arcana,"The Moon rises. Nothing is as it seems.",4,0
+A_sun_01,Arcana,"The Sun burns bright. Let the light judge you.",4,0
+A_judgement_01,Arcana,"Judgement. Judgement is passed.",4,0
+A_world_01,Arcana,"The World holds its breath. All others must wait.",4,0

@@ -91,6 +91,21 @@ namespace SoulBind.UI
         // Hot white-gold for the hit slash arc and sparks (drawn additively, so they glow). Mix with GoldBright.
         public static readonly Color HitSpark = new Color(1f, 0.96f, 0.82f);
 
+        // Opponent name plates ("gilded reliquary"): a sunken HP well with pips below it.
+        public static readonly Color PlateOutline = Hex(0x0A0606);       // outer line and the well's dark border
+        public static readonly Color HpTrack = Hex(0x2E0609);            // the empty part of the HP well
+        public static readonly Color HpHighlight = Hex(0xFF7A88);        // 2 px lit edge on the HP fill
+        public static readonly Color HpShade = Hex(0xA3182C);            // 2 px shaded edge on the HP fill
+        public static readonly Color CorruptedHighlight = Hex(0xE6C2FF);
+        public static readonly Color CorruptedShade = Hex(0x7A3FB8);
+        public static readonly Color ShieldHighlight = Hex(0xE4F4FF);
+        public static readonly Color ShieldShade = Hex(0x5A94BF);
+        public static readonly Color PlateTick = new Color(0.04f, 0.024f, 0.024f, 0.55f); // a line every 10 HP
+        public static readonly Color PipUnlit = Hex(0x2D2B27);
+        public static readonly Color PipUnlitTop = Hex(0x3A3732);
+        public static readonly Color PipCorruption = Hex(0x8E4FD6);
+        public static readonly Color PipCorruptionTop = Hex(0xC57DF6);
+
         public enum ButtonStyle
         {
             Primary,   // dark fill with bright gold emphasis: the main action
@@ -161,6 +176,18 @@ namespace SoulBind.UI
                 asset.name = font.name;
             return asset;
         }
+
+        // ---------- Readable text ----------
+
+        /// <summary>
+        /// The smallest font size for menu text, in design pixels. The readable-text rule is 26 effective px on
+        /// phones and 20 on desktop on the 1920x1080 canvas, and the 1280x720 design frame is drawn 1.5x bigger
+        /// than its numbers, so 17.5 and 13.5 design px come out at those sizes.
+        /// </summary>
+        public static float MinText => Application.isMobilePlatform ? 17.5f : 13.5f;
+
+        /// <summary>A font size raised to the readable minimum; bigger sizes are left as they are.</summary>
+        public static float Readable(float size) => Mathf.Max(size, MinText);
 
         // ---------- The design frame ----------
 

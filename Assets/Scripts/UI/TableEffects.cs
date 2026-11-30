@@ -15,7 +15,7 @@ namespace SoulBind.UI
     {
         private const int SmokeOrder = 8;   // over the board, under the pieces' shadows (10)
         private const int AuraOrder = 9;
-        private const int StrikeOrder = 60; // over the pieces
+        private const int StrikeOrder = 40; // over the pieces (14), under the name plates' HP bars (50)
 
         private sealed class Effect
         {
@@ -35,8 +35,8 @@ namespace SoulBind.UI
         private SpriteRenderer _aura;
         private readonly SpriteRenderer[] _defense = new SpriteRenderer[6];
         private readonly SpriteRenderer[] _defenseRing = new SpriteRenderer[6];
-        private const int RingOrder = 11; // over a flat disc's edge (10), under standing pieces
-        private const int PickOrder = 12;
+        private const int RingOrder = 11; // over a flat disc's edge (10), under standing pieces (14)
+        private const int PickOrder = 12; // also under standing pieces, or the ring paints across the robe
         private readonly SpriteRenderer[] _pick = new SpriteRenderer[6];
         private Color _pickColor;
         private readonly Color[] _defenseColor = new Color[6];

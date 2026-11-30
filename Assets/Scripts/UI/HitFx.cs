@@ -15,8 +15,9 @@ namespace SoulBind.UI
     /// </summary>
     public sealed class HitFx : MonoBehaviour
     {
-        private const int ArcOrder = 62;   // over the pieces (60) and the old slash (61)
-        private const int SparkOrder = 63;
+        // Over the pieces and the slash (40, 41), under the name plates (50) so the HP bars stay readable.
+        private const int ArcOrder = 42;
+        private const int SparkOrder = 43;
         private const int MaxArcs = 6;
         private const int MaxSparks = 48;
         private const float ArcInSeconds = 0.08f;

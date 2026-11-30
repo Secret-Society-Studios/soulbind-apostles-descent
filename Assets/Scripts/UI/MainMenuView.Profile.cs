@@ -32,8 +32,8 @@ namespace SoulBind.UI
 
         private static readonly string[] StatNames =
         {
-            "Matches", "Wins", "Win rate", "Best streak",
-            "Ascensions", "Cards played", "Combos", "Streak now"
+            "Matches", "Wins", "Win rate", "Best run",
+            "Ascended", "Cards", "Combos", "Streak"
         };
 
         // Builds the grid of profile stat boxes.
@@ -47,9 +47,9 @@ namespace SoulBind.UI
                 _statValues[i] = BuildStatTile(panel, StatNames[i], x, y, width);
             }
 
-            TMP_Text label = Kit.Label(panel, "TopCardsLabel", "MOST USED CARDS", 12f, Kit.InterBold, Kit.Muted,
+            TMP_Text label = Kit.Label(panel, "TopCardsLabel", "MOST USED CARDS", Kit.Readable(12f), Kit.InterBold, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(label.rectTransform, StatLeft, StatTop + 196f, 300f, 18f);
+            Kit.At(label.rectTransform, StatLeft, StatTop + 192f, 300f, 26f);
 
             float chipWidth = (StatRowWidth - StatGap * (TopCardCount - 1)) / TopCardCount;
             for (int i = 0; i < TopCardCount; i++)
@@ -57,13 +57,13 @@ namespace SoulBind.UI
                 float x = StatLeft + i * (chipWidth + StatGap);
                 RectTransform chip = Kit.Box(panel, "TopCard" + i, Kit.Inset, Kit.Line, 10f);
                 Kit.At(chip, x, StatTop + 220f, chipWidth, 48f);
-                _topCards[i] = Kit.Label(chip, "Text", "", 15f, Kit.InterSemiBold, Kit.Soft);
+                _topCards[i] = Kit.Label(chip, "Text", "", Kit.Readable(15f), Kit.InterSemiBold, Kit.Soft);
                 Kit.Stretch(_topCards[i].rectTransform, 6f);
                 _topCards[i].textWrappingMode = TextWrappingModes.NoWrap;
                 _topCards[i].overflowMode = TextOverflowModes.Ellipsis;
             }
 
-            _noStats = Kit.Label(panel, "NoStats", "Finish a match to start your stats.", 15f, Kit.Inter, Kit.Muted);
+            _noStats = Kit.Label(panel, "NoStats", "Finish a match to start your stats.", Kit.Readable(15f), Kit.Inter, Kit.Muted);
             Kit.At(_noStats.rectTransform, StatLeft, StatTop + 220f, StatRowWidth, 48f);
         }
 
@@ -77,8 +77,8 @@ namespace SoulBind.UI
             Kit.At(value.rectTransform, 0f, 10f, width, 36f);
             value.textWrappingMode = TextWrappingModes.NoWrap;
 
-            TMP_Text caption = Kit.Label(tile, "Name", name, 12f, Kit.Inter, Kit.Muted);
-            Kit.At(caption.rectTransform, 0f, 50f, width, 18f);
+            TMP_Text caption = Kit.Label(tile, "Name", name, Kit.Readable(12f), Kit.Inter, Kit.Muted);
+            Kit.At(caption.rectTransform, 0f, 46f, width, 28f);
             return value;
         }
 

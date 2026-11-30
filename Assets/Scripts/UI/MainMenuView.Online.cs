@@ -70,8 +70,8 @@ namespace SoulBind.UI
         {
             ShowSegment(_privacy, _privateRoom);
             _privacyHint.text = _privateRoom
-                ? "Only players with the code can join. Bots take any empty seats."
-                : "Listed under Open rooms for anyone to join. Bots take any empty seats.";
+                ? "Only people with the code can join. Bots fill empty seats."
+                : "Anyone can join from Open Rooms. Bots fill empty seats.";
         }
 
         // Shows a message on the Join card, and on the main screen in case it is open.
@@ -235,7 +235,7 @@ namespace SoulBind.UI
             TMP_Text title = Kit.Label(frame, "Title", "Multiplayer", 44f, Kit.Display, Kit.Title,
                 TextAlignmentOptions.Left);
             Kit.At(title.rectTransform, 128f, 44f, 500f, 52f);
-            _playingAs = Kit.Label(frame, "PlayingAs", "", 14f, Kit.Inter, Kit.Muted, TextAlignmentOptions.Right);
+            _playingAs = Kit.Label(frame, "PlayingAs", "", Kit.Readable(14f), Kit.Inter, Kit.Muted, TextAlignmentOptions.Right);
             Kit.At(_playingAs.rectTransform, 724f, 44f, 500f, 52f);
 
             BuildRoomsCard(frame);
@@ -251,8 +251,8 @@ namespace SoulBind.UI
             TMP_Text title = Kit.Label(card, "Heading", heading, 26f, Kit.Display, Kit.Title,
                 TextAlignmentOptions.Left);
             Kit.At(title.rectTransform, 32f, 28f, width - 64f, 36f);
-            TMP_Text hint = Kit.Label(card, "Sub", sub, 14f, Kit.Inter, Kit.Muted, TextAlignmentOptions.TopLeft);
-            Kit.At(hint.rectTransform, 32f, 66f, width - 64f, 40f);
+            TMP_Text hint = Kit.Label(card, "Sub", sub, Kit.Readable(14f), Kit.Inter, Kit.Muted, TextAlignmentOptions.TopLeft);
+            Kit.At(hint.rectTransform, 32f, 64f, width - 64f, 42f);
             return card;
         }
 
@@ -260,9 +260,9 @@ namespace SoulBind.UI
         private void BuildRoomsCard(RectTransform frame)
         {
             RectTransform card = BuildCard(frame, "RoomsCard", 56f, RoomsWidth, "Open Rooms",
-                "Pick a room to join, or type the code a friend shared.");
+                "Pick a room, or type a friend's code.");
             TMP_Text refresh = Kit.Button(card, "Refresh", "Refresh", Kit.ButtonStyle.Secondary,
-                () => _nextRoomRefresh = 0f, 15f, 8f, distinguishMenuStyles: true);
+                () => _nextRoomRefresh = 0f, Kit.Readable(15f), 8f, distinguishMenuStyles: true);
             Kit.At((RectTransform)refresh.transform.parent, RoomsWidth - 144f, 27f, 112f, 42f);
 
             // Join with a code.
@@ -288,24 +288,24 @@ namespace SoulBind.UI
                 _joiningDots[i].raycastTarget = false;
             }
             _joiningIndicator.gameObject.SetActive(false);
-            _onlineStatus = Kit.Label(card, "Status", "Not connected yet", 13f, Kit.Inter, Kit.Soft,
+            _onlineStatus = Kit.Label(card, "Status", "Not connected yet", Kit.Readable(13f), Kit.Inter, Kit.Soft,
                 TextAlignmentOptions.Left);
             Kit.At(_onlineStatus.rectTransform, 542f, 104f, RoomsWidth - 574f, 56f);
             _onlineStatus.overflowMode = TextOverflowModes.Ellipsis;
             _onlineStatus.richText = false;
 
             Kit.Divider(card, 32f, 178f, RoomsWidth - 64f);
-            TMP_Text room = Kit.Label(card, "RoomHeader", "ROOM", 12f, Kit.InterBold, Kit.Muted,
+            TMP_Text room = Kit.Label(card, "RoomHeader", "ROOM", Kit.Readable(12f), Kit.InterBold, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(room.rectTransform, 48f, 192f, 200f, 20f);
-            room.characterSpacing = 12f;
-            TMP_Text players = Kit.Label(card, "PlayersHeader", "PLAYERS", 12f, Kit.InterBold, Kit.Muted);
-            Kit.At(players.rectTransform, 480f, 192f, 100f, 20f);
-            players.characterSpacing = 12f;
+            Kit.At(room.rectTransform, 48f, 189f, 200f, 26f);
+            room.characterSpacing = 4f;
+            TMP_Text players = Kit.Label(card, "PlayersHeader", "PLAYERS", Kit.Readable(12f), Kit.InterBold, Kit.Muted);
+            Kit.At(players.rectTransform, 433f, 189f, 130f, 26f);
+            players.characterSpacing = 4f;
 
             for (int i = 0; i < MaxRoomRows; i++)
                 _roomRows[i] = CreateRoomRow(card, i, RowsTop + i * RowStep);
-            _roomListInfo = Kit.Label(card, "RoomsInfo", "", 13f, Kit.Inter, Kit.Muted);
+            _roomListInfo = Kit.Label(card, "RoomsInfo", "", Kit.Readable(13f), Kit.Inter, Kit.Muted);
             _roomListInfo.fontStyle = FontStyles.Italic;
             Kit.At(_roomListInfo.rectTransform, 32f, RowsTop, RoomsWidth - 64f, 36f);
         }
@@ -315,14 +315,14 @@ namespace SoulBind.UI
         {
             const float width = 368f;
             RectTransform card = BuildCard(frame, "HostCard", 856f, width, "Host a Room",
-                "Share the room code, then set the seats and turn timer in the lobby.");
+                "Set seats and the timer in the lobby.");
 
-            TMP_Text type = Kit.Label(card, "TypeLabel", "Room visibility", 15f, Kit.InterSemiBold, Kit.Soft,
+            TMP_Text type = Kit.Label(card, "TypeLabel", "Room visibility", Kit.Readable(15f), Kit.InterSemiBold, Kit.Soft,
                 TextAlignmentOptions.Left);
-            Kit.At(type.rectTransform, 32f, 128f, 200f, 24f);
+            Kit.At(type.rectTransform, 32f, 126f, width - 64f, 30f);
             _privacy = BuildSegmented(card, 32f, 160f, width - 64f, "Public", "Private", PickPrivacy);
-            _privacyHint = Kit.Label(card, "TypeHint", "", 13f, Kit.Inter, Kit.Muted, TextAlignmentOptions.TopLeft);
-            Kit.At(_privacyHint.rectTransform, 32f, 226f, width - 64f, 60f);
+            _privacyHint = Kit.Label(card, "TypeHint", "", Kit.Readable(13f), Kit.Inter, Kit.Muted, TextAlignmentOptions.TopLeft);
+            Kit.At(_privacyHint.rectTransform, 32f, 224f, width - 64f, 68f);
 
             _roomNameField = CreateInputField(card, "RoomName", "Room name (optional)", 18f, Kit.Inter, 0f);
             _roomNameField.lineType = TMP_InputField.LineType.SingleLine;
@@ -343,7 +343,7 @@ namespace SoulBind.UI
             Kit.At(_hostStatus.rectTransform, 32f, 356f, width - 64f, 38f); // between the name field and the button
             _hostStatus.textWrappingMode = TextWrappingModes.NoWrap;
             _hostStatus.enableAutoSizing = true;
-            _hostStatus.fontSizeMin = 14f;
+            _hostStatus.fontSizeMin = Kit.MinText;
             _hostStatus.fontSizeMax = Application.isMobilePlatform ? 26f : 20f;
             _hostStatus.richText = false;
         }
@@ -352,19 +352,19 @@ namespace SoulBind.UI
         private RoomRow CreateRoomRow(RectTransform card, int index, float y)
         {
             TMP_Text join = Kit.Button(card, "Room" + index, "Join", Kit.ButtonStyle.Secondary,
-                () => JoinListedRoom(index), 15f, 8f, distinguishMenuStyles: true);
+                () => JoinListedRoom(index), Kit.Readable(15f), 8f, distinguishMenuStyles: true);
             var rect = (RectTransform)join.transform.parent;
             Kit.At(rect, 32f, y, RoomsWidth - 64f, 46f);
             join.alignment = TextAlignmentOptions.Right;
             join.rectTransform.offsetMax = new Vector2(-18f, 0f);
 
-            TMP_Text name = Kit.Label(rect, "Name", "", 16f, Kit.InterSemiBold, Kit.Text,
+            TMP_Text name = Kit.Label(rect, "Name", "", Kit.Readable(16f), Kit.InterSemiBold, Kit.Text,
                 TextAlignmentOptions.Left);
             Kit.At(name.rectTransform, 16f, 0f, 400f, 46f);
             name.textWrappingMode = TextWrappingModes.NoWrap;
             name.overflowMode = TextOverflowModes.Ellipsis;
             name.richText = false;
-            TMP_Text players = Kit.Label(rect, "Players", "", 15f, Kit.Inter, Kit.Muted);
+            TMP_Text players = Kit.Label(rect, "Players", "", Kit.Readable(15f), Kit.Inter, Kit.Muted);
             Kit.At(players.rectTransform, 448f, 0f, 100f, 46f);
 
             rect.gameObject.SetActive(false);

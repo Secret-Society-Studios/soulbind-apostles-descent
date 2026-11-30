@@ -34,23 +34,98 @@ namespace SoulBind.Managers
             public float Time;
         }
 
-        // In NarratorLine's order.
-        private static readonly Rule[] Rules =
+        // A switch rather than an array, so a new line can never shift the rules of another.
+        private static Rule RuleFor(NarratorLine line)
         {
-            new Rule(1), new Rule(1), new Rule(1), new Rule(1), new Rule(1),           // title and lobby
-            new Rule(2), new Rule(2), new Rule(3), new Rule(1),                        // setup
-            new Rule(3), new Rule(3), new Rule(3), new Rule(2), new Rule(3),           // turns and Phases
-            new Rule(4), new Rule(3), new Rule(3), new Rule(3), new Rule(4), new Rule(3), // cards
-            new Rule(2, 4f),                                                           // a Soul stolen
-            new Rule(3), new Rule(3), new Rule(3), new Rule(3),                        // combos
-            new Rule(2, 4f), new Rule(2, 4f), new Rule(2, 4f), new Rule(2),            // tiles
-            new Rule(2, 10f), new Rule(2, 10f), new Rule(4), new Rule(4), new Rule(4), new Rule(2, 6f), // Corruption
-            new Rule(5), new Rule(5), new Rule(5), new Rule(5),                        // Awakening
-            new Rule(6), new Rule(6), new Rule(6), new Rule(6),                        // deaths finish before the result lines
-            new Rule(5), new Rule(5)                                                  // timer warning and player Corruption
-        };
+            switch (line)
+            {
+                // Title and lobby.
+                case NarratorLine.WelcomeSoulBind: case NarratorLine.WelcomeApostle: case NarratorLine.DeathCurrency:
+                case NarratorLine.ChooseSeat: case NarratorLine.ContractAwaits:
+                    return new Rule(1);
+                case NarratorLine.WaitingForApostles: return new Rule(1, 20f);
+                case NarratorLine.SealedBegin: return new Rule(2);
 
-        private static readonly float[] NextAllowed = new float[Rules.Length];
+                // Setup.
+                case NarratorLine.ChooseGround: case NarratorLine.BoardSet: return new Rule(2);
+                case NarratorLine.DescentBegins: return new Rule(3);
+                case NarratorLine.SoulsCurrency: return new Rule(1);
+
+                // Turns and Phases.
+                case NarratorLine.YourTurn: case NarratorLine.NewPhase: case NarratorLine.WeakestLeads:
+                case NarratorLine.TurnLost: case NarratorLine.TurnTaken:
+                case NarratorLine.PhaseTwo: case NarratorLine.PhaseThree: case NarratorLine.FinalPhase:
+                    return new Rule(3);
+                case NarratorLine.ChooseDirection: return new Rule(2);
+                case NarratorLine.OthersWaiting: return new Rule(5);
+
+                // Cards.
+                case NarratorLine.TimeStandsStill: case NarratorLine.Judgement: case NarratorLine.CardCast:
+                    return new Rule(4);
+                case NarratorLine.WheelTurns: case NarratorLine.Hierophant: case NarratorLine.Temperance:
+                case NarratorLine.HighPriestess:
+                    return new Rule(3);
+                case NarratorLine.NewCard: return new Rule(1, 25f);
+                case NarratorLine.HandFull: return new Rule(2, 20f);
+                case NarratorLine.DeckThin: return new Rule(3, 999f); // once per match
+                case NarratorLine.DeckSpent: return new Rule(4);
+
+                // A Soul stolen.
+                case NarratorLine.SoulTaken: return new Rule(2, 4f);
+
+                // Combos.
+                case NarratorLine.ComboRadiance: case NarratorLine.ComboCeleste:
+                case NarratorLine.ComboCrimson: case NarratorLine.ComboNocturne:
+                    return new Rule(3);
+
+                // Tiles.
+                case NarratorLine.Healed: case NarratorLine.Purified: case NarratorLine.SoulClaimed:
+                    return new Rule(2, 4f);
+                case NarratorLine.TilesReturn: return new Rule(2);
+                case NarratorLine.PositionsTraded: case NarratorLine.NewGround: case NarratorLine.SeaBurns:
+                    return new Rule(3);
+
+                // Corruption.
+                case NarratorLine.CorruptionSpreads: case NarratorLine.TooManyCards: return new Rule(2, 10f);
+                case NarratorLine.CorruptionDeepens: return new Rule(2, 10f);
+                case NarratorLine.Corrupted: case NarratorLine.Consumed: case NarratorLine.NoSouls: return new Rule(4);
+                case NarratorLine.DarknessTakes: return new Rule(4);
+                case NarratorLine.SoulsHeld: return new Rule(2, 6f);
+
+                // Combat.
+                case NarratorLine.FirstBlood: return new Rule(4);
+                case NarratorLine.SteelMeetsFlesh: return new Rule(2, 8f);
+                case NarratorLine.CrushingBlow: return new Rule(3, 8f);
+                case NarratorLine.ShieldRises: return new Rule(2, 10f);
+                case NarratorLine.ShieldShatters: return new Rule(3, 6f);
+                case NarratorLine.VesselFailing: return new Rule(4, 30f);
+                case NarratorLine.OneMoreBlow: return new Rule(5, 30f);
+                case NarratorLine.StillStands: return new Rule(3, 20f);
+                case NarratorLine.AwakenedStrikes: return new Rule(4, 10f);
+
+                // Souls and Awakening.
+                case NarratorLine.SoulsNearly: case NarratorLine.SoulsOverflow: return new Rule(3, 30f);
+                case NarratorLine.Awakened: case NarratorLine.ContractFulfilled: case NarratorLine.StopThem:
+                case NarratorLine.Ascension: case NarratorLine.AnotherAwakens:
+                    return new Rule(5);
+
+                // Deaths and the result finish before anything else.
+                case NarratorLine.ApostleFallen: case NarratorLine.VesselBroken: case NarratorLine.LastStands:
+                case NarratorLine.ContractComplete: case NarratorLine.HexAccepts: case NarratorLine.ContractYours:
+                case NarratorLine.SoulForfeit:
+                    return new Rule(6);
+
+                // Timer warning and player Corruption.
+                case NarratorLine.TimeLow: case NarratorLine.YouAreCorrupted: return new Rule(5);
+            }
+
+            // The Arcana lines, one per card.
+            if (line >= NarratorLine.CardFool && line <= NarratorLine.CardWorld)
+                return new Rule(4);
+            return new Rule(2);
+        }
+
+        private static readonly float[] NextAllowed = new float[NarratorLibrary.LineCount];
         private static readonly List<Waiting> Queue = new List<Waiting>(MaxWaiting);
         private static int _speaking;
         private static NarratorLine _speakingLine;
@@ -94,7 +169,7 @@ namespace SoulBind.Managers
             if (Voice == NarratorVoice.Off || NarratorLibrary.Current == null)
                 return;
             int index = (int)line;
-            Rule rule = Rules[index];
+            Rule rule = RuleFor(line);
             if (Time.unscaledTime < NextAllowed[index])
                 return;
             AudioClip clip = NarratorLibrary.Current.Pick(line, Voice);
@@ -117,6 +192,34 @@ namespace SoulBind.Managers
             EnsureHost();
         }
 
+        /// <summary>
+        /// Says one of two lines at random. A line with no take in the current voice is never picked,
+        /// so the other one still plays while only one of them has been recorded.
+        /// </summary>
+        public static void SayEither(NarratorLine first, NarratorLine second)
+        {
+            NarratorLibrary library = NarratorLibrary.Current;
+            if (Voice == NarratorVoice.Off || library == null)
+                return;
+            bool hasFirst = library.HasTake(first, Voice);
+            bool hasSecond = library.HasTake(second, Voice);
+            if (!hasFirst && !hasSecond)
+                return;
+            bool useFirst = hasFirst && (!hasSecond || Random.value < 0.5f);
+            Say(useFirst ? first : second);
+        }
+
+        /// <summary>
+        /// Says preferred when this voice has a recording of it, otherwise fallback. For lines that are
+        /// still to be recorded, so the older line keeps playing meanwhile.
+        /// </summary>
+        public static void SayFirstAvailable(NarratorLine preferred, NarratorLine fallback)
+        {
+            NarratorLibrary library = NarratorLibrary.Current;
+            bool has = library != null && Voice != NarratorVoice.Off && library.HasTake(preferred, Voice);
+            Say(has ? preferred : fallback);
+        }
+
         internal static void CancelTurnCallouts()
         {
             Queue.RemoveAll(waiting => IsTurnCallout(waiting.Line));
@@ -133,6 +236,12 @@ namespace SoulBind.Managers
             if (Voice == NarratorVoice.Off || library == null)
                 return;
             AudioClip clip = library.Pick(line, Voice);
+            // A card without its own recording in this voice still gets the plain "the card is cast".
+            if (clip == null)
+            {
+                line = NarratorLine.CardCast;
+                clip = library.Pick(line, Voice);
+            }
             if (clip == null)
                 return;
             Queue.Clear();
@@ -152,7 +261,9 @@ namespace SoulBind.Managers
 
         private static bool IsTurnCallout(NarratorLine line) =>
             line == NarratorLine.YourTurn || line == NarratorLine.TimeLow || line == NarratorLine.ChooseDirection
-            || line == NarratorLine.WeakestLeads || line == NarratorLine.NewPhase || line == NarratorLine.TurnLost;
+            || line == NarratorLine.WeakestLeads || line == NarratorLine.NewPhase || line == NarratorLine.TurnLost
+            || line == NarratorLine.OthersWaiting || line == NarratorLine.TurnTaken
+            || line == NarratorLine.PhaseTwo || line == NarratorLine.PhaseThree || line == NarratorLine.FinalPhase;
 
         /// <summary>The greeting, once per launch.</summary>
         public static void Welcome()
@@ -179,7 +290,7 @@ namespace SoulBind.Managers
         {
             if (clip == null)
                 return;
-            _speaking = Rules[(int)line].Priority;
+            _speaking = RuleFor(line).Priority;
             _speakingLine = line;
             GameAudio.PlayVoice(clip);
         }
@@ -188,7 +299,7 @@ namespace SoulBind.Managers
         private static void Enqueue(NarratorLine line, AudioClip clip, int priority)
         {
             int place = Queue.Count;
-            while (place > 0 && Rules[(int)Queue[place - 1].Line].Priority < priority)
+            while (place > 0 && RuleFor(Queue[place - 1].Line).Priority < priority)
                 place--;
             if (place >= MaxWaiting)
                 return;

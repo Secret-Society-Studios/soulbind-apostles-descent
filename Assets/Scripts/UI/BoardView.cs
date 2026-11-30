@@ -117,7 +117,9 @@ namespace SoulBind.UI
         private readonly List<SpriteRenderer> _icons = new List<SpriteRenderer>(8); // pooled floating icons
         private readonly List<Vector3> _iconRest = new List<Vector3>(8);           // each icon's spot at rest
         private int _iconCount;                                                   // icons in use this Phase
-        private const int IconSortingOrder = 10; // under the avatars (11)
+        // Above the Apostle discs (10) and their DEF / pick rings (11, 12), under the standing figures (14).
+        // At 10 it tied with the discs, so a neighbour's disc could paint over a floating heart by camera distance.
+        private const int IconSortingOrder = 13;
         private Sprite _placeholderSprite;
         private Sprite _solidHexSprite; // floating icons without art stay a filled hex
         private const float FrozenPulseSeconds = 1.2f;

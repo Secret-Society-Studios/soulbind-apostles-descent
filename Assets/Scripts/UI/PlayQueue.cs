@@ -442,7 +442,7 @@ namespace SoulBind.UI
             bool visible = match != null && !match.IsOver && match.CurrentApostle != null;
             _root.gameObject.SetActive(visible);
             if (_summary != null)
-                _summary.gameObject.SetActive(visible && (match.AttackCards.Count > 0 || _controller.HasPreMoves));
+                _summary.gameObject.SetActive(visible && ((match.CurrentApostle.Id == _controller.ViewerId && match.AttackCards.Count > 0) || _controller.HasPreMoves));
             if (!visible)
             {
                 _shownMatch = null;
@@ -455,7 +455,7 @@ namespace SoulBind.UI
             // Staged pre-moves follow the real queued cards. While an opponent plays, they replace the opponent's
             // stack (which the hand animations already show), so the rows are unambiguous.
             IReadOnlyList<ArcanaId> staged = _controller.PreMoves;
-            int realCount = yours || staged.Count == 0 ? cards.Count : 0;
+            int realCount = yours ? cards.Count : 0;
             int owner = match.CurrentApostle.Id;
             if (yours && _shownMatch == match && owner == _shownOwner)
             {
@@ -465,7 +465,7 @@ namespace SoulBind.UI
             }
             _shownMatch = match;
             _shownOwner = owner;
-            _shownCount = cards.Count;
+            _shownCount = realCount;
             _shownEngaged = engaged;
             int shown = Mathf.Min(realCount + staged.Count, MaxRows);
             // Always shown during a match, like the discard pile's empty slot, so the queue's spot is known
@@ -507,7 +507,9 @@ namespace SoulBind.UI
                 for (int i = 0; i < _totalOutline.Length; i++)
                     if (_totalOutline[i] != null)
                         _totalOutline[i].text = plain;
-                _hasChips = ShowChips(match);
+                _hasChips = yours && ShowChips(match);
+                if (!yours)
+                    HideChips();
             }
 
             // Base height: one card plus padding, a little taller than a card. An empty queue uses it too, so
@@ -543,6 +545,15 @@ namespace SoulBind.UI
             row.Edge.color = element;
             row.ComboTag.SetActive(combo);
             row.ComboTagImage.color = element;
+        }
+
+        // The element chips count the Apostle whose turn it is. While an opponent plays, the queue shows only
+        // the viewer's staged pre-moves, so the opponent's counters must not sit above the strike button.
+        private void HideChips()
+        {
+            for (int e = 0; e < _chips.Length; e++)
+                if (_chips[e] != null)
+                    _chips[e].Rect.gameObject.SetActive(false);
         }
 
         // A counter appears once its element is played. A triggered combo gets a white ring.

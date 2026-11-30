@@ -89,6 +89,11 @@ namespace SoulBind.Core
                     if (match.Engagement == EngagementState.Free && match.AttackCards.Count > 0)
                         match.PlayQueued();
                     return true;
+                case BotActionKind.QueueCard:
+                    // Left waiting on purpose: the attack the bot starts next carries it (see SmartBot).
+                    if (match.Engagement != EngagementState.Free)
+                        return false;
+                    return match.PlayCard(action.Card, 0, action.ComboTargetId) == CardPlayResult.Success;
                 case BotActionKind.Strike:
                     return match.Strike(out _);
                 case BotActionKind.EndTurn:

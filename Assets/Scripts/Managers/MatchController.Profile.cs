@@ -28,6 +28,30 @@ namespace SoulBind.Managers
             && !CurrentMatch.IsOver
             && MatchCommands.GetActorId(CurrentMatch) == localApostleId;
 
+        /// <summary>
+        /// True when this match is recorded in the profile (not the tutorial, not pass-and-play). The result card
+        /// only shows the win/streak strip then, since otherwise nothing was saved.
+        /// </summary>
+        public bool MatchCountsForProfile =>
+            CurrentMatch != null && !IsTutorial && (botsPlayOthers || IsOnline);
+
+        /// <summary>
+        /// Cards this screen's player played in the current match (plays taken back are not counted). Read-only,
+        /// for the result card; 0 when the counts belong to an older match.
+        /// </summary>
+        public int MyCardsPlayed
+        {
+            get
+            {
+                if (_profileMatch != CurrentMatch)
+                    return 0;
+                int total = 0;
+                for (int i = 0; i < _myCardUses.Length; i++)
+                    total += _myCardUses[i];
+                return total;
+            }
+        }
+
         // Called by Submit before the command is applied: works out what it would add.
         private void PrepareProfileNote(MatchCommand command)
         {
@@ -78,8 +102,17 @@ namespace SoulBind.Managers
         // Called on every state change: saves the match to the profile once, when it ends.
         private void SaveProfileIfOver()
         {
-            if (CurrentMatch == null || !CurrentMatch.IsOver || IsTutorial || !(botsPlayOthers || IsOnline))
+            if (CurrentMatch == null || IsTutorial || !(botsPlayOthers || IsOnline))
                 return;
+            if (!CurrentMatch.IsOver)
+            {
+                // A live counted match is flagged on disk, so a swipe-away that skips OnApplicationQuit still
+                // counts as a loss next launch. PlayerProfile.RecordMatch clears the flag.
+                SyncProfileMatch();
+                if (!_profileSaved)
+                    PlayerProfile.MarkMatchInProgress();
+                return;
+            }
             SyncProfileMatch();
             if (_profileSaved)
                 return;
@@ -89,6 +122,24 @@ namespace SoulBind.Managers
             bool ascended = won && CurrentMatch.EndReason == MatchEndReason.Ascension;
             PlayerProfile.RecordMatch(won, ascended, _myCardUses, _myCombos);
         }
+
+        // Leaving a live match (Leave Match, or closing the app) counts as a loss, so quitting a losing game
+        // can't dodge the record. Sharing _profileSaved with SaveProfileIfOver means a match is never counted
+        // twice, whichever of the two happens first. The tutorial and pass-and-play still don't count.
+        public void RecordAbandon()
+        {
+            if (CurrentMatch == null || CurrentMatch.IsOver || IsTutorial || !(botsPlayOthers || IsOnline))
+                return;
+            SyncProfileMatch();
+            if (_profileSaved)
+                return;
+            _profileSaved = true;
+            PlayerProfile.RecordMatch(false, false, _myCardUses, _myCombos);
+        }
+
+        // Closing the app mid-match is the same as leaving it. (Android often skips this when the app is
+        // swiped away, so that case is best effort.)
+        private void OnApplicationQuit() => RecordAbandon();
 
         // A new match starts its counts from zero.
         private void SyncProfileMatch()

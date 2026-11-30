@@ -13,10 +13,13 @@ namespace SoulBind.UI
     /// </summary>
     public sealed class FrameFx : MonoBehaviour
     {
-        /// <summary>Over the pieces.</summary>
-        public const int OverPieces = 60;
+        /// <summary>
+        /// Over the pieces, but under the name plates (a camera canvas at 50), so a hit never covers the
+        /// HP and Souls bars that are showing the damage.
+        /// </summary>
+        public const int OverPieces = 40;
 
-        /// <summary>Over the tiles, under the pieces (the discs are 10, the avatars 11).</summary>
+        /// <summary>Over the tiles, under the pieces (the discs are 10, the avatars 14).</summary>
         public const int UnderPieces = 9;
 
         private const int FrameSize = 64;

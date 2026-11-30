@@ -14,6 +14,7 @@ namespace SoulBind.UI
     {
         private const float BadgeSize = 60f;
         private const float BadgeGap = 2f;
+        private const int BadgeSortingOrder = 52;
 
         private sealed class Marker
         {
@@ -31,6 +32,8 @@ namespace SoulBind.UI
         private NamePlates _namePlates;
         private RectTransform _button;
         private TMP_Text _buttonLabel;
+        private Image _buttonFrame;
+        private Image _buttonIcon;
         private RectTransform _badges;
         private bool _showing;
 
@@ -58,6 +61,10 @@ namespace SoulBind.UI
                 Kit.AddButtonIcon(_buttonLabel, icon, true, framed: true);
             _button.sizeDelta = icon != null ? new Vector2(height, height) : new Vector2(phone ? 200f : 176f, height);
             Kit.OnTop(_button.gameObject, 120);
+            _buttonFrame = _button.GetComponent<Image>();
+            Transform iconTransform = _button.Find("Icon");
+            _buttonIcon = iconTransform != null ? iconTransform.GetComponent<Image>() : null;
+            ApplyButtonLook();
 
             _badges = Kit.Stretch(Kit.CreateRect("TurnNumbers", root));
             for (int i = 0; i < _markers.Length; i++)
@@ -73,6 +80,12 @@ namespace SoulBind.UI
                     Rect = badge, Number = number, Border = badge.Find("Border").GetComponent<Image>()
                 };
             }
+            // The MatchHud lifts this whole root to canvas order 100, which put the numbers over the hand (60), the
+            // piles (55) and the dragged card. The numbers get their own canvas just above the name plates (50)
+            // and below the piles and hand, so cards always cover them; the button keeps its own order 120.
+            Canvas badgeCanvas = _badges.gameObject.AddComponent<Canvas>();
+            badgeCanvas.overrideSorting = true;
+            badgeCanvas.sortingOrder = BadgeSortingOrder;
             _badges.gameObject.SetActive(false);
         }
 
@@ -154,6 +167,7 @@ namespace SoulBind.UI
             _showing = show;
             _badges.gameObject.SetActive(show);
             _buttonLabel.text = show ? "Hide Queue" : "Turn Queue";
+            ApplyButtonLook();
             if (_namePlates != null)
                 _namePlates.TurnQueueClearance = show ? BadgeSize + BadgeGap + 4f : 0f;
             if (show)
@@ -161,6 +175,18 @@ namespace SoulBind.UI
             foreach (Marker marker in _markers)
                 if (marker.Piece != null)
                     marker.Piece.SetTurnQueueGlow(Color.clear);
+        }
+
+        // With the icon the "Hide Queue" words are hidden, so the on state has to show in the button itself:
+        // a gold-lit frame and bright icon while the queue is up, a dimmer icon while it is off.
+        private void ApplyButtonLook()
+        {
+            if (_buttonFrame != null)
+                _buttonFrame.color = _showing ? Color.Lerp(Color.white, Kit.GoldBright, 0.6f) : Color.white;
+            if (_buttonIcon != null)
+                _buttonIcon.color = _showing ? Kit.GoldBright : Color.Lerp(Color.white, Kit.Muted, 0.35f);
+            if (_buttonLabel != null)
+                _buttonLabel.color = _showing ? Kit.GoldBright : Kit.Text;
         }
 
         private void OnDisable() => SetShowing(false);

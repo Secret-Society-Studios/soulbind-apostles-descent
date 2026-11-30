@@ -36,6 +36,17 @@ namespace SoulBind.UI
         [SerializeField] private Sprite apostleHudDefenseIcon;
         public Sprite ApostleHudDefenseIcon => apostleHudDefenseIcon;
 
+        [Header("Opponent name plates (all optional: empty keeps the drawn look)")]
+        [Tooltip("The plate's backdrop and border in one picture. 9-slice it. Draw it in white and grey: the game tints it gold on the current turn and purple while it can be picked.")]
+        [SerializeField] private Sprite plateFrame;
+        [Tooltip("The seat number's diamond, drawn already rotated (about 42 x 42 on the plate). The number is drawn over it, upright.")]
+        [SerializeField] private Sprite plateSeatDiamond;
+        [Tooltip("One Souls or Corruption pip, drawn in white (about 3 x 12). The game tints it lit or unlit.")]
+        [SerializeField] private Sprite platePip;
+        public Sprite PlateFrame => plateFrame;
+        public Sprite PlateSeatDiamond => plateSeatDiamond;
+        public Sprite PlatePip => platePip;
+
         [Header("Capacity bar (above your hand)")]
         [Tooltip("One unspent Capacity point.")]
         [SerializeField] private Sprite capacityPipLit;
@@ -105,6 +116,14 @@ namespace SoulBind.UI
         [SerializeField] private Sprite gameHelpIcon;
         [SerializeField] private Sprite gameBanner;
 
+        [Header("Phase start banner (Art/UI/InGame)")]
+        [Tooltip("The round medallion behind the Roman numeral. Drawn square (about 96 px on the 1280x720 canvas). Empty: a drawn gold-ringed disc.")]
+        [SerializeField] private Sprite phaseMedallion;
+        [Tooltip("The whole ribbon including its folded tails, about 520 x 64. Empty: the in-game banner band with drawn tails.")]
+        [SerializeField] private Sprite phaseRibbon;
+        [Tooltip("One folded ribbon tail, drawn for the right-hand end (the game flips it for the left). Used only when Phase Ribbon is empty.")]
+        [SerializeField] private Sprite phaseRibbonTail;
+
         [Header("Studio opening (Art/UI/StudioIntro)")]
         [SerializeField] private Sprite unitySplashLogo;
         [Tooltip("Shown after Made with Unity, before the main menu. A video wins over the logo.")]
@@ -150,6 +169,9 @@ namespace SoulBind.UI
         public Sprite GameMenuIcon => gameMenuIcon;
         public Sprite GameHelpIcon => gameHelpIcon;
         public Sprite GameBanner => gameBanner;
+        public Sprite PhaseMedallion => phaseMedallion;
+        public Sprite PhaseRibbon => phaseRibbon;
+        public Sprite PhaseRibbonTail => phaseRibbonTail;
 
         /// <summary>The art for emote slot index, or null to keep its placeholder.</summary>
         public Sprite GetEmote(int index) =>

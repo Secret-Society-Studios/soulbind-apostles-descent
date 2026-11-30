@@ -7,7 +7,8 @@ namespace SoulBind.Core
         Move,
         PlayCard,
         Strike,
-        EndTurn
+        EndTurn,
+        QueueCard
     }
 
     /// <summary>One thing a bot wants to do. Only the fields its Kind needs are meaningful.</summary>
@@ -45,6 +46,10 @@ namespace SoulBind.Core
         public static BotAction PlayCard(ArcanaId card, int targetId, int comboTargetId) =>
             new BotAction(BotActionKind.PlayCard, default, card, targetId, comboTargetId, default);
 
+        // A bot action that queues a card without resolving it, so it joins the attack the bot starts next.
+        public static BotAction QueueCard(ArcanaId card, int comboTargetId) =>
+            new BotAction(BotActionKind.QueueCard, default, card, 0, comboTargetId, default);
+
         public static BotAction Strike => new BotAction(BotActionKind.Strike, default, default, 0, 0, default);
 
         public static BotAction EndTurn => new BotAction(BotActionKind.EndTurn, default, default, 0, 0, default);
@@ -57,6 +62,7 @@ namespace SoulBind.Core
                 case BotActionKind.Move: return $"move to ({Destination.Q},{Destination.R})";
                 case BotActionKind.PlayCard:
                     return TargetId != 0 ? $"play {Card} on A{TargetId}" : $"play {Card}";
+                case BotActionKind.QueueCard: return $"queue {Card}";
                 default: return Kind.ToString();
             }
         }

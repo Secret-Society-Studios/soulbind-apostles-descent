@@ -18,6 +18,8 @@ namespace SoulBind.Managers
         private readonly int[] _souls = new int[IdSlots];
         private readonly bool[] _eliminated = new bool[IdSlots];
         private readonly bool[] _combo = new bool[Elements];
+        private readonly int[] _vessel = new int[IdSlots];
+        private readonly int[] _defense = new int[IdSlots];
 
         private MatchController _controller;
         private Match _seen;
@@ -30,6 +32,19 @@ namespace SoulBind.Managers
         private int _timeStopId;
         private bool _awaitingPhase;
         private bool _over;
+        private bool _firstBlood;   // someone has already been hit this match
+        private readonly int[] _handSize = new int[IdSlots]; // each Apostle's hand at the last look, so a change of viewer says nothing
+        private int _deck;          // cards left in the draw pile at the last look
+
+        // Souls from which "your souls are nearly enough" is said, five short of Awakening.
+        private const int NearlyAwakenSouls = GameConstants.SoulsToAwaken - 5;
+        // Vessel the viewer falls to when "your vessel is failing" and "one more blow" are said.
+        private const int FailingVessel = 15;
+        private const int LastBlowVessel = 5;
+        // A hit this big is a crushing blow rather than steel meeting flesh.
+        private const int CrushingDamage = 10;
+        // The draw pile size from which "the deck runs thin" is said.
+        private const int ThinDeck = 10;
 
         /// <summary>Creates it under parent, listening to controller's match.</summary>
         public static MatchNarration Create(Transform parent, MatchController controller)
@@ -62,6 +77,7 @@ namespace SoulBind.Managers
                 Remember(match);
                 Narrator.Say(NarratorLine.BoardSet);
                 Narrator.Say(NarratorLine.DescentBegins);
+                Narrator.Say(NarratorLine.SoulsCurrency); // quiet, so it only plays if nothing else waits
                 return;
             }
 
@@ -77,13 +93,14 @@ namespace SoulBind.Managers
             }
             NewCards(match);
             NewCombos(match);
+            WatchDeck(match);
             if (StrikeDisplay.Active)
                 return; // what the Strike did is said once its last card has landed
             _turnKey = key;
             Phases(match, viewer);
             Apostles(match, viewer);
             Awakening(match, viewer);
-            Ending(match);
+            Ending(match, viewer);
 
             if (newTurn && key > 0 && match.CurrentApostle.Id == viewer)
                 Narrator.Say(NarratorLine.YourTurn);
@@ -101,7 +118,7 @@ namespace SoulBind.Managers
             if (seconds <= 10 && !_saidLowTime)
             {
                 _saidLowTime = true;
-                Narrator.Say(NarratorLine.TimeLow);
+                Narrator.SayEither(NarratorLine.TimeLow, NarratorLine.OthersWaiting);
             }
             if (seconds < _lastCountdownSecond)
             {
@@ -127,6 +144,10 @@ namespace SoulBind.Managers
             _timeStopId = match.TimeStopOwnerId;
             _awaitingPhase = match.IsAwaitingPhaseStart;
             _over = match.IsOver;
+            _firstBlood = false;
+            _deck = match.Deck.DrawCount;
+            for (int i = 0; i < match.Battlefield.Apostles.Count; i++)
+                _handSize[match.Battlefield.Apostles[i].Id] = match.GetHand(match.Battlefield.Apostles[i].Id).Count;
             System.Array.Clear(_combo, 0, Elements);
             IReadOnlyList<ApostleState> apostles = match.Battlefield.Apostles;
             for (int i = 0; i < apostles.Count; i++)
@@ -135,6 +156,8 @@ namespace SoulBind.Managers
                 _corruption[apostle.Id] = apostle.Corruption;
                 _souls[apostle.Id] = apostle.Souls;
                 _eliminated[apostle.Id] = apostle.IsEliminated;
+                _vessel[apostle.Id] = apostle.Vessel;
+                _defense[apostle.Id] = apostle.Defense;
             }
         }
 
@@ -146,20 +169,35 @@ namespace SoulBind.Managers
             _cardPlays = match.CardPlayCount;
         }
 
+        // Every Arcana has its own line. A card with no recording in the chosen voice falls back to
+        // "the card is cast" inside Narrator.ReactToCard.
         private static void SayCard(ArcanaId card)
         {
             NarratorLine line = card switch
             {
-                ArcanaId.World => NarratorLine.TimeStandsStill,
-                ArcanaId.WheelOfFortune => NarratorLine.WheelTurns,
-                ArcanaId.Hierophant => NarratorLine.Hierophant,
-                ArcanaId.Temperance => NarratorLine.Temperance,
-                ArcanaId.Death => NarratorLine.Judgement,
-                ArcanaId.HighPriestess => NarratorLine.HighPriestess,
-                ArcanaId.Fool or ArcanaId.Strength => NarratorLine.Purified,
-                ArcanaId.Empress or ArcanaId.Star or ArcanaId.Sun or ArcanaId.Judgement => NarratorLine.Healed,
-                ArcanaId.Devil or ArcanaId.Justice => NarratorLine.CorruptionSpreads,
-                _ => NarratorLine.Judgement
+                ArcanaId.Fool => NarratorLine.CardFool,
+                ArcanaId.Magician => NarratorLine.CardMagician,
+                ArcanaId.HighPriestess => NarratorLine.CardHighPriestess,
+                ArcanaId.Empress => NarratorLine.CardEmpress,
+                ArcanaId.Emperor => NarratorLine.CardEmperor,
+                ArcanaId.Hierophant => NarratorLine.CardHierophant,
+                ArcanaId.Lovers => NarratorLine.CardLovers,
+                ArcanaId.Chariot => NarratorLine.CardChariot,
+                ArcanaId.Strength => NarratorLine.CardStrength,
+                ArcanaId.Hermit => NarratorLine.CardHermit,
+                ArcanaId.WheelOfFortune => NarratorLine.CardWheel,
+                ArcanaId.Justice => NarratorLine.CardJustice,
+                ArcanaId.HangedMan => NarratorLine.CardHangedMan,
+                ArcanaId.Death => NarratorLine.CardDeath,
+                ArcanaId.Temperance => NarratorLine.CardTemperance,
+                ArcanaId.Devil => NarratorLine.CardDevil,
+                ArcanaId.Tower => NarratorLine.CardTower,
+                ArcanaId.Star => NarratorLine.CardStar,
+                ArcanaId.Moon => NarratorLine.CardMoon,
+                ArcanaId.Sun => NarratorLine.CardSun,
+                ArcanaId.Judgement => NarratorLine.CardJudgement,
+                ArcanaId.World => NarratorLine.CardWorld,
+                _ => NarratorLine.CardCast
             };
             Narrator.ReactToCard(line);
         }
@@ -192,7 +230,14 @@ namespace SoulBind.Managers
             bool awaiting = match.IsAwaitingPhaseStart;
             if (awaiting && !_awaitingPhase)
             {
-                Narrator.Say(NarratorLine.NewPhase);
+                // The Phase counter only moves when the next one starts, so the one about to begin is one on.
+                int next = match.Turns.Phase + 1;
+                NarratorLine phaseLine = next == 2 ? NarratorLine.PhaseTwo
+                    : next == 3 ? NarratorLine.PhaseThree
+                    : next == 4 ? NarratorLine.FinalPhase // Capacity stops growing here; the rules have no later step
+                    : NarratorLine.NewPhase;
+                // The numbered Phase lines come first; the plain "a new Phase begins" stands in until they are recorded.
+                Narrator.SayFirstAvailable(phaseLine, NarratorLine.NewPhase);
                 Narrator.Say(NarratorLine.WeakestLeads);
                 if (match.GetNextPhaseChooserId() == viewer)
                     Narrator.Say(NarratorLine.ChooseDirection);
@@ -206,7 +251,7 @@ namespace SoulBind.Managers
 
             int timeStop = match.TimeStopOwnerId;
             if (timeStop != _timeStopId && timeStop != 0 && timeStop != viewer)
-                Narrator.Say(NarratorLine.TurnLost);
+                Narrator.SayEither(NarratorLine.TurnLost, NarratorLine.TurnTaken);
             _timeStopId = timeStop;
         }
 
@@ -221,12 +266,17 @@ namespace SoulBind.Managers
                 {
                     SayCorruption(match, apostle, _corruption[id]);
                     SaySouls(apostle, _souls[id]);
+                    SayHand(match, apostle);
                 }
+                SayCombat(match, apostle, viewer);
                 if (apostle.IsEliminated && !_eliminated[id])
                     Narrator.Say(id == viewer ? NarratorLine.VesselBroken : NarratorLine.ApostleFallen);
                 _corruption[id] = apostle.Corruption;
                 _souls[id] = apostle.Souls;
                 _eliminated[id] = apostle.IsEliminated;
+                _vessel[id] = apostle.Vessel;
+                _defense[id] = apostle.Defense;
+                _handSize[id] = match.GetHand(id).Count;
             }
         }
 
@@ -236,11 +286,13 @@ namespace SoulBind.Managers
             if (now <= before)
                 return;
             if (before < GameConstants.CorruptionThreshold && now >= GameConstants.CorruptionThreshold)
-                Narrator.Say(NarratorLine.YouAreCorrupted);
+                Narrator.SayEither(NarratorLine.YouAreCorrupted, NarratorLine.Corrupted);
             else if (before < GameConstants.SevereCorruptionThreshold && now >= GameConstants.SevereCorruptionThreshold)
-                Narrator.Say(NarratorLine.Consumed);
+                Narrator.SayEither(NarratorLine.Consumed, NarratorLine.DarknessTakes);
             else if (match.GetHand(apostle.Id).Count > GameConstants.MaxHandSize)
                 Narrator.Say(NarratorLine.TooManyCards);
+            else if (before >= GameConstants.CorruptionThreshold)
+                Narrator.SayEither(NarratorLine.CorruptionSpreads, NarratorLine.CorruptionDeepens); // "deepens" only fits someone already Corrupted
             else
                 Narrator.Say(NarratorLine.CorruptionSpreads);
         }
@@ -248,7 +300,13 @@ namespace SoulBind.Managers
         // Only a Strike takes Souls away.
         private static void SaySouls(ApostleState apostle, int before)
         {
-            if (apostle.Souls >= before)
+            if (apostle.Souls > before)
+            {
+                if (before < NearlyAwakenSouls && apostle.Souls >= NearlyAwakenSouls && !apostle.HasMaxSouls)
+                    Narrator.Say(NarratorLine.SoulsNearly);
+                return;
+            }
+            if (apostle.Souls == before)
                 return;
             Narrator.Say(apostle.Souls == 0 ? NarratorLine.NoSouls : NarratorLine.SoulTaken);
         }
@@ -258,23 +316,112 @@ namespace SoulBind.Managers
             int awakened = match.Ascension.AwakenedId;
             if (awakened != _awakenedId && awakened != 0 && !match.IsOver)
             {
-                Narrator.Say(NarratorLine.Awakened);
-                Narrator.Say(awakened == viewer ? NarratorLine.ContractFulfilled : NarratorLine.StopThem);
+                // A second Awakening, while another Apostle already held it, is its own line.
+                if (_awakenedId != 0 && awakened != viewer)
+                {
+                    Narrator.Say(NarratorLine.AnotherAwakens);
+                }
+                else
+                {
+                    Narrator.Say(NarratorLine.Awakened);
+                    Narrator.Say(awakened == viewer ? NarratorLine.ContractFulfilled : NarratorLine.StopThem);
+                }
             }
             _awakenedId = awakened;
         }
 
-        private void Ending(Match match)
+        private void Ending(Match match, int viewer)
         {
             if (match.IsOver && !_over)
             {
                 if (match.EndReason == MatchEndReason.Ascension)
+                {
+                    Narrator.Say(NarratorLine.HexAccepts);
                     Narrator.Say(NarratorLine.Ascension);
+                }
                 else if (match.EndReason == MatchEndReason.LastApostleStanding)
                     Narrator.Say(NarratorLine.LastStands);
+                // What it means for this player. Eliminated players and spectators did not win, so they forfeit.
+                Narrator.Say(viewer != 0 && match.WinnerId == viewer ? NarratorLine.ContractYours : NarratorLine.SoulForfeit);
                 Narrator.Say(NarratorLine.ContractComplete);
             }
             _over = match.IsOver;
+        }
+
+        // The viewer's hand: a new card, or a full hand. Cards are drawn as the turn ends, so this is
+        // simply "the hand grew", whoever's turn it is.
+        private void SayHand(Match match, ApostleState me)
+        {
+            if (me.IsEliminated)
+                return;
+            int hand = match.GetHand(me.Id).Count;
+            if (hand > _handSize[me.Id])
+            {
+                if (_handSize[me.Id] < GameConstants.MaxHandSize && hand >= GameConstants.MaxHandSize)
+                    Narrator.Say(NarratorLine.HandFull);
+                else
+                    Narrator.Say(NarratorLine.NewCard);
+            }
+        }
+
+        // The shared draw pile, said to everyone. It is a count, so online clients know it too.
+        private void WatchDeck(Match match)
+        {
+            int deck = match.Deck.DrawCount;
+            if (deck <= ThinDeck && _deck > ThinDeck)
+                Narrator.Say(NarratorLine.DeckThin);
+            if (deck == 0 && _deck > 0)
+                Narrator.Say(NarratorLine.DeckSpent);
+            _deck = deck;
+        }
+
+        // Blows. Vessel also falls from Corruption, but that happens on the Apostle's own turn, so a drop
+        // on someone else's turn is a hit. Only the local player hears about themselves.
+        private void SayCombat(Match match, ApostleState apostle, int viewer)
+        {
+            int id = apostle.Id;
+            int before = _vessel[id];
+            int now = apostle.Vessel;
+            int defenseBefore = _defense[id];
+            int defense = apostle.Defense;
+            // CurrentApostle is null between Phases, before the first turn and after the match ends.
+            int current = match.CurrentApostle != null ? match.CurrentApostle.Id : 0;
+            bool theirTurn = current == id;
+            bool hit = now < before && !theirTurn;
+
+            bool firstBlood = hit && !_firstBlood;
+            if (firstBlood)
+            {
+                _firstBlood = true;
+                Narrator.Say(NarratorLine.FirstBlood);
+            }
+
+            if (id != viewer)
+            {
+                // Someone else is close to falling but still on their feet.
+                if (hit && !apostle.IsEliminated && before > LastBlowVessel && now <= LastBlowVessel)
+                    Narrator.Say(NarratorLine.StillStands);
+                return;
+            }
+            if (apostle.IsEliminated)
+                return;
+
+            if (defense > defenseBefore)
+                Narrator.Say(NarratorLine.ShieldRises);
+            bool shieldHit = defense < defenseBefore && !theirTurn; // timed Defense also runs out on its own turn
+            if (shieldHit && defense == 0)
+                Narrator.Say(NarratorLine.ShieldShatters);
+
+            int awakened = match.Ascension.AwakenedId;
+            bool awakenedStrike = awakened != 0 && awakened != viewer && current == awakened;
+            if (hit && before > LastBlowVessel && now <= LastBlowVessel)
+                Narrator.Say(NarratorLine.OneMoreBlow);
+            else if (hit && before > FailingVessel && now <= FailingVessel)
+                Narrator.Say(NarratorLine.VesselFailing);
+            else if (awakenedStrike && (hit || shieldHit))
+                Narrator.Say(NarratorLine.AwakenedStrikes);
+            else if (hit && !firstBlood)
+                Narrator.Say(before - now >= CrushingDamage ? NarratorLine.CrushingBlow : NarratorLine.SteelMeetsFlesh);
         }
     }
 }

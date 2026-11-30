@@ -10,7 +10,9 @@ namespace SoulBind.Entities
     {
         private const int SortingOrder = 10;
         private const int HaloSortingOrder = 9;
-        private const int PieceSortingOrder = 11;
+        // The standing figure sits above every flat board effect (the target, DEF and pick rings at 11 and 12),
+        // so a ring around this piece or a neighbour's never paints across a robe.
+        private const int PieceSortingOrder = 14;
         private const float ActiveTurnScale = 1.25f;
         private const float HaloScale = 1.45f;
         private static readonly Color HaloColor = new Color(1f, 0.97f, 0.80f);

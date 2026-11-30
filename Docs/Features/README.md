@@ -12,7 +12,17 @@ Art briefs for assets still to be drawn are in [../ArtBriefs/](../ArtBriefs/) (m
 | HUD portrait status effects | [hud-portrait-effects.md](hud-portrait-effects.md) | Confirmed in Play mode (2026-11-29) |
 | Severe idle-right art workaround (mirrors idle-left) | [avatar-severe-idle-right.md](avatar-severe-idle-right.md) | Workaround until the art is redrawn |
 | Avatar seat colour tint (selective: grey full, painted light) | [avatar-seat-tint.md](avatar-seat-tint.md) | Confirmed in Play mode (2026-11-29) |
-| Shield number on the shield bar (no "+ N") | [shield-on-bar.md](shield-on-bar.md) | Confirmed (2026-11-29); ApostleHudArt version to be changed later |
+| Smarter bots: rush Awakening, avoid crowds, hunt the Awakened | [smarter-bots.md](smarter-bots.md) | Built 2026-11-29; 566 tests pass outside Unity; not played in game |
+| Bot playbook: hit and run, one-card strikes, Awakening timing (reach exposure, Corruption budget, Soullock the leader tried and dropped) | [bot-playbook.md](bot-playbook.md) | Built 2026-11-30; 588 tests pass outside Unity; not played in game |
+| Special tile spawn: Soul tiles away from Apostles, Heal/Purify near those who need them, fresh set each Phase | [special-tile-spawn.md](special-tile-spawn.md) | Built 2026-11-30; wired into Match; 589 tests pass outside Unity; not played in game |
+| Result card for every match ending (Ascension, last standing, loss, no survivors) | [result-card.md](result-card.md) | Built 2026-11-30, not yet seen in game |
+| Name plates restyled: Gilded reliquary (option A) | [nameplate-gilded.md](nameplate-gilded.md) | Built 2026-11-30, not yet seen in game |
+| Playtest fixes: own-only action queue, shield outline, plates after death, plate layout, turn numbers under cards | [playtest-fixes-2026-11-29.md](playtest-fixes-2026-11-29.md) | Built 2026-11-29, not yet re-tested |
+| Game audit 2 fixes: screen awake, pause resync, sign-in race, bot queue, menu text, Back key, seat badges, quit = loss | [audit-2-fixes.md](audit-2-fixes.md) | Built 2026-11-29, not yet tested in game |
+| Phase start banner (Roman numeral medallion + "Capacity N" ribbon) | [phase-banner.md](phase-banner.md) | Built 2026-11-29, not yet tested in game |
+| Narrator second recording: 54 new lines, rebuild tool, new triggers | [narrator-second-recording.md](narrator-second-recording.md) | Library rebuilt 2026-11-29 (276 takes, 83 lines new); needs a listen in play |
+| Ascension music while an Apostle is Awakened and on the result screen | [ascension-music.md](ascension-music.md) | Built 2026-11-29, not yet tested in game |
+| Shield number on the shield bar (no "+ N"); shield badge + blue glow on the expanded HUD's heart | [shield-on-bar.md](shield-on-bar.md) | Bar confirmed (2026-11-29); heart badge built 2026-11-29, not yet tested in game |
 | Turn Queue icon (people + circular arrows) | [turn-queue-icon.md](turn-queue-icon.md) | Confirmed (2026-11-29) |
 | Card art update (22 new fronts, 2600x3640) | [card-art-update.md](card-art-update.md) | Confirmed (2026-11-29); some cards need art fixes from the team |
 | Queued cards join the attack (rule change) | [queue-joins-attack.md](queue-joins-attack.md) | Done, all 554 tests pass; needs a check in Play mode |
@@ -37,8 +47,9 @@ Art briefs for assets still to be drawn are in [../ArtBriefs/](../ArtBriefs/) (m
 | game-feel skill installed (juice playbook) | [game-feel-skill.md](game-feel-skill.md) | Installed |
 | Strike impact pass (tiered shake, hit-stop, squash) | [strike-impact.md](strike-impact.md) | Made stronger 2026-11-29, needs a check in Play mode. Hit polish (white blink, crunch, slash, sparks) built, needs a check in Play mode |
 | Pixel-art menu buttons and panel frame (team-drawn, 3x on the menu) | [menu-button-art.md](menu-button-art.md) | Team remake installed; v2 panel frame |
-| HUD health ring thickness | [hud-health-ring.md](hud-health-ring.md) | Being tested (5, was 8) |
+| HUD health ring: thickness, lighter red, dark outline | [hud-health-ring.md](hud-health-ring.md) | Thickness 8, lighter red + outline (2026-11-29), not yet tested in game |
 | Pre-move (stage cards in the queue while an opponent plays, commit on Strike) | [pre-move.md](pre-move.md) | Works (2026-11-29); staged Capacity on the bar added, needs a check |
 | Profile portraits (31 pictures, picker on the profile page) | [profile-portraits.md](profile-portraits.md) | Works (2026-11-29); now also on online room seats (needs a check); placeholder portraits |
 | Health/Souls bar trail and damage pop | [bar-trail.md](bar-trail.md) | Built, needs a check in Play mode |
 | Online latency (ping and frame-rate overlay, action timing, host 60 fps) | [online-latency.md](online-latency.md) | Measuring tools built (2026-11-29), not compiled or tested yet |
+| Effect layering (rings under figures, hits under HP bars) | [effect-layering.md](effect-layering.md) | Built, needs a check in Play mode |

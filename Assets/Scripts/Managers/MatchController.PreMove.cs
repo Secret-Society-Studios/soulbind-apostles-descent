@@ -145,11 +145,15 @@ namespace SoulBind.Managers
         }
 
         // A staged row was tapped or dragged back to the hand. index counts rows from the top of the queue.
-        private bool TryReturnPreMove(int index)
+        private bool TryReturnPreMove(int index, RectTransform source = null)
         {
             int staged = index - PreMoveRowOffset;
             if (staged < 0 || staged >= _preMoves.Count)
                 return false;
+            // The hand slides the card back from the row it was dragged or tapped from. The count is one above
+            // the real queue's so the hand's "a card left the queue" check accepts it (a staged card never was in it).
+            if (source != null && Hands != null)
+                Hands.TrackQueueReturn(source, _preMoves[staged], CurrentMatch.AttackCards.Count + 1);
             _preMoves.RemoveAt(staged);
             StateChanged?.Invoke();
             return true;

@@ -57,6 +57,7 @@ namespace SoulBind.UI
         {
             _players = Mathf.Clamp(defaultPlayers, 2, 6);
             _root = (RectTransform)transform;
+            PlayerProfile.RecoverAbandonedMatch(); // counts a match the last run was killed in as a loss, once
             Build();
             // Menu scenes made before the camera listener was added still need to play audio.
             Camera menuCamera = Camera.main;
@@ -80,7 +81,7 @@ namespace SoulBind.UI
 
         private void Update()
         {
-            UpdatePortraitPickerKeys();
+            UpdateBackKey();
             OnlineSession session = OnlineSession.Instance;
             bool inRoom = session != null && session.InSession;
             if (inRoom && _screen != Screen.Lobby && _screen != Screen.Avatar)
@@ -275,13 +276,13 @@ namespace SoulBind.UI
             AddFooterButton(_mainUtilities, 1, "Avatar", skin != null ? skin.MenuAvatarIcon : null, () => ShowScreen(Screen.Avatar));
             AddFooterButton(_mainUtilities, 2, "Settings", skin != null ? skin.MenuSettingsIcon : null, () => ShowScreen(Screen.Settings));
 
-            _mainStatus = Kit.Label(frame, "Status", "", 14f, Kit.Inter, Kit.Gold);
+            _mainStatus = Kit.Label(frame, "Status", "", Kit.Readable(14f), Kit.Inter, Kit.Gold);
             _mainStatus.richText = false;
-            Kit.At(_mainStatus.rectTransform, 56f, 674f, 620f, 24f);
+            Kit.At(_mainStatus.rectTransform, 56f, 672f, 620f, 30f);
 
-            TMP_Text version = Kit.Label(frame, "Version", "v" + Application.version, 13f, Kit.Inter, Kit.Muted,
+            TMP_Text version = Kit.Label(frame, "Version", "v" + Application.version, Kit.Readable(13f), Kit.Inter, Kit.Muted,
                 TextAlignmentOptions.Right);
-            Kit.At(version.rectTransform, 724f, 28f, 500f, 20f);
+            Kit.At(version.rectTransform, 724f, 24f, 500f, 28f);
         }
 
         // The logo art above the column, or the drawn emblem and text when UiSkin has none.
@@ -358,9 +359,9 @@ namespace SoulBind.UI
             Kit.At(_profileName.rectTransform, 76f, 12f, phone ? 150f : 190f, 26f);
             _profileName.textWrappingMode = TextWrappingModes.NoWrap;
             _profileName.overflowMode = TextOverflowModes.Ellipsis;
-            TMP_Text hint = Kit.Label(card, "Hint", phone ? "Profile & stats" : "Tap for your profile and stats", 12f, Kit.Inter, Kit.Muted,
+            TMP_Text hint = Kit.Label(card, "Hint", phone ? "Profile" : "Profile & stats", Kit.Readable(12f), Kit.Inter, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(hint.rectTransform, 76f, 40f, phone ? 150f : 190f, 18f);
+            Kit.At(hint.rectTransform, 76f, 38f, phone ? 150f : 190f, 26f);
         }
 
         // The profile page: your name (type to change it) and your stats. Tapping outside cancels.
@@ -384,9 +385,9 @@ namespace SoulBind.UI
             TMP_Text title = Kit.Label(panel, "Title", "Profile", 30f, Kit.Display, Kit.Title);
             Kit.At(title.rectTransform, 0f, 22f, ProfileWidth, 40f);
 
-            TMP_Text nameLabel = Kit.Label(panel, "NameLabel", "YOUR NAME", 12f, Kit.InterBold, Kit.Muted,
+            TMP_Text nameLabel = Kit.Label(panel, "NameLabel", "YOUR NAME", Kit.Readable(12f), Kit.InterBold, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(nameLabel.rectTransform, NameLeft, 72f, 300f, 18f);
+            Kit.At(nameLabel.rectTransform, NameLeft, 68f, 300f, 26f);
             BuildPortraitPreview(panel);
             _nameField = CreateInputField(panel, "NameField", "Type your name", 26f, Kit.InterSemiBold, 0f);
             Kit.At((RectTransform)_nameField.transform, NameLeft, 94f, 660f - NameLeft, 60f);
@@ -396,7 +397,7 @@ namespace SoulBind.UI
 
             BuildProfileStats(panel);
 
-            TMP_Text cancel = Kit.Button(panel, "Cancel", "Cancel", Kit.ButtonStyle.Ghost, CloseProfile, 16f);
+            TMP_Text cancel = Kit.Button(panel, "Cancel", "Cancel", Kit.ButtonStyle.Ghost, CloseProfile, Kit.Readable(16f));
             Kit.At((RectTransform)cancel.transform.parent, 60f, ProfileButtonsY, 290f, 56f);
             TMP_Text save = Kit.Button(panel, "Save", "Save", Kit.ButtonStyle.Primary, SaveProfile, 20f);
             Kit.At((RectTransform)save.transform.parent, 370f, ProfileButtonsY, 290f, 56f);
@@ -467,12 +468,12 @@ namespace SoulBind.UI
             // Takes its own clicks, so a click on the box does not count as outside it.
             panel.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
 
-            TMP_Text title = Kit.Label(panel, "Title", "Quit the game?", 30f, Kit.Display, Kit.Title);
+            TMP_Text title = Kit.Label(panel, "Title", "Quit SoulBind?", 30f, Kit.Display, Kit.Title);
             Kit.At(title.rectTransform, 0f, 28f, 540f, 40f);
-            TMP_Text text = Kit.Label(panel, "Text", "SoulBind will close.", 16f, Kit.Inter, Kit.Soft);
-            Kit.At(text.rectTransform, 40f, 84f, 460f, 40f);
+            TMP_Text text = Kit.Label(panel, "Text", "SoulBind will close.", Kit.Readable(16f), Kit.Inter, Kit.Soft);
+            Kit.At(text.rectTransform, 40f, 80f, 460f, 60f);
 
-            TMP_Text stay = Kit.Button(panel, "Stay", "Stay", Kit.ButtonStyle.Ghost, CancelQuit, 16f);
+            TMP_Text stay = Kit.Button(panel, "Cancel", "Cancel", Kit.ButtonStyle.Ghost, CancelQuit, Kit.Readable(16f));
             Kit.At((RectTransform)stay.transform.parent, 40f, 152f, 220f, 56f);
             TMP_Text quit = Kit.Button(panel, "Quit", "Quit", Kit.ButtonStyle.Primary, Quit, 20f);
             Kit.At((RectTransform)quit.transform.parent, 280f, 152f, 220f, 56f);
@@ -500,10 +501,10 @@ namespace SoulBind.UI
             TMP_Text title = Kit.Label(panel, "Title", "New to SoulBind?", 30f, Kit.Display, Kit.Title);
             Kit.At(title.rectTransform, 0f, 28f, 540f, 40f);
             TMP_Text text = Kit.Label(panel, "Text", "The tutorial teaches the game in one short guided match.",
-                16f, Kit.Inter, Kit.Soft);
-            Kit.At(text.rectTransform, 40f, 84f, 460f, 40f);
+                Kit.Readable(16f), Kit.Inter, Kit.Soft);
+            Kit.At(text.rectTransform, 40f, 80f, 460f, 60f);
 
-            TMP_Text skip = Kit.Button(panel, "Skip", "Skip", Kit.ButtonStyle.Ghost, SkipTutorial, 16f);
+            TMP_Text skip = Kit.Button(panel, "Skip", "Skip", Kit.ButtonStyle.Ghost, SkipTutorial, Kit.Readable(16f));
             Kit.At((RectTransform)skip.transform.parent, 40f, 152f, 220f, 56f);
             TMP_Text play = Kit.Button(panel, "PlayTutorial", "Play Tutorial", Kit.ButtonStyle.Primary, PlayTutorial, 20f);
             Kit.At((RectTransform)play.transform.parent, 280f, 152f, 220f, 56f);
@@ -566,10 +567,10 @@ namespace SoulBind.UI
         {
             RectTransform track = Kit.At(Kit.CreateRect("Segmented", parent), x, y, width, 52f);
             float half = (width - 8f) / 2f;
-            TMP_Text a = Kit.Button(track, "Left", left, Kit.ButtonStyle.Secondary, () => pick(false), 15f, 7f,
+            TMP_Text a = Kit.Button(track, "Left", left, Kit.ButtonStyle.Secondary, () => pick(false), Kit.Readable(15f), 7f,
                 distinguishMenuStyles: true);
             Kit.At((RectTransform)a.transform.parent, 4f, 4f, half, 44f);
-            TMP_Text b = Kit.Button(track, "Right", right, Kit.ButtonStyle.Secondary, () => pick(true), 15f, 7f,
+            TMP_Text b = Kit.Button(track, "Right", right, Kit.ButtonStyle.Secondary, () => pick(true), Kit.Readable(15f), 7f,
                 distinguishMenuStyles: true);
             Kit.At((RectTransform)b.transform.parent, 4f + half, 4f, half, 44f);
             return new[] { a, b };

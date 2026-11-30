@@ -15,6 +15,7 @@ MonoBehaviour:
   mainMenuMusic: {fileID: 8300000, guid: 5fe723e0feeb61d43a0bc0bdc155d9e2, type: 3}
   matchMusic: {fileID: 8300000, guid: e7146c1c837f49b43b018b6646bcd933, type: 3}
   resultMusic: {fileID: 8300000, guid: 13294fe2f9994cadbc2b6205df2e894c, type: 3}
+  ascensionMusic: {fileID: 8300000, guid: c79de1ba510b04c49ac2c65dad52a6d7, type: 3}
   extraMusic: []
   move: {fileID: 8300000, guid: 1906ec1c6eb64f25965bd2a0cf975bb4, type: 3}
   spawnLand: {fileID: 8300000, guid: f8bbf7b7610e4984a8e87f9654a168ca, type: 3}

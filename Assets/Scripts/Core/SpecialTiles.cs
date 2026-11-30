@@ -68,6 +68,24 @@ namespace SoulBind.Core
             return added;
         }
 
+        /// <summary>
+        /// Clears every special tile and places the planned set (at the start of each Phase). The
+        /// per-type "placed" counts are left alone, so Replenish still works if it is called later.
+        /// </summary>
+        public void Respawn(IReadOnlyList<SpawnedTile> planned)
+        {
+            if (planned == null)
+                throw new ArgumentNullException(nameof(planned));
+
+            _active.Clear();
+            for (int i = 0; i < planned.Count; i++)
+                _active[planned[i].Tile] = planned[i].Type;
+            Respawned?.Invoke(planned);
+        }
+
+        /// <summary>Raised after a Phase-start respawn, with what was placed (for sound and effects).</summary>
+        public event Action<IReadOnlyList<SpawnedTile>> Respawned;
+
         // How many tiles of a type are on the board now.
         public int CountOf(SpecialTileType type)
         {

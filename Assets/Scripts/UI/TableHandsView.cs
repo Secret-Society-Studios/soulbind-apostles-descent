@@ -423,7 +423,13 @@ namespace SoulBind.UI
                 canvas.worldCamera = _camera;
             }
             else
-                canvas.sortingOrder = 0;
+            {
+                // Inside the HUD overlay the hand gets its own explicit order, 60 as in the world-space case, so
+                // the turn-queue badges (52) and piles (55) sort under it rather than by hierarchy position.
+                // Before, it inherited the HUD root's order and the badges (then at 100) drew over the cards.
+                canvas.overrideSorting = true;
+                canvas.sortingOrder = 60;
+            }
             if (GetComponent<GraphicRaycaster>() == null)
                 gameObject.AddComponent<GraphicRaycaster>(); // your cards can be hovered, clicked and dragged
 
@@ -761,9 +767,10 @@ namespace SoulBind.UI
 
                 int slots = seat.SlotCount(maxCardsShown);
                 if (seat.IsYours && added > flying && hand.Count > 0 && _queueReturn.Expires > Time.unscaledTime
-                    && match.AttackCards.Count < _queueReturn.QueueCount && hand[hand.Count - 1] == _queueReturn.Card)
+                    && match.AttackCards.Count < _queueReturn.QueueCount && LastIndexOf(hand, _queueReturn.Card) >= 0)
                 {
-                    CardView face = seat.Faces[hand.Count - 1];
+                    // A staged pre-move returns to its place in the hand, so look for the card rather than assume the end.
+                    CardView face = seat.Faces[LastIndexOf(hand, _queueReturn.Card)];
                     if (RectTransformUtility.ScreenPointToWorldPointInRectangle(seat.Root, _queueReturn.Point, _camera, out Vector3 world))
                     {
                         face.Rect.position = world;
@@ -1740,6 +1747,13 @@ namespace SoulBind.UI
         }
 
         internal void ClearQueueReturn() => _queueReturn = default;
+
+        private static int LastIndexOf(IReadOnlyList<ArcanaId> hand, ArcanaId card)
+        {
+            for (int i = hand.Count - 1; i >= 0; i--)
+                if (hand[i] == card) return i;
+            return -1;
+        }
 
         // ---------- Flying cards ----------
 

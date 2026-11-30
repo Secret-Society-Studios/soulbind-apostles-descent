@@ -21,6 +21,7 @@ namespace SoulBind.UI
         private GameObject _singleScreen;
         private GameObject _collectionsScreen;
         private GameObject _settingsScreen;
+        private SettingsPanel _settingsPanel;
 
         private static void AddFooterButton(RectTransform utilities, int index, string name, Sprite icon,
             UnityEngine.Events.UnityAction onClick)
@@ -29,11 +30,11 @@ namespace SoulBind.UI
             // (fitted to the tile's height it was drawn at ~5x and very thick) and the icon filling most of the tile.
             // Was 88x72 with a 32 px icon squeezed inside a ~27 px frame.
             const float size = 88f;
-            TMP_Text label = Kit.Button(utilities, name, name, Kit.ButtonStyle.Secondary, onClick, 15f,
+            TMP_Text label = Kit.Button(utilities, name, name, Kit.ButtonStyle.Secondary, onClick, Kit.Readable(15f),
                 distinguishMenuStyles: true);
             label.enableAutoSizing = true;
-            label.fontSizeMin = 11f;
-            label.fontSizeMax = 15f;
+            label.fontSizeMin = Kit.MinText;
+            label.fontSizeMax = Kit.Readable(15f);
             var button = (RectTransform)label.transform.parent;
             Kit.At(button, index * 96f, 84f, size, size);
             Kit.AddButtonIcon(label, icon, true, framed: true);
@@ -101,14 +102,14 @@ namespace SoulBind.UI
             RectTransform column = Kit.At(Kit.CreateRect("Column", frame), 430f, 200f, 420f, 360f);
             RectTransform stepper = Kit.Box(column, "Apostles", Kit.Panel, Kit.Line, 10f);
             Kit.At(stepper, 0f, 0f, 420f, 60f);
-            TMP_Text label = Kit.Label(stepper, "Label", "APOSTLES", 16f, Kit.Display, Kit.Soft,
+            TMP_Text label = Kit.Label(stepper, "Label", "APOSTLES", Kit.Readable(16f), Kit.Display, Kit.Soft,
                 TextAlignmentOptions.Left);
-            Kit.At(label.rectTransform, 20f, 0f, 200f, 60f);
-            label.characterSpacing = 12f;
+            Kit.At(label.rectTransform, 20f, 0f, 230f, 60f);
+            label.characterSpacing = 8f;
             _mainPlayers = BuildStepper(stepper, 270f, 8f, ChangePlayers);
 
-            _botsLine = Kit.Label(column, "BotsLine", "", 14f, Kit.Inter, Kit.Muted);
-            Kit.At(_botsLine.rectTransform, 0f, 70f, 420f, 22f);
+            _botsLine = Kit.Label(column, "BotsLine", "", Kit.Readable(14f), Kit.Inter, Kit.Muted);
+            Kit.At(_botsLine.rectTransform, 0f, 68f, 420f, 30f);
 
             TMP_Text play = Kit.Button(column, "PlayBots", "Play vs Bots", Kit.ButtonStyle.Primary, PlayBots, 24f);
             Kit.At((RectTransform)play.transform.parent, 0f, 106f, 420f, 64f);
@@ -117,8 +118,8 @@ namespace SoulBind.UI
                 PassAndPlay, 18f);
             Kit.At((RectTransform)local.transform.parent, 0f, 184f, 420f, 56f);
             TMP_Text localNote = Kit.Label(column, "PassAndPlayNote",
-                "Everyone plays on this device, taking turns.", 13f, Kit.Inter, Kit.Muted);
-            Kit.At(localNote.rectTransform, 0f, 246f, 420f, 20f);
+                "Everyone plays on this device, taking turns.", Kit.Readable(13f), Kit.Inter, Kit.Muted);
+            Kit.At(localNote.rectTransform, 0f, 246f, 420f, 52f);
         }
 
         // ---------- Collections ----------
@@ -170,7 +171,7 @@ namespace SoulBind.UI
                 int filter = i;
                 string name = i < 0 ? "All" : ((SoulBind.Core.Element)i).ToString();
                 TMP_Text label = Kit.Button(frame, "Filter" + name, name, Kit.ButtonStyle.Secondary,
-                    () => SetFilter(filter), 15f, 8f, distinguishMenuStyles: true);
+                    () => SetFilter(filter), Kit.Readable(15f), 8f, distinguishMenuStyles: true);
                 var button = (RectTransform)label.transform.parent;
                 Kit.At(button, GalleryLeft + (i + 1) * (width + TileGap), FilterTop, width, FilterHeight);
                 _filterLabels.Add(label);
@@ -209,7 +210,7 @@ namespace SoulBind.UI
         private RectTransform BuildGalleryTile(RectTransform frame, CardDefinition card, CardArtLibrary art)
         {
             ArcanaId id = card.Id;
-            TMP_Text label = Kit.Button(frame, card.Name, "", Kit.ButtonStyle.Ghost, () => ShowCard(id), 12f, 8f);
+            TMP_Text label = Kit.Button(frame, card.Name, "", Kit.ButtonStyle.Ghost, () => ShowCard(id), Kit.Readable(12f), 8f);
             var tile = (RectTransform)label.transform.parent;
 
             Sprite front = art != null ? art.GetFront(id) : null;
@@ -221,6 +222,9 @@ namespace SoulBind.UI
             tile.GetComponent<Image>().color = Kit.Panel;
             label.text = card.Name;
             label.textWrappingMode = TextWrappingModes.Normal;
+            label.enableAutoSizing = true; // a long name on a plain tile shrinks rather than spills
+            label.fontSizeMax = Kit.Readable(12f);
+            label.fontSizeMin = 9f;
             return tile;
         }
 
@@ -237,18 +241,18 @@ namespace SoulBind.UI
             _previewName = Kit.Label(frame, "PreviewName", "", 22f, Kit.Display, Kit.Title);
             Kit.At(_previewName.rectTransform, PreviewLeft - 40f, FilterTop + PreviewHeight + 10f,
                 PreviewWidth + 80f, 30f);
-            _previewStats = Kit.Label(frame, "PreviewStats", "", 14f, Kit.InterSemiBold, Kit.Soft);
-            Kit.At(_previewStats.rectTransform, PreviewLeft - 40f, FilterTop + PreviewHeight + 42f,
-                PreviewWidth + 80f, 20f);
-            _previewEffect = Kit.Label(frame, "PreviewEffect", "", 13f, Kit.Inter, Kit.Muted);
-            Kit.At(_previewEffect.rectTransform, PreviewLeft - 40f, FilterTop + PreviewHeight + 66f,
-                PreviewWidth + 80f, 40f);
+            _previewStats = Kit.Label(frame, "PreviewStats", "", Kit.Readable(14f), Kit.InterSemiBold, Kit.Soft);
+            Kit.At(_previewStats.rectTransform, PreviewLeft - 60f, FilterTop + PreviewHeight + 42f,
+                PreviewWidth + 120f, 28f);
+            _previewEffect = Kit.Label(frame, "PreviewEffect", "", Kit.Readable(13f), Kit.Inter, Kit.Muted);
+            Kit.At(_previewEffect.rectTransform, PreviewLeft - 60f, FilterTop + PreviewHeight + 74f,
+                PreviewWidth + 120f, 66f);
 
             // The left side's bottom line, under the grid.
-            TMP_Text note = Kit.Label(frame, "Note", "Tap a card to see it. Drag it on the right to spin it in 360°.", 14f, Kit.Inter, Kit.Muted);
+            TMP_Text note = Kit.Label(frame, "Note", "Tap a card to see it. Drag it on the right to spin it in 360°.", Kit.Readable(14f), Kit.Inter, Kit.Muted);
             float gridBottom = GalleryTop + 3f * (TileHeight + TileGap);
             Kit.At(note.rectTransform, GalleryLeft, gridBottom + 6f,
-                GalleryColumns * (TileWidth + TileGap) - TileGap, 22f);
+                GalleryColumns * (TileWidth + TileGap) - TileGap, 48f);
         }
 
         // Shows a card in the preview with its art, stats and text.
@@ -288,7 +292,7 @@ namespace SoulBind.UI
             RectTransform container = Kit.At(
                 Kit.Box(frame, "SettingsContainer", Kit.Panel, Kit.GoldLine, 14f, 2f),
                 330f, 146f, 620f, SettingsPanel.ContentHeight + 40f);
-            SettingsPanel.Build(container, 60f, 20f, 500f);
+            _settingsPanel = SettingsPanel.Build(container, 60f, 20f, 500f);
         }
     }
 }

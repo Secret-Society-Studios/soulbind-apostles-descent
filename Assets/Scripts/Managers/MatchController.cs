@@ -398,6 +398,9 @@ namespace SoulBind.Managers
 
         private void OnEnable() => EnhancedTouchSupport.Enable();
 
+        // A match is watched for long stretches without touching, so the phone must not dim and lock mid-game.
+        private void OnDestroy() => Screen.sleepTimeout = SleepTimeout.SystemSetting;
+
         private void OnDisable()
         {
             SetMenuPaused(false);
@@ -427,6 +430,7 @@ namespace SoulBind.Managers
                 chooseSpawns = MatchSettings.ChooseSpawns;
             }
             bool online = MatchSettings.IsSet && MatchSettings.IsOnline;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep; // put back in OnDestroy when the scene is left
             Narrator.BeginMatch();
             GameAudio.PlayMusic(SoundLibrary.Current != null ? SoundLibrary.Current.MatchMusic : null, 1.25f);
 
@@ -734,6 +738,18 @@ namespace SoulBind.Managers
                 return false;
             PickSpawn(tile);
             return true;
+        }
+
+        /// <summary>Online client: shows or clears the "host went quiet" notice in the hint area.</summary>
+        internal void SetHostStalled(bool stalled)
+        {
+            if (stalled)
+                Hint = "Waiting for the host...";
+            else if (CurrentMatch != null)
+                Hint = BuildHint();
+            else
+                return;
+            StateChanged?.Invoke();
         }
 
         /// <summary>Shows a line in the hint area while there is no match to describe.</summary>
@@ -1418,7 +1434,7 @@ namespace SoulBind.Managers
 
         internal void ReturnQueuedCard(int index, RectTransform source)
         {
-            if (TryReturnPreMove(index))
+            if (TryReturnPreMove(index, source))
                 return;
             if (!IsLocalTurn || index < 0 || index >= CurrentMatch.AttackCards.Count)
                 return;
@@ -1882,6 +1898,9 @@ namespace SoulBind.Managers
                 case BotActionKind.PlayCard:
                     string name = CardCatalog.Get(action.Card).Name;
                     return action.TargetId != 0 ? $"played {name} on Apostle {action.TargetId}" : $"played {name}";
+                case BotActionKind.QueueCard:
+                    // Held back so it joins the attack that follows.
+                    return $"queued {CardCatalog.Get(action.Card).Name}";
                 case BotActionKind.Strike:
                     return "struck!";
                 case BotActionKind.EndTurn:
@@ -2235,6 +2254,11 @@ namespace SoulBind.Managers
                 return; // FinishStrike looks again once the last card has landed
             if (ascension.HasAwakened && !_wasAwakened)
                 GameAudio.PlaySfx(Sounds != null ? Sounds.Awaken : null);
+            // The race for the Ascension tile gets its own track; losing the Awakening (Souls drop below 20)
+            // returns to the match music. Not once the match is over: the result screen owns the music then.
+            if (ascension.HasAwakened != _wasAwakened && Sounds != null && !CurrentMatch.IsOver)
+                GameAudio.PlayMusic(ascension.HasAwakened && Sounds.AscensionMusic != null
+                    ? Sounds.AscensionMusic : Sounds.MatchMusic, 1.5f);
             _wasAwakened = ascension.HasAwakened;
 
             int turnId = CanAct ? CurrentMatch.CurrentApostle.Id : 0;

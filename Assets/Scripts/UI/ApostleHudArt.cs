@@ -27,6 +27,23 @@ namespace SoulBind.UI
         private RectTransform _compactSoulFill, _compactCorruptionFill;
         private bool _alwaysExpanded;
         private BarTrail _healthTrail, _soulTrail;
+        private Image _heartRim;
+        private RectTransform _shieldBadge;
+        private TMP_Text _shieldBadgeAmount;
+        private int _shownDefense;
+        private float _badgePop = -1f; // seconds into the pop-in; below 0 when not popping
+        private float _badgeShake = -1f; // seconds into the chip shake (shield hit but not broken)
+        private float _badgeBreak = -1f; // seconds into the shatter (shield hit to 0)
+        private Image _badgeIcon;
+        private CanvasGroup _badgeFade;
+        private Image[] _badgeShards;
+        private Vector2 _shardStart;
+
+        private const float BadgePopTime = 0.3f;
+        private const float BadgeShakeTime = 0.25f;
+        private const float BadgeBreakTime = 0.55f;
+        private const int ShardCount = 6;
+        private const float StatBarWidth = 85f; // compact Souls and Corruption bars, in the 228-wide art space
 
         /// <summary>The radial HP ring around the portrait, which the play queue lines its left edge up with.</summary>
         internal RectTransform RingRect => _ring != null ? _ring.rectTransform : null;
@@ -51,7 +68,7 @@ namespace SoulBind.UI
             }
         }
 
-        public static ApostleHudArt Create(RectTransform parent, int id, float width, Sprite portrait = null, bool alwaysExpanded = false)
+        public static ApostleHudArt Create(RectTransform parent, int id, float width, Sprite portrait = null, bool alwaysExpanded = false, bool showSeat = false)
         {
             UiSkin skin = UiSkin.Current;
             if (skin == null || skin.ApostleHudFrame == null)
@@ -98,11 +115,17 @@ namespace SoulBind.UI
             view._ring.raycastTarget = false;
             view._soulsClip = Bar(root, skin.ApostleHudSouls, 54);
             view._corruptionClip = Bar(root, skin.ApostleHudCorruption, 71);
+            // A shield-blue glow behind the heart while a shield is up, so "protected" reads before any number does.
+            // Not a uGUI Outline: that multiplies its colour with the red heart pixels and comes out dark maroon.
+            view._heartRim = Picture("HeartShieldGlow", root, MotionStyle.Glow, 32f - 10f, 86f - 10f, 64f, 60f);
+            view._heartRim.color = ApostleHealthDisplay.ShieldColor;
+            view._heartRim.gameObject.SetActive(false);
             Picture("Heart", root, skin.ApostleHudHeart, 32, 86, 44, 40);
             Picture("SoulsIcon", root, skin.ApostleHudSoulIcon, 98, 51, 19, 19);
             Picture("CorruptionIcon", root, skin.ApostleHudCorruptionIcon, 98, 68, 19, 19);
             // Label sizes are in export pixels, so they grow by 1 / (art scale) to stay readable on a phone.
             float fit = ReadableFont(width);
+            view.CreateShieldBadge(root, skin.ApostleHudDefenseIcon, fit);
             Label(root, "Name", PlayerNames.Get(id), 117, 36, 100, 16, fit);
             view._hp = Label(root, "HP", "", 23, 96, 62, 18, 14);
             view._hp.enableAutoSizing = true;
@@ -134,6 +157,8 @@ namespace SoulBind.UI
             foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
                 if (child.parent == root && child != view._full)
                     child.SetParent(view._full, false);
+            if (showSeat)
+                CreateSeatBadge(view._full, id, fit);
             view._compact = Rect("CompactHP", root, 0, 32, 228, 46);
             Picture("Track", view._compact, null, 0, 0, 228, 22).color = UiKit.Inset;
             RectTransform healthTrack = Rect("HealthTrack", view._compact, 3, 3, 222, 16);
@@ -148,7 +173,9 @@ namespace SoulBind.UI
             compactOutline.effectColor = new Color(0.04f, 0.06f, 0.1f, 1f);
             compactOutline.effectDistance = new Vector2(1f, -1f);
             Picture("StatsBackground", view._compact, null, 0, 22, 228, 24).color = UiKit.Inset;
-            view._compactSoulFill = CompactFill(view._compact, "SoulBar", 30, 27, 80, 14, new Color32(130, 76, 6, 255));
+            // The stat rows line up with the HP track above (inner edges 3 and 225): Souls starts at its left edge
+            // and Corruption ends at its right edge, both bars StatBarWidth wide.
+            view._compactSoulFill = CompactFill(view._compact, "SoulBar", 25, 27, StatBarWidth, 14, new Color32(130, 76, 6, 255));
             // The white lead / drain trails and the number pops. The host is the art root, which stays active
             // in both the compact and the expanded view, so the ring's trail keeps running when the bars are hidden.
             view._healthTrail = BarTrail.Attach(root.gameObject, view._healthFill, view._compactHealthImage,
@@ -157,12 +184,12 @@ namespace SoulBind.UI
                 view._healthTrail.Changed += (colour, white) => view._ring.SetTrail(white);
             view._soulTrail = BarTrail.Attach(root.gameObject, view._compactSoulFill,
                 view._compactSoulFill.GetComponent<Image>(), view._compact, BarTrail.SoulPopColor, popOnLoss: false);
-            view._compactCorruptionFill = CompactFill(view._compact, "CorruptionBar", 142, 27, 78, 14, new Color32(64, 28, 110, 255));
-            Picture("SoulsIcon", view._compact, skin.ApostleHudSoulIcon, 8, 25, 18, 18);
-            view._compactSouls = Label(view._compact, "Souls", "", 30, 23, 80, 22, fit);
-            Picture("CorruptionIcon", view._compact, skin.ApostleHudCorruptionIcon, 120, 25, 18, 18);
-            view._compactCorruption = Label(view._compact, "Corruption", "", 142, 23, 78, 22, fit);
-            view._compactSoulLock = ApostleBarStatus.CreateSoulLock(view._compactSouls.rectTransform, fit, 80f);
+            view._compactCorruptionFill = CompactFill(view._compact, "CorruptionBar", 140, 27, StatBarWidth, 14, new Color32(64, 28, 110, 255));
+            Picture("SoulsIcon", view._compact, skin.ApostleHudSoulIcon, 3, 25, 18, 18);
+            view._compactSouls = Label(view._compact, "Souls", "", 25, 23, StatBarWidth, 22, fit);
+            Picture("CorruptionIcon", view._compact, skin.ApostleHudCorruptionIcon, 118, 25, 18, 18);
+            view._compactCorruption = Label(view._compact, "Corruption", "", 140, 23, StatBarWidth, 22, fit);
+            view._compactSoulLock = ApostleBarStatus.CreateSoulLock(view._compactSouls.rectTransform, fit, StatBarWidth);
             // An icon, not the word: the word would be too wide to sit beside the centred HP text at a readable size.
             // It hugs the right end of the 228-wide bar, far from the centred "50/50 + 99".
             view._compactCorruptionMark = ApostleBarStatus.CreateIcon(view._compactHp.rectTransform,
@@ -183,8 +210,9 @@ namespace SoulBind.UI
             int souls = StrikeDisplay.ShownSouls(apostle);
             int defense = StrikeDisplay.ShownDefense(apostle);
             // The shield number sits on the blue shield segment of the bar (ShowShield), not as "+ N" after the HP.
-            // The expanded view has only the ring, so its number is tinted shield-blue beside the HP instead.
-            _hp.text = defense > 0 ? $"{vessel} {ApostleHealthDisplay.ShieldTag(defense)}" : vessel.ToString();
+            // The expanded view has no bar, so its shield gets its own badge on the heart; the heart shows only HP.
+            _hp.text = vessel.ToString();
+            ShowShieldBadge(defense);
             _compactHp.text = $"{vessel}/{GameConstants.MaxVessel}";
             _compactSouls.text = $"{souls}/{GameConstants.SoulsToAwaken}";
             _compactCorruption.text = apostle.Corruption.ToString();
@@ -192,9 +220,9 @@ namespace SoulBind.UI
             if (_soulTrail != null)
                 _soulTrail.Set(soulFraction, souls);
             else
-                _compactSoulFill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 80f * soulFraction);
+                _compactSoulFill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, StatBarWidth * soulFraction);
             _compactCorruptionFill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                78f * Mathf.Clamp01((float)apostle.Corruption / GameConstants.MaxCorruption));
+                StatBarWidth * Mathf.Clamp01((float)apostle.Corruption / GameConstants.MaxCorruption));
             ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
             // The trail owns the colour fill so a heal can grow into its white lead; a hit snaps it down at once.
             if (_healthTrail != null)
@@ -223,6 +251,188 @@ namespace SoulBind.UI
             _soulsClip.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 110 * Mathf.Clamp01((float)souls / GameConstants.SoulsToAwaken));
             _corruptionClip.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
                 110 * Mathf.Clamp01((float)apostle.Corruption / GameConstants.MaxCorruption));
+        }
+
+        // The seat number (1-6) in the panel's top-left corner, the same badge as on the opponents' name plates
+        // (inset fill, gold theme frame), so a colour-blind player can find their own seat in the turn queue too.
+        // The corner above the ring's top-left is empty: the ring starts at y 27 and the corruption mark sits inside it.
+        private static void CreateSeatBadge(RectTransform parent, int id, float fit)
+        {
+            float size = Mathf.Ceil(fit * 1.4f);
+            RectTransform seat = Rect("SeatNumber", parent, 1f, 1f, size, size);
+            Picture("Back", seat, null, 0, 0, size, size).color = UiKit.Inset;
+            UiKit.Stretch(seat.Find("Back") as RectTransform);
+            GothicTheme.AddThemeFrame(seat, GothicTheme.GoldBright, 2f);
+            TMP_Text number = Label(seat, "Number", id.ToString(), 0, 0, size, size, fit);
+            UiKit.Stretch(number.rectTransform);
+            number.color = UiKit.Text;
+        }
+
+        // A shield badge on the heart's lower-right corner, like Hearthstone's armor on the hero's health.
+        // It was "48 4" in one line, which read as one number and spilled off the heart.
+        private void CreateShieldBadge(RectTransform root, Sprite icon, float fit)
+        {
+            // Big enough to read at a glance next to the heart (it was 22, which the user found too small),
+            // and always well above the readable number size so a phone-sized font sits inside the shield.
+            float size = Mathf.Max(34f, fit * 2.3f);
+            // Centred on the heart's lower-right corner (heart is 32..76 x 86..126).
+            _shieldBadge = Rect("ShieldBadge", root, 74f - size / 2f, 116f - size / 2f, size, size);
+            Image image = Picture("Icon", _shieldBadge, icon, 0, 0, size, size);
+            UiKit.Stretch(image.rectTransform);
+            image.preserveAspect = true;
+            if (icon == null)
+                image.color = ApostleHealthDisplay.ShieldColor; // no art: a plain blue square still says "shield"
+            // Scale from the middle for the pop, not from the top-left corner.
+            image.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            // The number grows with the badge, but never below the readable size.
+            _shieldBadgeAmount = Label(image.transform, "Amount", "", 0, 0, size, size, Mathf.Max(fit, size * 0.5f));
+            UiKit.Stretch(_shieldBadgeAmount.rectTransform);
+            // White on a dark outline, the same as the HP number, so it reads over the icon's diagonal shine.
+            // TextOutline copies, not a uGUI Outline (which TMP ignores), so the outline actually shows.
+            TextOutline.Add(_shieldBadgeAmount, new Color(0.04f, 0.06f, 0.1f, 1f), 2f);
+            _badgeIcon = image;
+            // Fades the icon, number and shards together when the shield breaks.
+            _badgeFade = _shieldBadge.gameObject.AddComponent<CanvasGroup>();
+            _badgeFade.blocksRaycasts = false;
+            _badgeFade.interactable = false;
+            // Square pixel shards that burst out when the shield breaks. Hidden until then.
+            float shard = Mathf.Max(3f, size * 0.16f);
+            _badgeShards = new Image[ShardCount];
+            for (int i = 0; i < ShardCount; i++)
+            {
+                _badgeShards[i] = Picture("Shard", _shieldBadge, null, size / 2f - shard / 2f, size / 2f - shard / 2f,
+                    shard, shard);
+                // Alternate the icon's frame grey and face blue so the shards look like pieces of it.
+                _badgeShards[i].color = i % 2 == 0 ? new Color32(146, 170, 164, 255) : new Color32(82, 108, 140, 255);
+                _badgeShards[i].gameObject.SetActive(false);
+            }
+            _shardStart = _badgeShards[0].rectTransform.anchoredPosition;
+            _shieldBadge.gameObject.SetActive(false);
+        }
+
+        private void ShowShieldBadge(int defense)
+        {
+            if (_shieldBadge == null)
+                return;
+            bool up = defense > 0;
+            if (_heartRim != null && _heartRim.gameObject.activeSelf != up)
+                _heartRim.gameObject.SetActive(up);
+            if (up)
+            {
+                // A new shield during a break replaces the break with a fresh pop.
+                if (_badgeBreak >= 0f)
+                    EndBreak();
+                if (!_shieldBadge.gameObject.activeSelf)
+                    _shieldBadge.gameObject.SetActive(true);
+                _shieldBadgeAmount.text = defense.ToString();
+                // Pop when the shield is gained or grows; shake when a hit chips it but it holds.
+                if (defense > _shownDefense)
+                    _badgePop = 0f;
+                else if (defense < _shownDefense)
+                    _badgeShake = 0f;
+            }
+            else if (_shownDefense > 0 && _shieldBadge.gameObject.activeSelf)
+            {
+                // The shield just went from something to nothing: shatter instead of vanishing.
+                _badgePop = -1f;
+                _badgeShake = -1f;
+                _badgeBreak = 0f;
+                _badgeIcon.rectTransform.localScale = Vector3.one; // a pop cut short would leave it mid-size
+                _shieldBadgeAmount.gameObject.SetActive(false);
+                // The shards appear when the crack phase ends (StepBreak), not over the shaking icon.
+            }
+            else if (_badgeBreak < 0f && _shieldBadge.gameObject.activeSelf)
+                _shieldBadge.gameObject.SetActive(false);
+            _shownDefense = defense;
+        }
+
+        private void Update()
+        {
+            if (_shieldBadge == null)
+                return;
+            float dt = Time.unscaledDeltaTime;
+            RectTransform icon = _badgeIcon.rectTransform;
+            if (_badgePop >= 0f)
+            {
+                _badgePop += dt;
+                float t = Mathf.Clamp01(_badgePop / BadgePopTime);
+                // Grows from nothing, overshoots to 1.25, then settles at 1.
+                float scale = t < 0.6f ? Mathf.Lerp(0f, 1.25f, t / 0.6f) : Mathf.Lerp(1.25f, 1f, (t - 0.6f) / 0.4f);
+                icon.localScale = Vector3.one * scale;
+                if (t >= 1f)
+                    _badgePop = -1f;
+            }
+            if (_badgeShake >= 0f)
+            {
+                _badgeShake += dt;
+                float t = Mathf.Clamp01(_badgeShake / BadgeShakeTime);
+                icon.anchoredPosition = new Vector2(Mathf.Sin(t * 40f) * 2.5f * (1f - t), 0f);
+                if (t >= 1f)
+                {
+                    _badgeShake = -1f;
+                    icon.anchoredPosition = Vector2.zero;
+                }
+            }
+            if (_badgeBreak >= 0f)
+                StepBreak(icon, dt);
+        }
+
+        // Shatter: a hard shake and blink, then the shield swells and fades while shards fly out and fall.
+        private void StepBreak(RectTransform icon, float dt)
+        {
+            _badgeBreak += dt;
+            float t = Mathf.Clamp01(_badgeBreak / BadgeBreakTime);
+            const float crack = 0.3f; // first 30%: the shield cracks in place
+            if (t < crack)
+            {
+                float c = t / crack;
+                icon.anchoredPosition = new Vector2(Mathf.Sin(c * 50f) * 3f, 0f);
+                // A hard blink, not a white flash: vertex colour can't brighten a sprite past how it is drawn.
+                _badgeFade.alpha = Mathf.Repeat(c * 4f, 1f) < 0.5f ? 1f : 0.35f;
+            }
+            else
+            {
+                float b = (t - crack) / (1f - crack);
+                if (!_badgeShards[0].gameObject.activeSelf)
+                    foreach (Image piece in _badgeShards)
+                        piece.gameObject.SetActive(true);
+                icon.anchoredPosition = Vector2.zero;
+                icon.localScale = Vector3.one * Mathf.Lerp(1f, 1.35f, b);
+                _badgeFade.alpha = 1f - b * b;
+                for (int i = 0; i < _badgeShards.Length; i++)
+                {
+                    // Evenly spread upward-biased directions, then gravity pulls them down.
+                    float angle = (i / (float)_badgeShards.Length) * Mathf.PI * 2f + 0.4f;
+                    var velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) + 0.6f) * 34f;
+                    float s = b * BadgeBreakTime;
+                    Vector2 offset = velocity * s + new Vector2(0f, -120f) * (0.5f * s * s);
+                    RectTransform shard = _badgeShards[i].rectTransform;
+                    shard.anchoredPosition = _shardStart + offset;
+                    shard.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * 360f * b);
+                }
+            }
+            if (t >= 1f)
+            {
+                EndBreak();
+                _shieldBadge.gameObject.SetActive(false);
+            }
+        }
+
+        // Puts every piece back as it was, so the next shield starts clean.
+        private void EndBreak()
+        {
+            _badgeBreak = -1f;
+            RectTransform icon = _badgeIcon.rectTransform;
+            icon.anchoredPosition = Vector2.zero;
+            icon.localScale = Vector3.one;
+            _badgeFade.alpha = 1f;
+            _shieldBadgeAmount.gameObject.SetActive(true);
+            foreach (Image shard in _badgeShards)
+            {
+                shard.gameObject.SetActive(false);
+                shard.rectTransform.anchoredPosition = _shardStart;
+                shard.rectTransform.localRotation = Quaternion.identity;
+            }
         }
 
         public void SetExpanded(bool expanded)
@@ -412,27 +622,28 @@ namespace SoulBind.UI
     {
         internal static readonly Color32 ShieldColor = new Color32(155, 210, 244, 255);
 
-        // Dark ink on the light blue shield, so the number reads like the HP text reads on red.
-        private static readonly Color32 ShieldInk = new Color32(10, 28, 48, 255);
         private const float ShieldFontSize = 13f;
         // Narrower than this, the shield segment can't fit a readable number, so it is hidden.
         private const float ShieldLabelMinWidth = 12f;
 
-        // The shield amount tinted shield-blue, for text that has no bar to sit on (the expanded HUD's ring).
-        internal static string ShieldTag(int defense) =>
-            $"<color=#{ShieldColor.r:X2}{ShieldColor.g:X2}{ShieldColor.b:X2}>{defense}</color>";
-
         internal static void GetSegments(int vessel, int defense, out float healthEnd, out float shieldEnd)
         {
             float health = Mathf.Clamp(vessel, 0, GameConstants.MaxVessel);
-            float protectedHealth = health + Mathf.Max(0, defense);
-            // HP and shields use the same scale, even when a shield takes the total above max HP.
-            float capacity = Mathf.Max(GameConstants.MaxVessel, protectedHealth);
+            float capacity = GetCapacity(vessel, defense);
             healthEnd = health / capacity;
-            shieldEnd = protectedHealth / capacity;
+            shieldEnd = (health + Mathf.Max(0, defense)) / capacity;
         }
 
-        internal static RectTransform CreateShield(RectTransform health)
+        // What a full bar stands for in HP. HP and shields use the same scale, even when a shield takes the
+        // total above max HP. The name plates place their 10 HP tick lines with it.
+        internal static float GetCapacity(int vessel, int defense)
+        {
+            float protectedHealth = Mathf.Clamp(vessel, 0, GameConstants.MaxVessel) + Mathf.Max(0, defense);
+            return Mathf.Max(GameConstants.MaxVessel, protectedHealth);
+        }
+
+        // fontSize 0 keeps the shared default; the name plates ask for a larger, readable number.
+        internal static RectTransform CreateShield(RectTransform health, float fontSize = 0f)
         {
             if (health == null)
                 return null;
@@ -442,13 +653,16 @@ namespace SoulBind.UI
             image.color = ShieldColor;
             image.raycastTarget = false;
             // The shield's value is written on the segment itself (it used to be "+ N" after the HP text).
-            TMP_Text amount = UiKit.Label(shield, "ShieldAmount", "", ShieldFontSize, UiKit.InterBold, ShieldInk);
+            float size = fontSize > 0f ? fontSize : ShieldFontSize;
+            TMP_Text amount = UiKit.Label(shield, "ShieldAmount", "", size, UiKit.InterBold, Color.white);
             UiKit.Stretch((RectTransform)amount.transform);
             amount.textWrappingMode = TextWrappingModes.NoWrap;
             amount.enableAutoSizing = true;
             amount.fontSizeMin = 8f;
-            amount.fontSizeMax = ShieldFontSize;
+            amount.fontSizeMax = size;
             amount.margin = Vector4.zero;
+            // No outline on the bar's number: the user preferred it plain (2026-11-30). The shield badge on the
+            // HUD heart keeps its outline (CreateShieldBadge).
             shield.gameObject.SetActive(false);
             return shield;
         }
@@ -470,7 +684,8 @@ namespace SoulBind.UI
             float right = health.offsetMax.x;
             shield.offsetMin = new Vector2(Mathf.Lerp(left, right, healthEnd), health.offsetMin.y);
             shield.offsetMax = new Vector2(Mathf.Lerp(left, right, shieldEnd), health.offsetMax.y);
-            TMP_Text amount = shield.GetComponentInChildren<TMP_Text>(true);
+            // FindLabel, not GetComponentInChildren: that would return one of the outline copies.
+            TMP_Text amount = TextOutline.FindLabel(shield);
             if (amount != null)
             {
                 amount.text = defense.ToString();
@@ -485,9 +700,15 @@ namespace SoulBind.UI
     public sealed class ApostleHealthRing : MaskableGraphic
     {
         internal static readonly Color HealthColor = new Color32(154, 0, 0, 255);
-        // The old ring was 8 thick. Thinner lets the portrait grow; ApostlePortraitSync refits the portrait
-        // to this, so it can be tried live in Play mode from the Inspector.
-        [SerializeField, Range(2f, 10f)] private float thickness = 5f;
+        // The ring's own red is lighter than the bar's, so it stands out against the dark portrait and stone.
+        // The bar keeps HealthColor: it sits on a light-edged track where the darker red already reads.
+        internal static readonly Color RingHealthColor = new Color32(232, 50, 74, 255);
+        private static readonly Color OutlineColor = new Color32(12, 4, 8, 255);
+        private static readonly Color TrackColor = new Color(.18f, .025f, .035f, 1);
+        private const float OutlineWidth = 1.5f;
+        // 5 read as too thin (2026-11-29). ApostlePortraitSync refits the portrait to this, so it can be tried
+        // live in Play mode from the Inspector.
+        [SerializeField, Range(2f, 12f)] private float thickness = 8f;
         private float _health = 1;
         private float _shield = 1;
         private float _trail = 1; // top of the white drain trail; only drawn above _health
@@ -526,17 +747,21 @@ namespace SoulBind.UI
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            DrawArc(mesh, 0f, 1f, new Color(.18f, .025f, .035f, 1));
-            DrawArc(mesh, 0f, _health, _corrupted ? ApostleBarStatus.CorruptedTint : HealthColor);
-            DrawArc(mesh, _health, _trail, TrailColor);
-            DrawArc(mesh, _health, _shield, ApostleHealthDisplay.ShieldColor);
+            Rect r = rectTransform.rect;
+            float outer = Mathf.Min(r.width, r.height) / 2;
+            float inner = outer - thickness;
+            // A dark ring under everything, a little wider on both sides, so the band has a crisp outline.
+            DrawArc(mesh, 0f, 1f, OutlineColor, outer + OutlineWidth, inner - OutlineWidth);
+            DrawArc(mesh, 0f, 1f, TrackColor, outer, inner);
+            DrawArc(mesh, 0f, _health, _corrupted ? ApostleBarStatus.CorruptedTint : RingHealthColor, outer, inner);
+            DrawArc(mesh, _health, _trail, TrailColor, outer, inner);
+            DrawArc(mesh, _health, _shield, ApostleHealthDisplay.ShieldColor, outer, inner);
         }
-        private void DrawArc(VertexHelper mesh, float from, float to, Color tint)
+        private void DrawArc(VertexHelper mesh, float from, float to, Color tint, float radius, float innerRadius)
         {
             if (to <= from)
                 return;
             Rect r = rectTransform.rect;
-            float radius = Mathf.Min(r.width, r.height) / 2;
             int first = Mathf.FloorToInt(96f * from);
             int steps = Mathf.CeilToInt(96f * to);
             for (int i = first; i < steps; i++)
@@ -548,8 +773,8 @@ namespace SoulBind.UI
                 Vector2 pointA = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                 Vector2 pointB = new Vector2(Mathf.Cos(b), Mathf.Sin(b));
                 mesh.AddVert(r.center + pointA * radius, tint, Vector2.zero);
-                mesh.AddVert(r.center + pointA * (radius - thickness), tint, Vector2.zero);
-                mesh.AddVert(r.center + pointB * (radius - thickness), tint, Vector2.zero);
+                mesh.AddVert(r.center + pointA * innerRadius, tint, Vector2.zero);
+                mesh.AddVert(r.center + pointB * innerRadius, tint, Vector2.zero);
                 mesh.AddVert(r.center + pointB * radius, tint, Vector2.zero);
                 mesh.AddTriangle(start, start + 2, start + 1);
                 mesh.AddTriangle(start, start + 3, start + 2);

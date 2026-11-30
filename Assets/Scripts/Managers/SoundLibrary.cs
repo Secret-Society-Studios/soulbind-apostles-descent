@@ -20,6 +20,8 @@ namespace SoulBind.Managers
         [SerializeField] private AudioClip matchMusic;
         [Tooltip("Plays on the result screen.")]
         [SerializeField] private AudioClip resultMusic;
+        [Tooltip("Replaces the match music while an Apostle is Awakened (the race for the Ascension tile).")]
+        [SerializeField] private AudioClip ascensionMusic;
         [Tooltip("Spare tracks for later (lobby, tutorial, Awakened...).")]
         [SerializeField] private AudioClip[] extraMusic = new AudioClip[0];
 
@@ -51,6 +53,8 @@ namespace SoulBind.Managers
         [SerializeField] private AudioClip corrupt;
         [Tooltip("Your turn starts.")]
         [SerializeField] private AudioClip turnStart;
+        [Tooltip("A new Phase begins and its medallion and Capacity ribbon appear.")]
+        [SerializeField] private AudioClip phaseStart;
         [SerializeField] private AudioClip victory;
         [SerializeField] private AudioClip defeat;
 
@@ -75,6 +79,7 @@ namespace SoulBind.Managers
         public AudioClip MainMenuMusic => mainMenuMusic;
         public AudioClip MatchMusic => matchMusic;
         public AudioClip ResultMusic => resultMusic;
+        public AudioClip AscensionMusic => ascensionMusic;
         public AudioClip Move => move;
         public AudioClip SpawnLand => spawnLand;
         public AudioClip AttackHit => attackHit;
@@ -91,6 +96,7 @@ namespace SoulBind.Managers
         public AudioClip Debuff => debuff;
         public AudioClip Corrupt => corrupt;
         public AudioClip TurnStart => turnStart;
+        public AudioClip PhaseStart => phaseStart;
         public AudioClip Victory => victory;
         public AudioClip Defeat => defeat;
         public AudioClip ButtonClick => buttonClick;

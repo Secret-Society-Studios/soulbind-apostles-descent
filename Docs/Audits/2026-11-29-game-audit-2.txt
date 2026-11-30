@@ -1,0 +1,153 @@
+SOULBIND: APOSTLE'S DESCENT - GAME AUDIT (SECOND PASS)
+Date: 2026-11-29 (evening, after commit 3bc9b2f)
+Scope: game design, experience and UI. Follows 2026-11-29-game-audit.txt from this morning.
+
+How this was done: the code, docs and Logs/Editor.log were read. The current Core rules were compiled
+outside Unity to run 4,500 SmartBot matches (1,500 each at 2, 4 and 6 players), plus a second run with
+a different seed (3,000 each at 2 and 4) to separate real effects from noise. Single-card numbers move
+by about 4 points between seeds, so only patterns that held in both runs are reported.
+Nobody played the game by hand for this audit. Experience and UI notes come from the code.
+
+==========================================================================================
+0. WHAT CHANGED SINCE THE MORNING AUDIT
+==========================================================================================
+
+    Item from the morning audit                       Now
+    ------------------------------------------------  -----------------------------------------
+    1.1 Card text does not match rules                FIXED (Hermit art, Death < 10, Priestess)
+    1.2 Matches are long                              OPEN, unchanged (see 2.1)
+    1.3 Many features never run in Play mode          BETTER: 13 of 33 still need a check (was 22 of 30)
+    3.1 Text under the size minimum                   OPEN: about 67 menu labels at 12-25 px
+    3.2 Menu vs match pixel scale                     OPEN
+    3.3 Turn Queue button shows no on/off state       OPEN (label text changes, but the icon covers it)
+    3.4 Red and green seat colours, no badge          OPEN
+    3.5 Profile popup has no Esc                      OPEN (only the portrait picker handles Esc)
+    4.1 No way to replay the tutorial                 OPEN
+    4.2 Pre-move carry-over                           Partly handled: staged cards that left the hand
+                                                      are dropped; staged cards still carry over silently
+    4.3 Quitting is not a loss                        OPEN (PlayerProfile records only finished matches)
+
+==========================================================================================
+1. FIX FIRST (new)
+==========================================================================================
+
+1.1 Online games die when a phone goes to the background or the screen sleeps
+    No script handles OnApplicationPause / OnApplicationFocus, and Screen.sleepTimeout is never set.
+    - A 6-player online game means waiting through 5 opponents' turns (up to 200 s with 40 s timers).
+      Most phones dim and lock in 30 s to 2 min, so the screen sleeps while the player waits.
+    - Android pauses a backgrounded app. If that player is the HOST, the only real Match stops and
+      every client freezes. A client that backgrounds misses snapshots and may drop.
+    Fix: set Screen.sleepTimeout = SleepTimeout.NeverSleep during a match (restore it in the menu),
+    and decide what pause means: host warns or hands back, client reconnects and asks for a snapshot.
+
+1.2 Sign-in race when hosting
+    Logs/Editor.log shows "AuthenticationException: ... The player is already signing in" twice, from
+    OnlineSession.SignInAsync called by HostAsync (OnlineSession.cs:651 / :280). SignInAsync has no
+    guard for a sign-in already in progress, so a second call (e.g. Host pressed while the room list
+    is still signing in) throws and hosting fails.
+    Fix: keep the in-flight Task in a static field and await it instead of starting a second sign-in.
+
+1.3 Still 13 features waiting for a Play mode check
+    Includes rule-level work (queue joins the attack, card rule fixes), the online latency tools and
+    the readable-text pass on a phone. One playtest session before the next APK clears most of them.
+
+==========================================================================================
+2. GAME DESIGN
+==========================================================================================
+
+2.1 Match length is the same as this morning
+    2 players 21.5 rounds, 4 players 32.0, 6 players 38.8. The card fixes did not shorten games.
+    Still the biggest experience risk for phones and online play. Levers: StartingVessel (50),
+    SoulsStolenPerAttack (1), SoulsToAwaken (20). Re-run the simulation after each change.
+
+2.2 Duels are swung by the four single-copy "bomb" cards
+    In both runs at 2 players, the cards with the biggest lift were:
+        The Emperor  +18.3 / +11.9     (doubles the whole attack when the target is more Corrupted)
+        The Devil    +10.4 / +13.0
+        The Sun      +9.6  / +11.0
+        The World    +14.6 / +9.6      (skips "all opponents": with one opponent that is a free turn)
+    Whoever draws these tends to win the duel. Options: make The World "skip the next opponent"
+    rather than all of them (same in 6-player, much weaker in duels), and cap The Emperor's bonus
+    (e.g. +6 ATK instead of x2 on the whole attack).
+
+2.3 Weak or awkward in duels (both runs)
+    The Fool        -5.2 / -4.6   6 copies, the most-drawn card, so it is felt every duel
+    The Hierophant  -2.1 / -7.3   21-22% held and never played
+    Justice         33% dead at 2 players, but the best card at 4 and 6 (+16 to +17)
+    The Tower       15% dead at 2 players
+    Justice and The Tower scale with opponents, so they are fine in groups and dead in duels.
+    A small "with one opponent" bonus (e.g. Justice +3 instead of +2 vs one target) would even this out.
+
+2.4 Seat 1 is slightly behind at 4 players
+    Both runs: seat 1 won 22.9% and 22.6% (fair is 25%), the last seat 26.7% and 26.0%.
+    2 and 6 players are fair. Small, but it reproduced. Worth watching, not yet worth fixing.
+
+2.5 Card rule fixes look healthy
+    Death (executes below 10 now) sits mid-pack (+4.9 in duels). The High Priestess is positive
+    everywhere with almost no dead hands. No sign that either fix broke balance.
+
+2.6 The bots don't use the new "queue joins the attack" rule
+    SmartBot always resolves its queue before attacking, so it never stacks queued ATK into an
+    attack. Humans can, so bots are now a little weaker than humans, and the simulation can't
+    measure the rule at all. Teach SmartBot to queue before engaging, then re-simulate.
+
+2.7 Combos are balanced
+    All four combos win within about 2 points of each other at every player count.
+    Crimson still fires least and wins most at 6 players (20.7% vs 18.4-19.2%).
+
+==========================================================================================
+3. UI
+==========================================================================================
+
+3.1 Small text on the menus is still the largest UI gap
+    About 67 labels in menu screens are set below the 26 px phone minimum, many at 12-15 px:
+    Lobby 12, Online 10, Main menu 8, Screens 7, Profile 4, Turn timer 4, Telemetry 4, Settings 3.
+    Examples: room code caption 13, seat role 13, seat tag 12, profile hint 12, name field caption 12,
+    version 13. The match HUD was fixed by the readable-text pass; the menus were not.
+
+3.2 Android Back does almost nothing on the menu
+    The Input System maps Android Back to Escape. Only the portrait picker and the match's own
+    overlays listen for it, so Back does not close the profile, lobby or other menu popups.
+    Players expect Back to close the top popup and, on the main screen, to ask before quitting.
+
+3.3 Turn Queue button still has no on/off state
+    With the icon art, the "Turn Queue" / "Hide Queue" label is hidden behind the icon.
+    Add a lit or pressed look while the queue is showing.
+
+3.4 Colour-blind risk unchanged
+    Seats are told apart by colour only. Add the seat number on the name plate or under the piece.
+
+==========================================================================================
+4. EXPERIENCE
+==========================================================================================
+
+4.1 Profile stats still reward quitting
+    PlayerProfile.RecordMatch runs only when a match ends. Leaving a losing match counts as nothing,
+    so win rate and streaks can be inflated. Record a loss when a player leaves a live match.
+
+4.2 Pre-move is close to done
+    Remaining rough edges (from Docs/Features/pre-move.md and the code):
+    - Staged cards carry into your turn without a prompt. A short "2 cards staged" toast at turn
+      start would make it obvious.
+    - Committing staged cards and Striking are still two presses, by design. Confirm in a playtest
+      that players understand it.
+    - Returning a staged card has no fly-back animation.
+
+4.3 No replayable tutorial, no long-term goals
+    Same as this morning: add "Tutorial" to the menu or How to Play, and consider simple titles or
+    achievements once the core loop is confirmed.
+
+==========================================================================================
+5. RECOMMENDED NEXT STEPS (in order)
+==========================================================================================
+
+    1. Keep the screen awake in matches and handle app pause online (1.1).
+    2. Guard SignInAsync against a second sign-in (1.2). Small change.
+    3. Playtest pass over the 13 unchecked features, on a phone if possible (1.3).
+    4. Raise menu text to the 26 px phone minimum and make Android Back close popups (3.1, 3.2).
+    5. Balance: try The World "skip next opponent" and a capped Emperor, then re-simulate (2.2).
+       Teach SmartBot to stack its queue into attacks first, so the numbers include the new rule (2.6).
+    6. Match length experiments (2.1), then the quit-counts-as-loss fix (4.1).
+
+Simulation output (both seeds) was produced by a throwaway harness and is not kept in the repo.
+The in-editor version is SoulBind > Balance Simulation (BalanceSimulationMenu.cs).

@@ -13,6 +13,12 @@ namespace SoulBind.Core
         // Kept for decisions made during play (such as Ascension tile tie-breaks).
         private readonly Random _random;
 
+        // Who got a targeted special tile at the last Phase start (host only, not in snapshots).
+        private readonly HashSet<int> _lastTargets = new HashSet<int>();
+
+        /// <summary>The numbers that steer special tile spawns. Defaults to SpecialTileSpawnConfig.Default.</summary>
+        public SpecialTileSpawnConfig SpawnConfig { get; set; } = SpecialTileSpawnConfig.Default;
+
         // One hand per Apostle, at the same index as Battlefield.Apostles.
         private readonly Hand[] _hands;
 
@@ -1022,8 +1028,18 @@ namespace SoulBind.Core
 
             Turns.BeginNextPhase(Battlefield.Apostles, direction, _phaseOpenerId);
             _phaseOpenerId = 0;
-            // Every Phase starts with all the special tiles back: the used ones on random free tiles.
-            Battlefield.Specials.Replenish(Battlefield.Board, _random, IsBlockedForSpecialTile);
+            // Every Phase starts with a fresh set of special tiles, planned from who needs what. The seed comes
+            // from the match's own random plus the Phase number, so the host always gets a repeatable result.
+            int spawnSeed = SpecialTileSpawner.MixSeed(_random.Next(), Turns.Phase);
+            List<SpawnedTile> planned = SpecialTileSpawner.Plan(Battlefield.Board, Battlefield.Apostles,
+                Ascension.HasAwakened, Ascension.Tile, IsBlockedForSpecialTile, _lastTargets, SpawnConfig, spawnSeed);
+            _lastTargets.Clear();
+            for (int i = 0; i < planned.Count; i++)
+            {
+                if (planned[i].TargetSeat != 0)
+                    _lastTargets.Add(planned[i].TargetSeat);
+            }
+            Battlefield.Specials.Respawn(planned);
             StartTurn();
         }
 

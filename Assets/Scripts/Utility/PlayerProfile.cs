@@ -58,12 +58,54 @@ namespace SoulBind.Utility
             return stats;
         }
 
+        // ---------- A match that was left running ----------
+        // Android often kills a swiped-away app without calling OnApplicationQuit, so a counted match is flagged
+        // on disk while it runs. The next launch finds the flag and counts that match as a loss, once.
+
+        private const string InProgressKey = "SoulBind.MatchInProgress";
+        private static bool _recoveredThisRun;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => _recoveredThisRun = false;
+
+        /// <summary>Flags a counted match (vs bots or online) as running. Cheap when it is already flagged.</summary>
+        public static void MarkMatchInProgress()
+        {
+            if (PlayerPrefs.GetInt(InProgressKey, 0) == 1)
+                return;
+            PlayerPrefs.SetInt(InProgressKey, 1);
+            PlayerPrefs.Save(); // a killed app never gets another chance to write it
+        }
+
+        /// <summary>Drops the flag: the match was recorded, or must not count (for example the host dropped).</summary>
+        public static void ClearMatchInProgress()
+        {
+            if (!PlayerPrefs.HasKey(InProgressKey))
+                return;
+            PlayerPrefs.DeleteKey(InProgressKey);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>
+        /// Call once when the app starts (the main menu does). If the last run died mid-match, records that
+        /// match as a loss. Card counts of that match are lost with the process; only the loss is kept.
+        /// </summary>
+        public static void RecoverAbandonedMatch()
+        {
+            if (_recoveredThisRun)
+                return;
+            _recoveredThisRun = true;
+            if (PlayerPrefs.GetInt(InProgressKey, 0) == 1)
+                RecordMatch(false, false, new int[CardCount], 0); // also clears the flag
+        }
+
         /// <summary>
         /// Adds one finished match. cardUses = how many times each card was played (index = ArcanaId).
         /// </summary>
         public static void RecordMatch(bool won, bool ascended, int[] cardUses, int combos)
         {
             Stats stats = Load();
+            ClearMatchInProgress(); // whatever recorded the match, it is no longer "live"
             stats.Matches++;
             if (won)
             {

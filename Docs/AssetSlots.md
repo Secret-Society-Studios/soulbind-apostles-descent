@@ -52,7 +52,7 @@ vertical motion drawn into each clip.
 
 | OKR | Folder (`Assets/Audio/...`) | Slots |
 | --- | --- | --- |
-| At least 3 soundtracks | `Music` | Main Menu Music, Match Music, Result Music (+ Extra Music) |
+| At least 3 soundtracks | `Music` | Main Menu Music, Match Music, Result Music, Ascension Music (+ Extra Music) |
 | In-game SFX | `SFX/Game` | Move, Spawn Land, Attack Hit, Shield Break, Heal, Purify, Soul Gained, Awaken, Death, Card Draw, Card Play, Buff, Debuff, Corrupt, Turn Start, Victory, Defeat |
 | UI interaction SFX | `SFX/UI` | Button Click, Button Hover, Popup Open, Popup Close, Not Allowed |
 | Card SFX (per card) | `SFX/Cards` | Cards 0-21 (0 Fool ... 21 World) |
