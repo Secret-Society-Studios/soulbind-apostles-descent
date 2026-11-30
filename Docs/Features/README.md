@@ -8,6 +8,14 @@ Art briefs for assets still to be drawn are in [../ArtBriefs/](../ArtBriefs/) (m
 
 | Feature | File | Status |
 |---|---|---|
+| Audit 3 Low fixes: Setup captions and 1-bot default, version-tagged online rooms, Game speed setting, switch toggles, touch hover/disabled look, gold End Turn hint (Core `TurnAdvice`), result-card columns, narrator folder merge and validator, severe-frame renames, asset docs refreshed | [audit-3-low-fixes.md](audit-3-low-fixes.md) | Built 2026-11-30; 599 tests pass; compiles outside Unity; not seen in game |
+| HUD trims: starting-tile panel, hint line and setup line removed; 97 unused files deleted | [hud-trims.md](hud-trims.md) | Done 2026-11-30; compiles outside Unity; not seen in game |
+| Audit 3 Medium fixes: tutorial-first offer, How to Play in menus, long-press inspect, timer pulse, idle online seat to bot, PopupKit, Reduce motion, contrast, safe-area helper, fallback font, tile/icon rebuilds, reference validator | [audit-3-medium-fixes.md](audit-3-medium-fixes.md) | Built 2026-11-30; compiles outside Unity; Editor steps pending; not tested in game |
+| Pass & Play / hot-seat removed completely (bots always play the other seats) | [remove-pass-and-play.md](remove-pass-and-play.md) | Built 2026-11-30; compiles outside Unity; not tested in game |
+| Audit 3 fixes (Critical + High): hints, timeout and bot-takeover banners, spawn-pick timeout, friendly online errors, import rules, HUD readability | [audit-3-fixes.md](audit-3-fixes.md) | Built 2026-11-30; compiles outside Unity; protocol 13; not tested in game |
+| Code guide: architecture, APIs and design patterns (4 chapters + PDF) | [../Architecture/README.md](../Architecture/README.md) | Written 2026-11-30; class and member names checked against the code |
+| Tutorial hints (arrow, ring, callout per step), action line, stuck nudge; coach card above the banners | [tutorial-hints.md](tutorial-hints.md) | Built 2026-11-30; compiles outside Unity; not seen in game |
+| Match Setup popup on PLAY: bot count, difficulty (Easy/Normal/Hard), turn timer (30/45/60/off) | [match-setup.md](match-setup.md) | Built 2026-11-30; 594 tests pass outside Unity; not seen in game |
 | HUD portrait shows the live board avatar | [hud-portrait-live-avatar.md](hud-portrait-live-avatar.md) | Confirmed in Play mode (2026-11-29) |
 | HUD portrait status effects | [hud-portrait-effects.md](hud-portrait-effects.md) | Confirmed in Play mode (2026-11-29) |
 | Severe idle-right art workaround (mirrors idle-left) | [avatar-severe-idle-right.md](avatar-severe-idle-right.md) | Workaround until the art is redrawn |

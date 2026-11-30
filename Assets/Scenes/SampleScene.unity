@@ -1978,9 +1978,9 @@ MonoBehaviour:
   reachStrength: 0.45
   plainTileSprite: {fileID: 0}
   edgeTileSprite: {fileID: 0}
-  healTileSprite: {fileID: 7706390822701730368, guid: 9bf50e95f16ca9845a76a7fd9070e9cf, type: 3}
-  purifyTileSprite: {fileID: 2356005373734846401, guid: 52732c5989a8edc44b1d87fb415ffdd1, type: 3}
-  soulTileSprite: {fileID: -3066682036366246359, guid: 1a05cd061024371448813769e49953dd, type: 3}
+  healTileSprite: {fileID: 21300000, guid: 9bf50e95f16ca9845a76a7fd9070e9cf, type: 3}
+  purifyTileSprite: {fileID: 21300000, guid: 52732c5989a8edc44b1d87fb415ffdd1, type: 3}
+  soulTileSprite: {fileID: 21300000, guid: 1a05cd061024371448813769e49953dd, type: 3}
   fitCameraToBoard: 1
   followCamera: 1
   showMat: 0

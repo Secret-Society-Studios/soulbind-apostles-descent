@@ -44,6 +44,22 @@ references, so they can run there unchanged.
   is released and the garbage collector runs.
 - Incremental GC is on in Player Settings.
 - Per-frame allocations are avoided in the HUD (text only changes when its number does).
+- **Android texture compression (`ImportRules.cs`).** Painted art (cards, menu background, portraits,
+  world textures, Spawn frames) gets an ASTC 6x6 override on Android. Pixel art stays uncompressed,
+  because block compression smears single-pixel detail. Checked with the neighbour-equality test
+  (share of pixels equal to their neighbour, plus colour count):
+  - `Animations/Spawn/spawn_*.png` (300x720): the first and last frames are almost empty, but the
+    middle frames have 1,000 to 3,000 colours (soft glow). Painted, so ASTC 6x6, Max Size 1024.
+  - Aura strips (`buff_effect`, `debuff_effect`, `vessel_regen_effect`, `purify_effect`, `soul_pick`),
+    `corrupt.png`, `death.png` and `World/clock.png`: 2 to 68 colours, 80 to 100 percent of pixels
+    equal their neighbour. Real pixel art, left uncompressed (each costs 0.1 to 0.8 MB).
+  - `Assets/Art/Icon/` (launcher icons) has mipmaps off, since nothing draws them at a distance.
+- **Non power-of-two textures are fine.** Android builds use ASTC, which has no power-of-two or
+  square requirement (the block size sets the padding). Only a device that falls back to ETC2 would
+  care, and min API 26 phones all have ASTC. NPOT groups of 512 px or more: card fronts and back
+  (`Sprites/Cards`, 2600x3640), portraits (`Sprites/UI/Portraits`, 520x620), Spawn frames (300x720),
+  main menu art (`UI/MainMenu`), `UI/Buttons`, `Map` (island board), the Aura/Death strips, and
+  `Resources/ArcanaEffects.png`. No action needed.
 - To check: Window > Analysis > Memory Profiler on a cheap Android phone, menu to match and back
   three times; total memory should come back to the same level each time.
 

@@ -40,6 +40,13 @@ namespace SoulBind.UI
             // One art pixel is drawn at referencePpu / (sprite PPU * multiplier) canvas units; keep that under the cap.
             if (MaxPixelScale > 0f)
                 multiplier = Mathf.Max(multiplier, referencePpu / (MaxPixelScale * sprite.pixelsPerUnit));
+            // Snap to a whole number of screen pixels per art pixel so edges do not shimmer. Only when that stays
+            // within 15% of the exact fit, otherwise the frame's studs would stretch; then the exact value is kept.
+            float screenScale = canvas != null ? Mathf.Max(0.01f, canvas.scaleFactor) : 1f;
+            float artPixel = referencePpu / (sprite.pixelsPerUnit * multiplier) * screenScale; // screen px per art px
+            float whole = Mathf.Max(1f, Mathf.Round(artPixel));
+            if (Mathf.Abs(whole - artPixel) / artPixel <= 0.15f)
+                multiplier = referencePpu * screenScale / (sprite.pixelsPerUnit * whole);
             if (!Mathf.Approximately(_image.pixelsPerUnitMultiplier, multiplier))
                 _image.pixelsPerUnitMultiplier = multiplier;
         }

@@ -2,7 +2,7 @@
 
 ## What it does
 
-Wires the new Normal and Raspy recordings (`Assets/Audio/Narrator/normal 1`, `raspy 1`, 278 takes) into
+Wires the new Normal and Raspy recordings (`Assets/Audio/Narrator/Normal` and `Raspy`, 278 takes) into
 the narrator, adds 54 new lines (45 to 98), and triggers the new moments during a match.
 
 ## How the recordings are wired

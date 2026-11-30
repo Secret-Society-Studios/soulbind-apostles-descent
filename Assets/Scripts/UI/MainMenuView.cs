@@ -21,15 +21,13 @@ namespace SoulBind.UI
         [SerializeField] private string gameSceneName = "SampleScene";
         [SerializeField, Range(2, 6)] private int defaultPlayers = 4;
 
-        private enum Screen { Main, Singleplayer, Online, Lobby, Collections, Avatar, Settings }
+        private enum Screen { Main, Online, Lobby, Collections, Avatar, Settings }
 
         private Screen _screen;
         private int _players;
         private bool _busy;
         private RectTransform _root;
         private GameObject _mainScreen;
-        private TMP_Text _mainPlayers;
-        private TMP_Text _botsLine;
         private TMP_Text _mainStatus;
 
         // Profile (top-left on the main screen)
@@ -42,6 +40,7 @@ namespace SoulBind.UI
 
         private GameObject _quitPopup;
         private GameObject _tutorialPopup;
+        private GameObject _setupPopup;
         private const float GreetDelay = 0.6f;
 
         // The narrator's welcome waits for the studio opening.
@@ -73,7 +72,6 @@ namespace SoulBind.UI
                 _mainStatus.text = OnlineSession.LastMessage;
                 OnlineSession.LastMessage = null;
             }
-            ShowPlayers();
             ShowScreen(Screen.Main);
             StudioIntro.PlayOnce();
             StartCoroutine(GreetAfterIntro());
@@ -105,21 +103,57 @@ namespace SoulBind.UI
                 UpdateRoomList();
         }
 
+        // ---------- Screen-corner pins (UI-11) ----------
+
+        // The menu frame is 16:9 and a phone is about 20:9, so corner furniture pinned to the frame's corners floats
+        // well inside the screen. A pinned rect follows the corner of the real screen's safe area instead (clear of the
+        // notch and the gesture bar), while the central content stays in the frame.
+        private enum PinCorner { TopLeft, TopRight, BottomRight }
+
+        private struct Pin
+        {
+            public RectTransform Rect;
+            public PinCorner Corner;
+            public float MarginX;
+            public float MarginY;
+        }
+
+        private readonly System.Collections.Generic.List<Pin> _pins = new System.Collections.Generic.List<Pin>();
+
+        // Keeps rect a margin away from a corner of the safe area. marginX and marginY are the distances the layout
+        // had from the frame's own edge, so a 16:9 screen looks exactly as before.
+        private void PinToScreenCorner(RectTransform rect, PinCorner corner, float marginX, float marginY)
+        {
+            _pins.Add(new Pin { Rect = rect, Corner = corner, MarginX = marginX, MarginY = marginY });
+        }
+
         private void LateUpdate()
         {
-            if (!Application.isMobilePlatform || _mainUtilities == null || UnityEngine.Screen.width <= 0 || UnityEngine.Screen.height <= 0)
+            if (_pins.Count == 0 || _root == null || UnityEngine.Screen.width <= 0 || UnityEngine.Screen.height <= 0)
                 return;
-            // Keep the profile and shortcuts together when an inset reaches into the design frame.
             float scale = Mathf.Min(_root.rect.width / 1280f, _root.rect.height / 720f);
             if (scale <= 0f)
                 return;
-            float extraWidth = (_root.rect.width / scale - 1280f) * 0.5f;
-            float extraHeight = (_root.rect.height / scale - 720f) * 0.5f;
-            Rect safeArea = UnityEngine.Screen.safeArea;
-            float safeRight = (UnityEngine.Screen.width - safeArea.xMax) / UnityEngine.Screen.width * _root.rect.width / scale;
-            float safeBottom = safeArea.yMin / UnityEngine.Screen.height * _root.rect.height / scale;
-            _mainUtilities.anchoredPosition = new Vector2(944f - Mathf.Max(0f, safeRight - extraWidth),
-                -506f + Mathf.Max(0f, safeBottom - extraHeight));
+            // The screen's edges and the safe area's, in the frame's design pixels (the frame is centred and scaled).
+            float halfW = _root.rect.width / scale * 0.5f;
+            float halfH = _root.rect.height / scale * 0.5f;
+            Rect safe = UnityEngine.Screen.safeArea;
+            float sw = UnityEngine.Screen.width;
+            float sh = UnityEngine.Screen.height;
+            float left = 640f - halfW + safe.xMin / sw * halfW * 2f;
+            float right = 640f + halfW - (sw - safe.xMax) / sw * halfW * 2f;
+            float top = 360f - halfH + (sh - safe.yMax) / sh * halfH * 2f;
+            float bottom = 360f + halfH - safe.yMin / sh * halfH * 2f;
+            for (int i = 0; i < _pins.Count; i++)
+            {
+                Pin pin = _pins[i];
+                if (pin.Rect == null)
+                    continue;
+                Vector2 size = pin.Rect.sizeDelta;
+                float x = pin.Corner == PinCorner.TopLeft ? left + pin.MarginX : right - pin.MarginX - size.x;
+                float y = pin.Corner == PinCorner.BottomRight ? bottom - pin.MarginY - size.y : top + pin.MarginY;
+                pin.Rect.anchoredPosition = new Vector2(x, -y);
+            }
         }
 
         // Shows one menu screen and hides the rest.
@@ -133,7 +167,6 @@ namespace SoulBind.UI
             }
             _screen = screen;
             _mainScreen.SetActive(screen == Screen.Main);
-            _singleScreen.SetActive(screen == Screen.Singleplayer);
             _collectionsScreen.SetActive(screen == Screen.Collections);
             _avatarScreen.SetActive(screen == Screen.Avatar);
             _settingsScreen.SetActive(screen == Screen.Settings);
@@ -152,41 +185,17 @@ namespace SoulBind.UI
 
         // ---------- Main screen actions ----------
 
-        // Changes the player count for a local match, from 2 to 6.
-        private void ChangePlayers(int delta)
-        {
-            _players = Mathf.Clamp(_players + delta, 2, 6);
-            ShowPlayers();
-        }
-
-        // Shows the player count and who the bots play.
-        private void ShowPlayers()
-        {
-            string count = _players.ToString();
-            _mainPlayers.text = count;
-            _botsLine.text = $"You play Apostle 1 · bots play the other {_players - 1}";
-        }
-
-        // Starts a local match where bots play the other seats.
+        // PLAY: the first time offers the tutorial before anything is chosen, then Match Setup.
+        // Every seat but yours is played by a bot.
         private void PlayBots()
         {
             if (TutorialProgress.IsDone)
             {
-                Play(true);
+                OpenSetup();
                 return;
             }
             _tutorialPopup.transform.SetAsLastSibling();
             _tutorialPopup.SetActive(true);
-        }
-
-        // Pass & Play: everyone takes turns on this device; the view follows whoever's turn it is.
-        private void PassAndPlay() => Play(false);
-
-        // Saves the match settings and loads the match scene.
-        private void Play(bool bots)
-        {
-            MatchSettings.Set(_players, bots, true);
-            SceneManager.LoadScene(gameSceneName);
         }
 
         // The tutorial: one guided match against a bot, whatever the Apostles count says.
@@ -196,14 +205,15 @@ namespace SoulBind.UI
             SceneManager.LoadScene(gameSceneName);
         }
 
-        // Skipping the tutorial counts as done, so the offer doesn't come back.
-        private void SkipTutorial()
+        // "Not now" counts as done, so the offer doesn't nag; the offer's text says so and the menu keeps a Tutorial button.
+        private void NotNowTutorial()
         {
             TutorialProgress.MarkDone();
-            Play(true);
+            _tutorialPopup.SetActive(false);
+            OpenSetup();
         }
 
-        // Closes the offer. Nothing is decided, so the next Play vs Bots asks again.
+        // Closes the offer. Nothing is decided, so the next PLAY asks again.
         private void CancelTutorial() => _tutorialPopup.SetActive(false);
 
         // Asks "Quit the game?" before closing anything.
@@ -238,7 +248,6 @@ namespace SoulBind.UI
             MenuBackdrop.Create(_root, picture, Kit.Background);
 
             BuildMain();
-            BuildSingleplayer();
             BuildCollections();
             BuildAvatar();
             BuildSettings();
@@ -247,6 +256,7 @@ namespace SoulBind.UI
             BuildProfilePopup();
             BuildPortraitPicker(); // after the profile page, so it draws over it
             BuildQuitPopup();
+            BuildSetupPopup(); // before the tutorial offer, so that draws over it
             BuildTutorialPopup();
         }
 
@@ -258,19 +268,23 @@ namespace SoulBind.UI
 
             BuildTitle(frame);
 
-            RectTransform column = Kit.At(Kit.CreateRect("Column", frame), 56f, 314f, 420f, PlayButtonHeight + 3f * (MenuButtonHeight + MenuButtonGap));
+            RectTransform column = Kit.At(Kit.CreateRect("Column", frame), 56f, 314f, 420f, PlayButtonHeight + (Application.isMobilePlatform ? 2f : 3f) * (MenuButtonHeight + MenuButtonGap));
             // One big PLAY starts a match against bots at once (the first time it offers the tutorial).
             // The rows below it start after its height, since it is taller than the other buttons.
             TMP_Text play = Kit.Button(column, "Play", "PLAY", Kit.ButtonStyle.Primary, PlayBots, 32f,
                 distinguishMenuStyles: true);
             Kit.At((RectTransform)play.transform.parent, 0f, 0f, 420f, PlayButtonHeight);
             float rowsTop = PlayButtonHeight + MenuButtonGap;
-            AddMenuButton(column, 0, "Multiplayer", Kit.ButtonStyle.Primary, () => ShowScreen(Screen.Online), rowsTop);
+            AddMenuButton(column, 0, "Multiplayer", Kit.ButtonStyle.Secondary, () => ShowScreen(Screen.Online), rowsTop);
             // A practice match against one bot, with a coach, before playing for real.
             AddMenuButton(column, 1, "Tutorial", Kit.ButtonStyle.Secondary, PlayTutorial, rowsTop);
-            AddMenuButton(column, 2, "Quit", Kit.ButtonStyle.Ghost, AskToQuit, rowsTop);
+            // No How to Play here: the Tutorial teaches the rules, and the match's "?" opens the help popup.
+            // Phones have the system Back button, which already asks to quit; Quit is the last row, so skipping it leaves no gap.
+            if (!Application.isMobilePlatform)
+                AddMenuButton(column, 2, "Quit", Kit.ButtonStyle.Ghost, AskToQuit, rowsTop);
             UiSkin skin = UiSkin.Current;
             _mainUtilities = Kit.At(Kit.CreateRect("Utilities", frame), 944f, 506f, 280f, 172f); // 72 card + 12 + 88 tiles
+            PinToScreenCorner(_mainUtilities, PinCorner.BottomRight, 56f, 42f);
             BuildProfileCard(_mainUtilities);
             AddFooterButton(_mainUtilities, 0, "Collections", skin != null ? skin.MenuCollectionIcon : null, () => ShowScreen(Screen.Collections));
             AddFooterButton(_mainUtilities, 1, "Avatar", skin != null ? skin.MenuAvatarIcon : null, () => ShowScreen(Screen.Avatar));
@@ -280,9 +294,10 @@ namespace SoulBind.UI
             _mainStatus.richText = false;
             Kit.At(_mainStatus.rectTransform, 56f, 672f, 620f, 30f);
 
-            TMP_Text version = Kit.Label(frame, "Version", "v" + Application.version, Kit.Readable(13f), Kit.Inter, Kit.Muted,
+            TMP_Text version = Kit.Label(frame, "Version", "v" + Application.version, Kit.Readable(14f), Kit.Inter, Kit.Muted,
                 TextAlignmentOptions.Right);
             Kit.At(version.rectTransform, 724f, 24f, 500f, 28f);
+            PinToScreenCorner(version.rectTransform, PinCorner.TopRight, 56f, 24f);
         }
 
         // The logo art above the column, or the drawn emblem and text when UiSkin has none.
@@ -313,24 +328,25 @@ namespace SoulBind.UI
             subtitle.characterSpacing = 12f;
         }
 
-        /// <summary>‹ count ›, the left button at x, y. Returns the count's text.</summary>
+        /// <summary>‹ count ›, the left button at x, y. Returns the count's text. 60x60 buttons for phone thumbs, 176 wide in all.</summary>
         private static TMP_Text BuildStepper(RectTransform parent, float x, float y, System.Action<int> change)
         {
-            TMP_Text fewer = Kit.Button(parent, "Fewer", "‹", Kit.ButtonStyle.Secondary, () => change(-1), 26f, 8f);
-            Kit.At((RectTransform)fewer.transform.parent, x, y, 44f, 44f);
-            TMP_Text count = Kit.Label(parent, "Count", "4", 28f, Kit.Display, Kit.Text);
-            Kit.At(count.rectTransform, x + 50f, y, 44f, 44f);
-            TMP_Text more = Kit.Button(parent, "More", "›", Kit.ButtonStyle.Secondary, () => change(1), 26f, 8f);
-            Kit.At((RectTransform)more.transform.parent, x + 100f, y, 44f, 44f);
+            TMP_Text fewer = Kit.Button(parent, "Fewer", "‹", Kit.ButtonStyle.Secondary, () => change(-1), 30f, 8f);
+            Kit.At((RectTransform)fewer.transform.parent, x, y, 60f, 60f);
+            TMP_Text count = Kit.Label(parent, "Count", "4", 30f, Kit.Display, Kit.Text);
+            Kit.At(count.rectTransform, x + 58f, y, 60f, 60f);
+            TMP_Text more = Kit.Button(parent, "More", "›", Kit.ButtonStyle.Secondary, () => change(1), 30f, 8f);
+            Kit.At((RectTransform)more.transform.parent, x + 116f, y, 60f, 60f);
             return count;
         }
 
-        /// <summary>A back button using the shared menu artwork.</summary>
-        private static void BuildBackButton(RectTransform frame, UnityEngine.Events.UnityAction onClick)
+        /// <summary>A back button using the shared menu artwork. 64x64 so it is a fair thumb target on a phone.</summary>
+        private void BuildBackButton(RectTransform frame, UnityEngine.Events.UnityAction onClick)
         {
-            TMP_Text back = Kit.Button(frame, "Back", "‹", Kit.ButtonStyle.Secondary, onClick, 34f, 26f);
+            TMP_Text back = Kit.Button(frame, "Back", "‹", Kit.ButtonStyle.Secondary, onClick, 38f, 26f);
             var rect = (RectTransform)back.transform.parent;
-            Kit.At(rect, 56f, 44f, 52f, 52f);
+            Kit.At(rect, 52f, 38f, 64f, 64f);
+            PinToScreenCorner(rect, PinCorner.TopLeft, 52f, 38f);
             if (UiSkin.Current != null)
                 Kit.AddButtonIcon(back, UiSkin.Current.MenuBackButton, true);
         }
@@ -367,23 +383,10 @@ namespace SoulBind.UI
         // The profile page: your name (type to change it) and your stats. Tapping outside cancels.
         private void BuildProfilePopup()
         {
-            RectTransform cover = Kit.Stretch(Kit.CreateRect("ProfilePopup", _root));
-            Image dim = cover.gameObject.AddComponent<Image>();
-            dim.color = Kit.Scrim;
-            Button outside = cover.gameObject.AddComponent<Button>();
-            outside.transition = Selectable.Transition.None;
-            outside.onClick.AddListener(CloseProfile);
-            _profilePopup = cover.gameObject;
-
-            RectTransform frame = Kit.CreateFrame(cover, "Frame");
-            RectTransform panel = Kit.Box(frame, "Panel", Kit.Panel, Kit.GoldLine, 14f);
-            Kit.At(panel, 280f, 50f, ProfileWidth, ProfileHeight);
-            // A click on the panel would bubble up to the cover's Button and close the page,
-            // so the panel takes its own clicks with a Button that does nothing.
-            panel.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
-
-            TMP_Text title = Kit.Label(panel, "Title", "Profile", 30f, Kit.Display, Kit.Title);
-            Kit.At(title.rectTransform, 0f, 22f, ProfileWidth, 40f);
+            PopupKit.Popup popup = PopupKit.Create(_root, "ProfilePopup", "Profile",
+                new Vector2(ProfileWidth, ProfileHeight), CloseProfile);
+            _profilePopup = popup.Cover;
+            RectTransform panel = popup.Panel;
 
             TMP_Text nameLabel = Kit.Label(panel, "NameLabel", "YOUR NAME", Kit.Readable(12f), Kit.InterBold, Kit.Muted,
                 TextAlignmentOptions.Left);
@@ -454,22 +457,10 @@ namespace SoulBind.UI
         // "Quit the game?": dims the menu. Tapping outside the box means Stay.
         private void BuildQuitPopup()
         {
-            RectTransform cover = Kit.Stretch(Kit.CreateRect("QuitPopup", _root));
-            Image dim = cover.gameObject.AddComponent<Image>();
-            dim.color = Kit.Scrim;
-            Button outside = cover.gameObject.AddComponent<Button>();
-            outside.transition = Selectable.Transition.None;
-            outside.onClick.AddListener(CancelQuit);
-            _quitPopup = cover.gameObject;
+            PopupKit.Popup popup = PopupKit.Create(_root, "QuitPopup", "Quit SoulBind?", new Vector2(540f, 240f), CancelQuit);
+            _quitPopup = popup.Cover;
+            RectTransform panel = popup.Panel;
 
-            RectTransform frame = Kit.CreateFrame(cover, "Frame");
-            RectTransform panel = Kit.Box(frame, "Panel", Kit.Panel, Kit.GoldLine, 14f);
-            Kit.At(panel, 370f, 240f, 540f, 240f);
-            // Takes its own clicks, so a click on the box does not count as outside it.
-            panel.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
-
-            TMP_Text title = Kit.Label(panel, "Title", "Quit SoulBind?", 30f, Kit.Display, Kit.Title);
-            Kit.At(title.rectTransform, 0f, 28f, 540f, 40f);
             TMP_Text text = Kit.Label(panel, "Text", "SoulBind will close.", Kit.Readable(16f), Kit.Inter, Kit.Soft);
             Kit.At(text.rectTransform, 40f, 80f, 460f, 60f);
 
@@ -481,33 +472,23 @@ namespace SoulBind.UI
             _quitPopup.SetActive(false);
         }
 
-        // The first Play vs Bots: offers the tutorial, or goes straight to the match.
+        // The first PLAY: offers the tutorial before Match Setup, so a new player doesn't pick bots and a timer first.
         private void BuildTutorialPopup()
         {
-            RectTransform cover = Kit.Stretch(Kit.CreateRect("TutorialPopup", _root));
-            Image dim = cover.gameObject.AddComponent<Image>();
-            dim.color = Kit.Scrim;
-            Button outside = cover.gameObject.AddComponent<Button>();
-            outside.transition = Selectable.Transition.None;
-            outside.onClick.AddListener(CancelTutorial);
-            _tutorialPopup = cover.gameObject;
+            PopupKit.Popup popup = PopupKit.Create(_root, "TutorialPopup", "New to SoulBind?", new Vector2(540f, 300f),
+                CancelTutorial, showClose: true);
+            _tutorialPopup = popup.Cover;
+            RectTransform panel = popup.Panel;
 
-            RectTransform frame = Kit.CreateFrame(cover, "Frame");
-            RectTransform panel = Kit.Box(frame, "Panel", Kit.Panel, Kit.GoldLine, 14f);
-            Kit.At(panel, 370f, 240f, 540f, 240f);
-            // Takes its own clicks, so a click on the box does not count as outside it.
-            panel.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
-
-            TMP_Text title = Kit.Label(panel, "Title", "New to SoulBind?", 30f, Kit.Display, Kit.Title);
-            Kit.At(title.rectTransform, 0f, 28f, 540f, 40f);
-            TMP_Text text = Kit.Label(panel, "Text", "The tutorial teaches the game in one short guided match.",
+            TMP_Text text = Kit.Label(panel, "Text",
+                "The tutorial teaches the game in one short guided match.\nYou can replay it any time from Tutorial on the main menu. Not now won't ask again.",
                 Kit.Readable(16f), Kit.Inter, Kit.Soft);
-            Kit.At(text.rectTransform, 40f, 80f, 460f, 60f);
+            Kit.At(text.rectTransform, 40f, 76f, 460f, 120f);
 
-            TMP_Text skip = Kit.Button(panel, "Skip", "Skip", Kit.ButtonStyle.Ghost, SkipTutorial, Kit.Readable(16f));
-            Kit.At((RectTransform)skip.transform.parent, 40f, 152f, 220f, 56f);
-            TMP_Text play = Kit.Button(panel, "PlayTutorial", "Play Tutorial", Kit.ButtonStyle.Primary, PlayTutorial, 20f);
-            Kit.At((RectTransform)play.transform.parent, 280f, 152f, 220f, 56f);
+            TMP_Text notNow = Kit.Button(panel, "NotNow", "Not now", Kit.ButtonStyle.Ghost, NotNowTutorial, Kit.Readable(16f));
+            Kit.At((RectTransform)notNow.transform.parent, 40f, 212f, 220f, 56f);
+            TMP_Text play = Kit.Button(panel, "PlayTutorial", "Play tutorial", Kit.ButtonStyle.Primary, PlayTutorial, 20f);
+            Kit.At((RectTransform)play.transform.parent, 280f, 212f, 220f, 56f);
 
             _tutorialPopup.SetActive(false);
         }

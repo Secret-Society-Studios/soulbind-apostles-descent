@@ -104,7 +104,7 @@ namespace SoulBind.UI
                 GameAudio.StopVoice();
                 Narrator.Preview();
             });
-            Choice(page, "Vibration", 6, width, () => OnOff(Haptics.Enabled), () => Haptics.Enabled = !Haptics.Enabled);
+            Toggle(page, "Vibration", 6, width, () => Haptics.Enabled, () => Haptics.Enabled = !Haptics.Enabled);
             Note(page, 7, width, () => "Voice is reserved for player voice chat. Vibration works on phones.");
         }
 
@@ -144,13 +144,16 @@ namespace SoulBind.UI
                 ShowControls(0);
             }
 
-            Choice(general, "Invert camera X", 0, width, () => OnOff(MatchCamera.InvertRotation),
+            // How fast bots think and animations play; the match reads MotionStyle.BotDelayScale and Speed.
+            Choice(general, "Game speed", 0, width, () => MotionStyle.GameSpeedNames[MotionStyle.GameSpeed],
+                () => MotionStyle.GameSpeed = (MotionStyle.GameSpeed + 1) % MotionStyle.GameSpeedNames.Length);
+            Toggle(general, "Invert camera X", 1, width, () => MatchCamera.InvertRotation,
                 () => MatchCamera.InvertRotation = !MatchCamera.InvertRotation);
-            Choice(general, "Invert camera Y", 1, width, () => OnOff(MatchCamera.InvertY),
+            Toggle(general, "Invert camera Y", 2, width, () => MatchCamera.InvertY,
                 () => MatchCamera.InvertY = !MatchCamera.InvertY);
-            Range(general, "Camera sensitivity", 2, width, () => MatchCamera.Sensitivity, v => MatchCamera.Sensitivity = v, 0.5f, 1.5f);
-            Range(general, "Acceleration", 3, width, () => MatchCamera.Acceleration, v => MatchCamera.Acceleration = v);
-            Note(general, 4, width, () => Application.isMobilePlatform
+            Range(general, "Camera sensitivity", 3, width, () => MatchCamera.Sensitivity, v => MatchCamera.Sensitivity = v, 0.5f, 1.5f);
+            Range(general, "Acceleration", 4, width, () => MatchCamera.Acceleration, v => MatchCamera.Acceleration = v);
+            Note(general, 5, width, () => Application.isMobilePlatform
                 ? "Swipe the upper half to pan. In the lower half, swipe up or down to pan and sideways to turn. Pinch to zoom."
                 : "Drag the upper half to pan or the lower half to turn. Scroll to zoom. Open Camera keys to view or change shortcuts.");
         }
@@ -210,25 +213,33 @@ namespace SoulBind.UI
 
         private void BuildAccessibility(RectTransform page, float width)
         {
-            Choice(page, "Colorblind mode", 0, width, () => BoardView.ColorVision.ToString(), () =>
+            Choice(page, "Colorblind mode", 0, width, () => ColorVisionName(BoardView.ColorVision), () =>
             {
                 BoardView.ColorVision = (BoardView.ColorVisionMode)(((int)BoardView.ColorVision + 1) % 4);
                 BoardView board = FindAnyObjectByType<BoardView>();
                 if (board != null)
                     board.RefreshPalette();
             });
-            Choice(page, "Match chat", 1, width, () => OnOff(ChatSettings.Enabled),
+            Toggle(page, "Match chat", 1, width, () => ChatSettings.Enabled,
                 () => ChatSettings.Enabled = !ChatSettings.Enabled);
             Range(page, "Enemy HUD opacity", 2, width, () => NamePlates.EnemyOpacity, v => NamePlates.EnemyOpacity = v, 0.2f);
             // 0% turns every screen shake off; the quick freeze and squash on hits stay, they are tiny.
             Range(page, "Screen shake", 3, width, () => MotionStyle.ShakeStrength, v => MotionStyle.ShakeStrength = v);
             // Swaps the white hit blink for a soft red tint and drops the screen-edge flash.
-            Choice(page, "Reduce flashing", 4, width, () => OnOff(MotionStyle.ReduceFlashing),
+            Toggle(page, "Reduce flashing", 4, width, () => MotionStyle.ReduceFlashing,
                 () => MotionStyle.ReduceFlashing = !MotionStyle.ReduceFlashing);
             // Ping and frame rate label in online matches (a testing aid while online lag is being measured).
-            Choice(page, "Connection stats", 5, width, () => OnOff(NetLag.ShowOverlay),
-                () => NetLag.ShowOverlay = !NetLag.ShowOverlay);
-            Note(page, 6, width, () => BoardView.ColorVision switch
+            // Stops menu drift and embers, shake, hit-stop and bouncing numbers; the time-stop becomes a fade.
+            Toggle(page, "Reduce motion", 5, width, () => MotionStyle.ReduceMotion,
+                () => MotionStyle.ReduceMotion = !MotionStyle.ReduceMotion);
+            // Only useful in an online room (or a debug build), so it stays out of everyone else's way. The note
+            // moves up into its row, so no gap is left.
+            bool stats = Debug.isDebugBuild
+                || (SoulBind.Online.OnlineSession.Instance != null && SoulBind.Online.OnlineSession.Instance.InSession);
+            if (stats)
+                Toggle(page, "Connection stats", 6, width, () => NetLag.ShowOverlay,
+                    () => NetLag.ShowOverlay = !NetLag.ShowOverlay);
+            Note(page, stats ? 7 : 6, width, () => BoardView.ColorVision switch
             {
                 BoardView.ColorVisionMode.Protanopia =>
                     "Blue movement, yellow selection, and orange attack targets. Also recolors special tiles, player markers, and queue counters.",
@@ -252,6 +263,47 @@ namespace SoulBind.UI
             }, Kit.Readable(17f));
             Kit.At((RectTransform)label.transform.parent, LabelWidth + 12f, y, width - LabelWidth - 12f, height);
             _refresh.Add(() => label.text = read());
+        }
+
+        // An on/off row drawn as a switch: a pill track with a knob, gold when on. The whole value area is the button.
+        private void Toggle(RectTransform page, string name, int row, float width, Func<bool> read, Action change)
+        {
+            float y = row * RowGap;
+            RowLabel(page, name, y, RowHeight);
+            float x = LabelWidth + 12f;
+            RectTransform area = Kit.At(Kit.Box(page, name + "Switch", Color.clear, Color.clear, 8f), x, y, width - x, RowHeight);
+            Image areaImage = area.GetComponent<Image>();
+            areaImage.raycastTarget = true;
+            Button button = area.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = areaImage;
+            SoulBind.Managers.UiSounds.ButtonSound.Attach(button);
+            button.onClick.AddListener(() =>
+            {
+                change();
+                Refresh();
+            });
+
+            const float trackWidth = 64f, trackHeight = 32f, knob = 24f;
+            RectTransform track = Kit.At(Kit.Box(area, "Track", Kit.SwitchOff, Kit.Line, trackHeight / 2f, 2f),
+                0f, (RowHeight - trackHeight) / 2f, trackWidth, trackHeight);
+            Image trackImage = track.GetComponent<Image>();
+            trackImage.raycastTarget = false;
+            RectTransform knobRect = Kit.Circle(track, "Knob", knob, Kit.SwitchKnobOff, Color.clear);
+            Image knobImage = knobRect.GetComponent<Image>();
+            knobImage.raycastTarget = false;
+            TMP_Text state = Kit.Label(area, "State", "", Kit.Readable(17f), Kit.InterSemiBold, Kit.Soft, TextAlignmentOptions.Left);
+            Kit.At(state.rectTransform, trackWidth + 14f, 0f, 120f, RowHeight);
+
+            _refresh.Add(() =>
+            {
+                bool on = read();
+                trackImage.color = on ? Kit.Gold : Kit.SwitchOff;
+                knobImage.color = on ? Kit.GoldBright : Kit.SwitchKnobOff;
+                float inset = (trackHeight - knob) / 2f;
+                Kit.At(knobRect, on ? trackWidth - knob - inset : inset, inset, knob, knob);
+                state.text = OnOff(on);
+            });
         }
 
         private void Range(RectTransform page, string name, int row, float width, Func<float> read, Action<float> change,
@@ -300,6 +352,15 @@ namespace SoulBind.UI
             PlayerPrefs.Save(); // the Screen shake slider and Reduce flashing only write the value
         }
 
+        // Names the condition, not just the mode, so players who don't know the Greek terms can still pick.
+        private static string ColorVisionName(BoardView.ColorVisionMode mode) => mode switch
+        {
+            BoardView.ColorVisionMode.Protanopia => "Red-weak (protanopia)",
+            BoardView.ColorVisionMode.Deuteranopia => "Green-weak (deuteranopia)",
+            BoardView.ColorVisionMode.Tritanopia => "Blue-weak (tritanopia)",
+            _ => "Off",
+        };
+
         private static string OnOff(bool enabled) => enabled ? "On" : "Off";
 
         private static void ShowPercent(TMP_Text label, float value) =>
@@ -317,16 +378,25 @@ namespace SoulBind.UI
             RectTransform track = Kit.At(Kit.Box(root, name, Kit.Inset, Kit.Line, 8f), x, y, width, 16f);
             Slider slider = track.gameObject.AddComponent<Slider>();
 
+            // An invisible 56 tall strip over the track is the real touch target: a 16 px bar is too thin for a
+            // thumb. It sits first so the fill and handle draw above it, and its taps bubble up to the Slider.
+            RectTransform hit = Kit.Stretch(Kit.CreateRect("Hit", track));
+            hit.offsetMin = new Vector2(-8f, -20f);
+            hit.offsetMax = new Vector2(8f, 20f);
+            Image hitImage = hit.gameObject.AddComponent<Image>();
+            hitImage.color = Color.clear;
+            hitImage.raycastTarget = true;
+
             RectTransform fillArea = Kit.Stretch(Kit.CreateRect("Fill Area", track));
             RectTransform fill = Kit.Stretch(Kit.Box(fillArea, "Fill", Kit.Gold, Color.clear, 8f));
             fill.GetComponent<Image>().raycastTarget = false;
 
             // The handle area is inset by half a handle, so the handle never pokes past the ends.
             RectTransform handleArea = Kit.Stretch(Kit.CreateRect("Handle Area", track));
-            handleArea.offsetMin = new Vector2(14f, 0f);
-            handleArea.offsetMax = new Vector2(-14f, 0f);
-            RectTransform handle = Kit.Circle(handleArea, "Handle", 28f, Kit.GoldBright, Kit.GoldLine, 2f);
-            handle.sizeDelta = new Vector2(28f, 12f); // 16 tall track + 12 = a 28 px circle
+            handleArea.offsetMin = new Vector2(18f, 0f);
+            handleArea.offsetMax = new Vector2(-18f, 0f);
+            RectTransform handle = Kit.Circle(handleArea, "Handle", 36f, Kit.GoldBright, Kit.GoldLine, 2f);
+            handle.sizeDelta = new Vector2(36f, 20f); // 16 tall track + 20 = a 36 px circle
 
             slider.fillRect = fill;
             slider.handleRect = handle;

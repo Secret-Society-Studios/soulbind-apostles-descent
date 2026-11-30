@@ -48,7 +48,7 @@ Scenes: `MainMenu.unity`, `SampleScene.unity` (the match).
 
 - **Online:** the host runs the only real `Match`. Clients send 9-byte commands, and the host validates them and
   sends per-player snapshots (hidden hands and draw pile). Flood limits and a version check are in
-  `NetworkMatch`. **Raise `BuildInfo.ProtocolVersion`** (currently 12) whenever commands,
+  `NetworkMatch`. **Raise `BuildInfo.ProtocolVersion`** (currently 13) whenever commands,
   snapshots, card numbers or chat ids change.
 - **Strike display:** rules resolve a Strike at once. `StrikeDisplay` + `MatchController.Strike.cs`
   then play it card by card (damage split by `StrikeBreakdown`), locking input until done (max 20 s).

@@ -21,6 +21,7 @@ namespace SoulBind.UI
         private const float RevealSeconds = 0.22f;
         private const float TapPreviewSeconds = 4f;
 
+        // Drop-cue tints: FX colours, kept as named fields on purpose.
         private static readonly Color AttackDropColor = new Color32(255, 51, 82, 255);
         private static readonly Color DefenseDropColor = new Color32(61, 199, 255, 255);
         private static readonly Color StatusDropColor = new Color32(198, 123, 255, 255);
@@ -97,7 +98,7 @@ namespace SoulBind.UI
             if (countText != null)
             {
                 countText.enableAutoSizing = false;
-                countText.fontSize = 36f;
+                countText.fontSize = UiKit.HudReadable(36f);
                 RectTransform rect = countText.rectTransform;
                 rect.sizeDelta = new Vector2(rect.sizeDelta.x, 46f);
             }
@@ -114,7 +115,7 @@ namespace SoulBind.UI
                 oldFill.enabled = false;
 
             _emptySlot = UiKit.Stretch(UiKit.Box(slot, "Empty Discard Slot",
-                new Color32(22, 18, 24, 255), Color.clear, 12f));
+                UiKit.ChipBgSolid, Color.clear, 12f));
             _emptySlot.SetAsFirstSibling();
             _emptySlot.GetComponent<Image>().raycastTarget = false;
             _emptyBorder = UiKit.AddBorder(_emptySlot, UiKit.GoldLine, 12f, 3f);
@@ -129,14 +130,18 @@ namespace SoulBind.UI
             }
 
             if (emptyText == null)
-                emptyText = UiKit.Label(_emptySlot, "Label", "Discard", 22f, UiKit.InterSemiBold, UiKit.Gold);
+                emptyText = UiKit.Label(_emptySlot, "Label", "Discard", UiKit.HudReadable(22f), UiKit.InterSemiBold, UiKit.Gold);
             RectTransform label = emptyText.rectTransform;
             label.SetParent(_emptySlot, false);
             label.anchorMin = label.anchorMax = label.pivot = new Vector2(0.5f, 0.5f);
-            label.sizeDelta = new Vector2(164f, 34f);
+            label.sizeDelta = new Vector2(176f, 38f);
             label.anchoredPosition = new Vector2(0f, -32f);
-            emptyText.enableAutoSizing = false;
-            emptyText.fontSize = 22f;
+            // "Drop to play" is longer than "Discard": it shrinks to fit the slot rather than overflow it, and
+            // stays at or above 20 px.
+            emptyText.textWrappingMode = TextWrappingModes.NoWrap;
+            emptyText.enableAutoSizing = true;
+            emptyText.fontSizeMin = 20f;
+            emptyText.fontSizeMax = UiKit.HudReadable(22f);
             emptyText.color = UiKit.Gold;
             emptyText.alignment = TextAlignmentOptions.Center;
             emptyText.raycastTarget = false;

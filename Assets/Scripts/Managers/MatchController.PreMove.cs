@@ -45,13 +45,12 @@ namespace SoulBind.Managers
             }
         }
 
-        // Pre-move needs exactly one human on this screen: with hot-seat (bots off) the hands swap between turns,
-        // so a staged card would be shown to the next player. It is also off in the tutorial, which scripts every step.
+        // Pre-move is off in the tutorial, which scripts every step.
         private bool PreMoveAllowed
         {
             get
             {
-                if (!botsPlayOthers || IsTutorial || CurrentMatch == null || CurrentMatch.IsOver)
+                if (IsTutorial || CurrentMatch == null || CurrentMatch.IsOver)
                     return false;
                 IReadOnlyList<ApostleState> apostles = CurrentMatch.Battlefield.Apostles;
                 for (int i = 0; i < apostles.Count; i++)

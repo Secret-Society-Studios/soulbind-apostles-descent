@@ -50,8 +50,8 @@ had dropped it on the queue yourself. You press Strike again afterwards, as norm
   opponent's cards still fly to the pile from the hand animations.
 - **Soft Capacity limit.** Staging is refused (not-allowed sound) if the staged cards' CAP would exceed the
   phase's maximum Capacity (`Turns.CreateTurnCapacity().Maximum`). The real check happens at play time.
-- **Off in the tutorial and in hot-seat.** The tutorial scripts every step. With bots off (`botsPlayOthers`
-  false) several people share one screen and hands are hidden between turns, so staging would leak cards.
+- **Off in the tutorial.** The tutorial scripts every step. (It was also off in hot-seat, which was removed
+  on 2026-11-30; see remove-pass-and-play.md.)
   Online play, host or client, always has one local human, so it is allowed.
 
 ## Online commit
@@ -63,7 +63,7 @@ ends after `PreMoveCommitTimeout` (3 s) so the commit cannot hang.
 ## Clearing
 
 Staged cards are cleared when the match ends or a new match starts, when the local Apostle is eliminated,
-in the tutorial or hot-seat, and any card that left the hand (stolen, swapped, discarded) is dropped on the
+in the tutorial, and any card that left the hand (stolen, swapped, discarded) is dropped on the
 next state change. Cards left staged when your turn ends stay staged for your next turn.
 
 ## Tune

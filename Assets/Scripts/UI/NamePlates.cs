@@ -22,7 +22,7 @@ namespace SoulBind.UI
     [DefaultExecutionOrder(200)]
     public sealed class NamePlates : MonoBehaviour
     {
-        // Sizes in canvas pixels (the canvas is 1920 x 1080). Phones draw plates at PhoneScale.
+        // Sizes in canvas pixels (the canvas is 1920 x 1080). Phones draw plates at UiKit.PhoneHudScale.
         private const float Width = 300f;
         // Frame, outside in: a 2 px near-black outline just outside the plate, a 2 px gold border, a 2 px raised
         // line, and the content. The border and raised line sit inside Pad, so content starts 4 px from the edge.
@@ -45,7 +45,11 @@ namespace SoulBind.UI
         private const float BandHeight = 3f;      // the lit top edge and shaded bottom edge of a fill
         private const float GapAbovePiece = 28f;  // between the top of the piece and the plate
         private const float FarOpacity = 0.07f;
-        private const float PhoneScale = 1.2f;
+        // Plates stay this far inside the safe area on every side, so a rounded corner never cuts one.
+        private const float EdgeMargin = 16f;
+        // The top strip (turn strip, round/phase box) is about 150 canvas px tall. Plates never enter it.
+        private const float TopLane = 150f;
+        private const float GapBelowFeet = 10f;   // a flipped plate hangs this far under the piece's base
         private const float BuffLineHeight = 32f;
         private const float DiamondSide = 34f;    // the square that is turned 45 degrees
         private const float SeatBadgeSize = 48f;  // that diamond's width across (34 x 1.414), left of the plate
@@ -54,8 +58,7 @@ namespace SoulBind.UI
         private const float TagGap = 4f;          // between the plate, or the buff line, and the tag
         private const float ChipPad = 4f;         // horizontal padding inside the buff chip's 2 px border
 
-        private static readonly Color PickableColor = new Color(0.55f, 0.20f, 0.45f, 0.95f);
-
+        
         private sealed class PipSet
         {
             public RectTransform Row;
@@ -190,16 +193,20 @@ namespace SoulBind.UI
                 return;
 
             Rect area = _root.rect;
-            Rect safe = Screen.safeArea;
+            UiKit.SafeInsetValues safe = UiKit.SafeInsets(_root);
             BoardView board = _controller.BoardView;
-            float left = area.xMin + area.width * safe.xMin / Screen.width;
-            float right = area.xMin + area.width * safe.xMax / Screen.width;
-            float topInset = Mathf.Max(1f - safe.yMax / Screen.height,
+            float left = area.xMin + safe.Left;
+            float right = area.xMax - safe.Right;
+            float topInset = Mathf.Max(safe.Top / Mathf.Max(1f, area.height),
                 board != null ? board.ReservedTopFraction : 0f);
-            float bottomInset = Mathf.Max(safe.yMin / Screen.height,
+            float bottomInset = Mathf.Max(safe.Bottom / Mathf.Max(1f, area.height),
                 board != null ? board.ReservedBottomFraction : 0f);
-            float top = area.yMax - area.height * topInset - GapAbovePiece;
-            float bottom = area.yMin + area.height * bottomInset;
+            // The reserved lane is the larger of the notch, the board's reserved strip and the HUD's top strip.
+            // While the tutorial coach card is up it is part of that strip too.
+            float coach = TutorialGuide.CoveredHeight;
+            float laneTop = Mathf.Max(area.height * topInset, TopLane, coach > 0f ? coach + 10f : 0f);
+            float top = area.yMax - laneTop - EdgeMargin;
+            float bottom = area.yMin + area.height * bottomInset + EdgeMargin;
             float pieceGap = Mathf.Max(GapAbovePiece, TurnQueueClearance);
             float opacity = EnemyOpacity;
             // Plates fade with distance from the viewer's own piece. An eliminated viewer's piece stays where
@@ -251,8 +258,16 @@ namespace SoulBind.UI
                 float badgeRoom = (SeatBadgeSize + SeatBadgeGap) * scale;
                 float tagRoom = TagGap + plate.BuffRoom + plate.Tag.rectTransform.rect.height;
                 float upper = top - (plate.Rect.rect.height + tagRoom) * scale;
-                float minX = left + half + badgeRoom;
-                spot.x = Mathf.Clamp(spot.x, minX, Mathf.Max(minX, right - half));
+                float minX = left + EdgeMargin + half + badgeRoom;
+                spot.x = Mathf.Clamp(spot.x, minX, Mathf.Max(minX, right - EdgeMargin - half));
+                // Too close to the top strip: hang the plate under the piece's base instead of clamping it onto the
+                // piece (or into the strip). The tag and buff chip then sit between plate and piece.
+                if (spot.y > upper)
+                {
+                    Vector3 feet = cam.WorldToViewportPoint(plate.Piece.transform.position);
+                    Vector2 feetLocal = area.min + Vector2.Scale(area.size, new Vector2(feet.x, feet.y));
+                    spot.y = feetLocal.y - GapBelowFeet - (plate.Rect.rect.height + tagRoom) * scale;
+                }
                 spot.y = Mathf.Clamp(spot.y, Mathf.Min(bottom, upper), upper);
                 plate.Rect.anchoredPosition = spot;
             }
@@ -346,7 +361,7 @@ namespace SoulBind.UI
 
                 plate.Pickable = isPickable;
                 // Drawn: panel colour, with the gold edge going bright on the current turn. Skin art is tinted instead.
-                plate.Background.color = isPickable ? PickableColor
+                plate.Background.color = isPickable ? UiKit.Pickable
                     : plate.FrameArt ? (isCurrent ? UiKit.GoldBright : Color.white)
                     : UiKit.Panel;
                 if (!plate.FrameArt)
@@ -355,8 +370,10 @@ namespace SoulBind.UI
                     for (int e = 0; e < plate.Border.Length; e++)
                         plate.Border[e].color = edge;
                 }
-                plate.Background.raycastTarget = true;
-                plate.Button.interactable = true;
+                // Plates only take taps while a combo target is being chosen. The rest of the time they let taps
+                // through, so a plate floating over the board never blocks a tile (it did on phones).
+                plate.Background.raycastTarget = isPickable;
+                plate.Button.interactable = isPickable;
             }
         }
 
@@ -423,7 +440,7 @@ namespace SoulBind.UI
         // Builds one plate per Apostle, smaller on phones.
         private void Build(Match match)
         {
-            float scale = Application.isMobilePlatform ? PhoneScale : 1f;
+            float scale = UiKit.HudScale;
             foreach (ApostleState apostle in match.Battlefield.Apostles)
             {
                 Plate plate = BuildPlate(apostle.Id);
@@ -438,7 +455,7 @@ namespace SoulBind.UI
             UiSkin skin = UiSkin.Current;
             // The plate is scaled by PhoneScale on phones, so the size is raised to land on 26 canvas px there
             // (20 on desktop). Every text on the plate uses it.
-            float readable = Application.isMobilePlatform ? Mathf.Ceil(26f / PhoneScale) : 20f;
+            float readable = Application.isMobilePlatform ? Mathf.Ceil(26f / UiKit.PhoneHudScale) : 20f;
 
             var plate = new Plate { ApostleId = apostleId };
             plate.Rect = NewRect("Plate " + apostleId, _root);

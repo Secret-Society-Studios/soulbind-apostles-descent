@@ -34,6 +34,8 @@ namespace SoulBind.UI
         private TMP_Text _buttonLabel;
         private Image _buttonFrame;
         private Image _buttonIcon;
+        private Outline _buttonRing;
+        private Image _buttonBar;
         private RectTransform _badges;
         private bool _showing;
 
@@ -61,9 +63,27 @@ namespace SoulBind.UI
                 Kit.AddButtonIcon(_buttonLabel, icon, true, framed: true);
             _button.sizeDelta = icon != null ? new Vector2(height, height) : new Vector2(phone ? 200f : 176f, height);
             Kit.OnTop(_button.gameObject, 120);
+            // 96 px art, 111 px target; neighbours (Chat, Re-center) split the gaps.
+            Kit.EnsureHitArea(_button.GetComponent<Button>(), Kit.HudTouchMin, Kit.HudTouchMin);
             _buttonFrame = _button.GetComponent<Image>();
             Transform iconTransform = _button.Find("Icon");
             _buttonIcon = iconTransform != null ? iconTransform.GetComponent<Image>() : null;
+            // The frame art is dark, so tinting it barely shows. A gold ring and a gold bar along the bottom
+            // make "queue is on" readable at a glance, even though the icon hides the words.
+            _buttonRing = _button.gameObject.AddComponent<Outline>();
+            _buttonRing.effectColor = Kit.GoldBright;
+            _buttonRing.effectDistance = new Vector2(3f, -3f);
+            _buttonRing.enabled = false;
+            RectTransform bar = Kit.CreateRect("OnBar", _button);
+            bar.anchorMin = new Vector2(0.18f, 0f);
+            bar.anchorMax = new Vector2(0.82f, 0f);
+            bar.pivot = new Vector2(0.5f, 0f);
+            bar.anchoredPosition = new Vector2(0f, 6f);
+            bar.sizeDelta = new Vector2(0f, 6f);
+            _buttonBar = bar.gameObject.AddComponent<Image>();
+            _buttonBar.color = Kit.GoldBright;
+            _buttonBar.raycastTarget = false;
+            _buttonBar.enabled = false;
             ApplyButtonLook();
 
             _badges = Kit.Stretch(Kit.CreateRect("TurnNumbers", root));
@@ -183,6 +203,10 @@ namespace SoulBind.UI
         {
             if (_buttonFrame != null)
                 _buttonFrame.color = _showing ? Color.Lerp(Color.white, Kit.GoldBright, 0.6f) : Color.white;
+            if (_buttonRing != null)
+                _buttonRing.enabled = _showing;
+            if (_buttonBar != null)
+                _buttonBar.enabled = _showing;
             if (_buttonIcon != null)
                 _buttonIcon.color = _showing ? Kit.GoldBright : Color.Lerp(Color.white, Kit.Muted, 0.35f);
             if (_buttonLabel != null)

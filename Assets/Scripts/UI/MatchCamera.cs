@@ -220,6 +220,9 @@ namespace SoulBind.UI
             }
         }
 
+        // How far, as a share of the board radius, the board is lifted on a phone during the spawn pick.
+        private const float DraftLiftShare = 0.18f;
+
         private bool FixedMobileDraftView => Application.isMobilePlatform && _controller.IsChoosingSpawns;
 
         internal void ShowAscension(Vector3 tile)
@@ -311,7 +314,16 @@ namespace SoulBind.UI
         {
             // Leave some room beneath the followed piece so the hand covers fewer nearby tiles.
             Vector3 down = Quaternion.AngleAxis(_yaw, Vector3.forward) * Vector3.down;
-            return _lastTarget + _pan + (_controller.IsChoosingSpawns ? Vector3.zero : down * 0.45f);
+            float lower = 0.45f;
+            if (_controller.IsChoosingSpawns)
+            {
+                // No hand exists yet during the pick (it is built with the match), so the bottom edge tiles
+                // are covered by the piles on the table and the bottom HUD. On a phone, slide the board up
+                // the screen a little instead of hiding anything: it needs no new state and cannot desync.
+                float radius = _controller.BoardView != null ? _controller.BoardView.BoardRadius : 0f;
+                lower = Application.isMobilePlatform ? radius * DraftLiftShare : 0f;
+            }
+            return _lastTarget + _pan + down * lower;
         }
 
         // The board lies in the XY plane facing -Z. Yaw turns around Z; tilt looks down from the player's side.

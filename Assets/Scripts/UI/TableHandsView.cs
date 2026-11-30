@@ -86,7 +86,7 @@ namespace SoulBind.UI
         [SerializeField] private float labelFontSize = 44f;
         [Tooltip("Gap between neighbouring cards, in canvas pixels. Cards overlap only when a hand is too long for its side.")]
         [SerializeField] private float cardGap = 10f;
-        [SerializeField] private Color trayColor = new Color(0.04f, 0.04f, 0.07f, 0.8f);
+        [SerializeField] private Color trayColor = UiKit.TrayDark;
         [SerializeField] private float trayPadding = 12f;
         [Tooltip("Opponents' name tags sit on the board side of " + "their cards, where the screen edge can't cut " + "them off. Untick for the old outer-edge spot.")]
         [SerializeField] private bool nameTagOnBoardSide = true;
@@ -103,9 +103,9 @@ namespace SoulBind.UI
 
         [Header("Glows around the hands")]
         [Tooltip("The hand of the Apostle whose turn it is glows in this colour (pulsing slowly).")]
-        [SerializeField] private Color turnGlowColor = new Color(1f, 0.80f, 0.42f, 1f);
+        [SerializeField] private Color turnGlowColor = UiKit.TurnGlow;
         [Tooltip("A hand whose Apostle has DEF above 0 glows in this colour.")]
-        [SerializeField] private Color defenseGlowColor = new Color(0.45f, 0.70f, 1f, 1f);
+        [SerializeField] private Color defenseGlowColor = UiKit.DefenseGlow;
 
         [Header("Your hand")]
         [Tooltip("How far a hovered card slides toward the board, in canvas pixels.")]
@@ -136,7 +136,7 @@ namespace SoulBind.UI
         [Tooltip("How long the two swapped cards stay marked, in seconds.")]
         [SerializeField] private float swapMarkSeconds = 6f;
         [Tooltip("The glow and the SWAPPED tag around the two swapped cards.")]
-        [SerializeField] private Color swapMarkColor = new Color(0.40f, 0.75f, 0.95f, 1f);
+        [SerializeField] private Color swapMarkColor = UiKit.SwapMark;
 
         private sealed class Seat
         {
@@ -215,7 +215,7 @@ namespace SoulBind.UI
         private const float CapacityBarHeight = 18f;
         private const float CapacityGap = 12f;
         private static readonly Color CapacityLit = UiKit.GoldBright;
-        private static readonly Color CapacitySpent = new Color(0.10f, 0.09f, 0.08f, 0.9f);
+        private static readonly Color CapacitySpent = UiKit.SpentDark;
         private readonly List<UnityEngine.UI.Image> _capacityPips = new List<UnityEngine.UI.Image>(MaxCapacityPips);
         private RectTransform _capacityBar;
         private int _dragCapacityCost;
@@ -333,6 +333,27 @@ namespace SoulBind.UI
             go.SetActive(false);
             return go;
         }
+        /// <summary>True while a hand card is being dragged (the tutorial hints hide meanwhile).</summary>
+        internal bool IsDraggingCard => _dragged != null;
+
+        /// <summary>Your on-screen copy of a card in hand, for the tutorial hints to point at.</summary>
+        internal bool TryGetYourCard(ArcanaId id, out RectTransform rect)
+        {
+            rect = null;
+            if (_yours == null)
+                return false;
+            int count = Mathf.Min(_yours.Shown.Count, _yours.Faces.Count);
+            for (int i = 0; i < count; i++)
+            {
+                CardView face = _yours.Faces[i];
+                if (_yours.Shown[i] != id || face == _dragged || !face.gameObject.activeInHierarchy)
+                    continue;
+                rect = face.Rect;
+                return true;
+            }
+            return false;
+        }
+
         // True if this screen point is over one of your hand cards.
         private bool IsOverYourCard(Vector2 screenPoint)
         {
@@ -490,7 +511,7 @@ namespace SoulBind.UI
             if (_yours != null)
                 ShowCapacity(_yours, match);
 
-            // The screen now belongs to someone else (hot-seat testing): let cards land, then turn the table.
+            // The screen now belongs to someone else (the dev seat switch): let cards land, then turn the table.
             if (viewer != _builtViewer)
             {
                 if (_flights != null && _flights.ActiveCount > 0)
@@ -505,7 +526,10 @@ namespace SoulBind.UI
                 Unpin();
 
             if (_hovered != null)
-                ShowPreview(_hovered.CardId);
+            {
+                if (!_touchDown || _longPressShown)
+                    ShowPreview(_hovered.CardId);
+            }
             else if (_hasPinned)
                 ShowPreview(_pinned);
         }
@@ -602,7 +626,7 @@ namespace SoulBind.UI
                         Quaternion.Euler(0f, 0f, -rotation);
 
                     Image plate = tagRect.gameObject.AddComponent<Image>();
-                    plate.color = new Color(0.07f, 0.06f, 0.05f, 0.85f);
+                    plate.color = UiKit.PlateDark;
                     plate.raycastTarget = false;
                     GothicTheme.AddThemeFrame(tagRect, seatColor, 2f);
 
@@ -1155,7 +1179,7 @@ namespace SoulBind.UI
             _capacityPips.Clear();
             _capacityBar = CreateRect("CapacityBar", seat.Root);
             RectTransform plate = UiKit.Stretch(UiKit.Box(_capacityBar, "Dark Backing",
-                new Color32(18, 15, 19, 255), UiKit.GoldLine, 6f));
+                UiKit.ChipBgSolid, UiKit.GoldLine, 6f));
             plate.offsetMin = new Vector2(-10f, -31f);
             plate.offsetMax = new Vector2(10f, 7f);
             plate.GetComponent<Image>().raycastTarget = false;
@@ -1226,7 +1250,7 @@ namespace SoulBind.UI
             UiSkin skin = UiSkin.Current;
             Sprite litSprite = skin != null ? skin.CapacityPipLit : null;
             Sprite spentSprite = skin != null ? skin.CapacityPipSpent : null;
-            Color dim = yourTurn ? Color.white : new Color(0.6f, 0.6f, 0.6f, 1f);
+            Color dim = yourTurn ? Color.white : UiKit.DimGrey;
 
             // Use the space reserved for the hand so adding or removing cards cannot resize the bar.
             float width = Mathf.Min(CapacityBarWidth, seat.Root.rect.width);
@@ -1374,13 +1398,16 @@ namespace SoulBind.UI
         }
 
         // Lifts the card under the pointer and shows its preview.
-        private void OnHoverStarted(CardView card)
+        // On touch the preview waits for a long-press (see UpdateTouch), so it does not pop up over the
+        // board at the start of every drag.
+        private void OnHoverStarted(CardView card, bool showPreview = true)
         {
             if (_dragged != null)
                 return;
             _hovered = card;
             card.transform.SetAsLastSibling(); // in front of its neighbours
-            ShowPreview(card.CardId);
+            if (showPreview)
+                ShowPreview(card.CardId);
         }
 
         // ---------- Hover ----------
@@ -1392,6 +1419,9 @@ namespace SoulBind.UI
         private bool _touchDown;
         private bool _touchMoved;  // this press went past a tap's wobble
         private Vector2 _touchStart;
+        private float _touchDownTime;
+        private bool _longPressShown; // the inspect preview is up because the finger held still
+        private const float LongPressSeconds = 0.4f;
 
 
         // Picks the card under the pointer by where the cards rest. The hovered card keeps its whole
@@ -1436,6 +1466,13 @@ namespace SoulBind.UI
             {
                 if (down && (point - _touchStart).magnitude > MatchCamera.TapSlop())
                     _touchMoved = true;
+                // Holding still on a card inspects it: the same large preview that hover shows on a desktop.
+                if (down && !_touchMoved && !_longPressShown && _hovered != null
+                    && Time.unscaledTime - _touchDownTime >= LongPressSeconds)
+                {
+                    _longPressShown = true;
+                    ShowPreview(_hovered.CardId);
+                }
                 return;
             }
 
@@ -1443,6 +1480,8 @@ namespace SoulBind.UI
             if (down)
             {
                 _touchStart = point;
+                _touchDownTime = Time.unscaledTime;
+                _longPressShown = false;
                 _touchMoved = false;
                 CardView found = FindRestingCard(seat, total, point);
                 if (found != null && IsCoveredByOtherUi(seat, point))
@@ -1450,14 +1489,17 @@ namespace SoulBind.UI
                 if (_hovered != null && found != _hovered)
                     EndHover();
                 if (found != null && found != _hovered)
-                    OnHoverStarted(found);
+                    OnHoverStarted(found, false);
                 return;
             }
 
             CardView held = _hovered;
+            bool inspected = _longPressShown;
+            _longPressShown = false;
             if (held == null)
                 return;
-            if (!_touchMoved)
+            // A long-press only peeks: letting go hides the preview. A quick tap still pins it.
+            if (!_touchMoved && !inspected)
                 OnClicked(held);
             EndHover();
         }

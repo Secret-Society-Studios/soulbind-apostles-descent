@@ -32,7 +32,8 @@ namespace SoulBind.Managers
         public static void Freeze(float seconds)
         {
             seconds = Mathf.Min(seconds, MaxSeconds);
-            if (seconds <= 0f)
+            // Reduce motion: a freeze is a sudden stall, so it is skipped entirely.
+            if (seconds <= 0f || SoulBind.UI.MotionStyle.ReduceMotion)
                 return;
             // Something else (the pause) owns timeScale: leave it alone.
             if (!_active && !Mathf.Approximately(Time.timeScale, 1f))

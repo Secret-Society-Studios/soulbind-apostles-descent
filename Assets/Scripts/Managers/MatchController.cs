@@ -18,8 +18,7 @@ namespace SoulBind.Managers
     /// Starts a Match, shows its Apostles and passes player input to it.
     /// The Match owns every rule; this script only creates it, forwards actions and displays the result.
     /// The screen belongs to one Apostle (the local player): only their hand is shown face-up and only
-    /// they can act on their turn. Until online play exists, bots play every other seat. With bots off,
-    /// the screen follows whoever's turn it is, so one person can play every seat (hot-seat testing).
+    /// they can act on their turn. Every seat that is not a person (the local player or an online human) is played by a bot.
     ///
     /// Online (started from the menu's Host / Join): the host runs the real Match, plays the bots and
     /// applies the commands other players send; after every change NetworkMatch sends each player a
@@ -44,14 +43,16 @@ namespace SoulBind.Managers
         [Header("Players")]
         [Tooltip("The Apostle this screen belongs to.")]
         [SerializeField, Range(1, 6)] private int localApostleId = 1;
-        [Tooltip("On: bots play every other Apostle. Off: you play every Apostle and the screen follows the turn.")]
-        [SerializeField] private bool botsPlayOthers = true;
         [Tooltip("Bots try each play one step ahead before choosing (SmartBot). Off = the simpler SimpleBot.")]
         [SerializeField] private bool smartBots = true;
         [Tooltip("Seconds between a bot's actions, so you can follow what it does.")]
         [SerializeField] private float botActionDelay = 0.6f;
         [Tooltip("Extra pause before a bot's first action of a turn.")]
         [SerializeField] private float botTurnStartDelay = 0.6f;
+
+        // The Game Speed setting shortens bot waits; scaled here so the serialized values stay the "normal" pace.
+        private float BotActionDelay => botActionDelay * MotionStyle.BotDelayScale;
+        private float BotTurnStartDelay => botTurnStartDelay * MotionStyle.BotDelayScale;
 
         [Header("Turn timer")]
         [Tooltip("On: each turn has a time limit, and the turn ends by itself when it runs out (online too).")]
@@ -101,12 +102,28 @@ namespace SoulBind.Managers
         /// <summary>Host: a starting tile was picked (NetworkMatch tells the players).</summary>
         public event System.Action DraftChanged;
 
+        /// <summary>
+        /// Host or offline: a person's turn timer ran out. Arguments: the Apostle, and whether queued cards
+        /// or an attack were resolved for them by the timeout.
+        /// </summary>
+        public event System.Action<int, bool> TurnTimedOut;
+
+        /// <summary>A player's seat was taken over by a bot because they left. Argument: the seat.</summary>
+        public event System.Action<int> SeatTakenByBot;
+
+        /// <summary>This screen's player ran out of time picking a starting tile, and one was picked for them.</summary>
+        public event System.Action SpawnPickTimedOut;
+
         /// <summary>On a player who joined online: their starting tile, to send to the host.</summary>
         public event System.Action<HexCoord> SpawnSubmitted;
 
         private enum OnlineRole { Offline, Waiting, Host, Client }
         private OnlineRole _online = OnlineRole.Offline;
         private readonly bool[] _remoteSeat = new bool[GameConstants.MaxPlayers + 1];
+        // Host: turn timeouts in a row per online seat. A player who lets two run out is away, and a bot
+        // takes the seat so one idle phone doesn't slow every round for the others.
+        private readonly int[] _timeoutStreak = new int[GameConstants.MaxPlayers + 1];
+        private const int TimeoutsBeforeBot = 2;
         private int _lastSequence = -1;
 
         // Messages from the host that arrived before Start ran (kept until then).
@@ -263,7 +280,6 @@ namespace SoulBind.Managers
         private float _botWait;
         private int _botTurnOwner = -1;
         private int _botActionsThisTurn;
-        private int _lastViewerId = 1;
         private const int MaxBotActionsPerTurn = 60;
         private string _lastBotAction = string.Empty;
 
@@ -274,6 +290,19 @@ namespace SoulBind.Managers
         private int[] _seatOrder;
         private Sprite _disc;
 
+        // Each pick has 30 seconds, online and in offline matches that have a turn timer.
+        private const float SpawnPickSeconds = 30f;
+        private float _spawnClock = SpawnPickSeconds;
+        private int _spawnClockPicker;
+        private bool _spawnSubmitted;
+
+        private bool SpawnPickLimited => _online != OnlineRole.Offline || _turnTimer != null;
+
+        /// <summary>Seconds left for the current starting-tile pick, or -1 when picks have no time limit.</summary>
+        public float SpawnSecondsLeft =>
+            _draft != null && SpawnPickLimited && _spawnClockPicker == _draft.CurrentPickerId
+                ? Mathf.Max(0f, _spawnClock) : -1f;
+
         /// <summary>True while the Apostles are picking their starting tiles (before the first turn).</summary>
         public bool IsChoosingSpawns => _draft != null;
 
@@ -282,7 +311,7 @@ namespace SoulBind.Managers
 
         /// <summary>True when the Apostle picking a starting tile now is played on this screen.</summary>
         public bool IsLocalSpawnPick => _draft != null && _draft.CurrentPickerId != 0
-                                        && (!botsPlayOthers || _draft.CurrentPickerId == localApostleId);
+                                        && _draft.CurrentPickerId == localApostleId;
 
         // Disc animation: each disc slides toward its tile; a Striking disc lunges at its target.
         private readonly List<Vector3> _discTargets = new List<Vector3>(GameConstants.MaxPlayers);
@@ -334,35 +363,21 @@ namespace SoulBind.Managers
         // ---------- Whose screen this is ----------
 
         /// <summary>
-        /// The Apostle whose hand and portrait this screen shows. Fixed while bots play the other seats;
-        /// with bots off it follows the turn (and stays on the last player between Phases).
+        /// The Apostle whose hand and portrait this screen shows: always the local seat.
         /// </summary>
-        public int ViewerId
-        {
-            get
-            {
-                if (!botsPlayOthers && CurrentMatch != null && CurrentMatch.CurrentApostle != null)
-                    _lastViewerId = CurrentMatch.CurrentApostle.Id;
-                else if (botsPlayOthers)
-                    _lastViewerId = localApostleId;
-                return _lastViewerId;
-            }
-        }
-
-        /// <summary>True while bots play every seat except the local one.</summary>
-        public bool BotsPlayOthers => botsPlayOthers;
+        public int ViewerId => localApostleId;
 
         /// <summary>
         /// True when it is this screen's player's turn, so cards, moves and buttons work. Everything
         /// waits while a Strike plays out card by card.
         /// </summary>
         public bool IsLocalTurn => CanAct && !OpeningHandsDealing && !StrikeDisplay.Active && !IsShowingPhaseRotation
-            && (!botsPlayOthers || CurrentMatch.CurrentApostle.Id == localApostleId);
+            && CurrentMatch.CurrentApostle.Id == localApostleId;
 
         /// <summary>True when this screen's player must choose the turn direction for the next Phase.</summary>
         public bool IsLocalPhaseChooser =>
             !IsPaused && CurrentMatch != null && !CurrentMatch.IsOver && CurrentMatch.IsAwaitingPhaseStart
-            && !StrikeDisplay.Active && (!botsPlayOthers || CurrentMatch.GetNextPhaseChooserId() == localApostleId);
+            && !StrikeDisplay.Active && CurrentMatch.GetNextPhaseChooserId() == localApostleId;
 
         // True while someone's turn is active and the match is still running.
         private bool CanAct => !IsPaused && CurrentMatch != null && !CurrentMatch.IsOver && CurrentMatch.CurrentApostle != null;
@@ -408,6 +423,16 @@ namespace SoulBind.Managers
             EnhancedTouchSupport.Disable();
         }
 
+        // The HUD is saved in the scene with the old empty-pile text ("Drag a card here to play it"), but the
+        // pile is no longer a drop target. Fixed here so the scene does not need rebuilding.
+        private static void FixDiscardPlaceholder()
+        {
+            TMPro.TMP_Text[] texts = FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Include);
+            for (int i = 0; i < texts.Length; i++)
+                if (texts[i].name == "EmptyText" && texts[i].text.Contains("Drag a card here"))
+                    texts[i].text = "Discard pile";
+        }
+
         private void Start()
         {
             if (boardView == null || apostlePrefab == null)
@@ -425,29 +450,38 @@ namespace SoulBind.Managers
             if (MatchSettings.IsSet)
             {
                 playerCount = MatchSettings.PlayerCount;
-                botsPlayOthers = MatchSettings.BotsPlayOthers;
                 localApostleId = MatchSettings.LocalApostleId;
                 chooseSpawns = MatchSettings.ChooseSpawns;
             }
             bool online = MatchSettings.IsSet && MatchSettings.IsOnline;
             Screen.sleepTimeout = SleepTimeout.NeverSleep; // put back in OnDestroy when the scene is left
             Narrator.BeginMatch();
+            FixDiscardPlaceholder();
             GameAudio.PlayMusic(SoundLibrary.Current != null ? SoundLibrary.Current.MatchMusic : null, 1.25f);
 
             // The tutorial is for learning, so nobody is rushed there.
-            if (!IsTutorial && (online || useTurnTimer))
-                _turnTimer = new TurnTimer(online ? MatchSettings.OnlineTurnSeconds : turnSeconds);
+            // Offline matches from the menu use the Match Setup choice (0 = no timer).
+            if (!IsTutorial)
+            {
+                if (online)
+                    _turnTimer = new TurnTimer(MatchSettings.OnlineTurnSeconds);
+                else if (MatchSettings.IsSet)
+                {
+                    if (MatchSettings.TurnSeconds > 0)
+                        _turnTimer = new TurnTimer(MatchSettings.TurnSeconds);
+                }
+                else if (useTurnTimer)
+                    _turnTimer = new TurnTimer(turnSeconds);
+            }
 
             localApostleId = Mathf.Clamp(localApostleId, 1, playerCount);
-            _lastViewerId = localApostleId;
 
             // Offline: your typed name and picked colour go on your own seat.
             // (Online, NetworkMatch sets everyone's names and colours.)
             if (!online)
             {
                 PlayerNames.Clear();
-                if (botsPlayOthers)
-                    PlayerNames.Set(localApostleId, PlayerNames.LocalName);
+                PlayerNames.Set(localApostleId, PlayerNames.LocalName);
                 ApostleColors.AssignOffline(localApostleId);
             }
 
@@ -498,7 +532,8 @@ namespace SoulBind.Managers
                 // The turn order is drawn first (as before), and the Apostles pick their tiles in that order.
                 _seatOrder = TurnTracker.CreateRandomSeatOrder(playerCount, _random);
                 _draft = new SpawnDraft(boardView.Board, _seatOrder);
-                _botWait = botTurnStartDelay + botActionDelay;
+                _spawnClockPicker = 0; _spawnSubmitted = false;
+                _botWait = BotTurnStartDelay + BotActionDelay;
                 AfterDraftChange();
             }
             else
@@ -564,9 +599,8 @@ namespace SoulBind.Managers
             _online = OnlineRole.Host;
             playerCount = Mathf.Clamp(seats, 2, GameConstants.MaxPlayers);
             localApostleId = 1;
-            _lastViewerId = 1;
-            botsPlayOthers = true;
             System.Array.Clear(_remoteSeat, 0, _remoteSeat.Length);
+            System.Array.Clear(_timeoutStreak, 0, _timeoutStreak.Length);
             for (int i = 0; i < remoteSeats.Count; i++)
                 _remoteSeat[remoteSeats[i]] = true;
 
@@ -581,7 +615,8 @@ namespace SoulBind.Managers
             // Everyone picks a starting tile in turn order, as offline.
             _seatOrder = TurnTracker.CreateRandomSeatOrder(playerCount, _random);
             _draft = new SpawnDraft(boardView.Board, _seatOrder);
-            _botWait = botTurnStartDelay + botActionDelay;
+            _spawnClockPicker = 0; _spawnSubmitted = false;
+            _botWait = BotTurnStartDelay + BotActionDelay;
             AfterDraftChange();
             DraftChanged?.Invoke();
         }
@@ -602,8 +637,6 @@ namespace SoulBind.Managers
             _turnTimer = null;
             playerCount = Mathf.Clamp(seats, 2, GameConstants.MaxPlayers);
             localApostleId = Mathf.Clamp(seat, 1, playerCount);
-            _lastViewerId = localApostleId;
-            botsPlayOthers = true;
             Debug.Log($"MatchController: joined online as Apostle {localApostleId} of {playerCount}.");
             CreateViews();
             ShowOnlineMessage("Waiting for the host...");
@@ -654,10 +687,14 @@ namespace SoulBind.Managers
                 return CommandResult.Refused;
             if (!MatchCommand.TryDecode(bytes, 0, out MatchCommand command))
                 return CommandResult.Malformed;
+            // A seat a bot took over is the bot's now; the old player can't fight it for the turn.
+            if (seat <= 0 || seat >= _remoteSeat.Length || !_remoteSeat[seat])
+                return CommandResult.Refused;
 
             CommandResult result = MatchCommands.Apply(CurrentMatch, seat, command);
             if (result == CommandResult.Applied)
             {
+                _timeoutStreak[seat] = 0; // acting proves they are there
                 Debug.Log($"MatchController: Apostle {seat} (online): {command}.");
                 LogIfOver();
                 AfterMatchChange();
@@ -671,8 +708,17 @@ namespace SoulBind.Managers
             if (seat <= 0 || seat >= _remoteSeat.Length || !_remoteSeat[seat])
                 return;
             _remoteSeat[seat] = false;
+            _timeoutStreak[seat] = 0;
             _botTurnOwner = -1;
             Debug.Log($"MatchController: Apostle {seat}'s player left. A bot plays that seat now.");
+            SeatTakenByBot?.Invoke(seat);
+        }
+
+        /// <summary>Client: the host says this seat now has a bot (its player left). Shows the same notice.</summary>
+        internal void NoteSeatTakenByBot(int seat)
+        {
+            if (seat > 0 && seat != localApostleId)
+                SeatTakenByBot?.Invoke(seat);
         }
 
         /// <summary>Host: the pick as numbers to send: pick order, then Q and R of each pick so far.</summary>
@@ -1542,7 +1588,30 @@ namespace SoulBind.Managers
             if (picker == 0)
                 return;
 
-            if (botsPlayOthers && picker != localApostleId)
+            // The same clock runs on every screen so all can show it; only the host (or an offline game)
+            // acts on it. Without it one idle phone would hold up everybody at the start.
+            if (_spawnClockPicker != picker)
+            {
+                // A player who joined sees the picker change without having sent a tile: their time ran out.
+                if (_online == OnlineRole.Client && _spawnClockPicker == localApostleId && !_spawnSubmitted)
+                    SpawnPickTimedOut?.Invoke();
+                _spawnClockPicker = picker;
+                _spawnSubmitted = false;
+                _spawnClock = SpawnPickSeconds;
+            }
+            _spawnClock -= Time.deltaTime;
+            bool personPicking = _online == OnlineRole.Client
+                || picker == localApostleId || IsRemoteSeat(picker);
+            if (SpawnPickLimited && personPicking && _spawnClock <= 0f && _online != OnlineRole.Client)
+            {
+                bool local = picker == localApostleId;
+                PickSpawn(_draft.ChooseRandomTile(_botRandom));
+                if (local)
+                    SpawnPickTimedOut?.Invoke();
+                return;
+            }
+
+            if (picker != localApostleId)
             {
                 // Online, people pick for themselves: wait for them.
                 if (_online == OnlineRole.Client || IsRemoteSeat(picker))
@@ -1550,7 +1619,7 @@ namespace SoulBind.Managers
                 _botWait -= Time.deltaTime;
                 if (_botWait > 0f)
                     return;
-                _botWait = botActionDelay;
+                _botWait = BotActionDelay;
                 PickSpawn(_draft.ChooseRandomTile(_botRandom));
                 return;
             }
@@ -1562,7 +1631,10 @@ namespace SoulBind.Managers
             if (!_draft.CanPick(tile))
                 return;
             if (_online == OnlineRole.Client)
+            {
+                _spawnSubmitted = true;
                 SpawnSubmitted?.Invoke(tile);
+            }
             else
                 PickSpawn(tile);
         }
@@ -1706,7 +1778,7 @@ namespace SoulBind.Managers
                 StartMatch(_draft.GetSpawnTiles(), _seatOrder);
                 return;
             }
-            _botWait = botActionDelay;
+            _botWait = BotActionDelay;
             AfterDraftChange();
         }
 
@@ -1740,17 +1812,13 @@ namespace SoulBind.Managers
         private void AfterDraftChange()
         {
             int picker = _draft.CurrentPickerId;
-            bool person = !botsPlayOthers || picker == localApostleId;
-            if (!botsPlayOthers)
-                _lastViewerId = picker;
+            bool person = picker == localApostleId;
 
             if (person)
             {
                 _draft.GetLegalTiles(_legalDestinations);
                 boardView.SetHighlights(_legalDestinations);
-                Hint = botsPlayOthers
-                    ? "Choose your starting tile: click a highlighted tile on the edge of the board."
-                    : PlayerNames.Get(picker) + ": choose your starting tile on the edge";
+                Hint = $"Choose your starting tile: {PointerVerb} a highlighted tile on the edge of the board.";
             }
             else
             {
@@ -1778,15 +1846,24 @@ namespace SoulBind.Managers
             MatchCommand command = CurrentMatch.IsAwaitingPhaseStart
                 ? MatchCommand.ChooseDirection(CurrentMatch.Turns.Direction)
                 : MatchCommand.EndTurn();
-            if (actorId == localApostleId || !botsPlayOthers)
+            if (actorId == localApostleId)
             {
                 HasSelectedCard = false;
                 IsChoosingComboTarget = false;
             }
 
+            // Ending the turn resolves queued cards and an engaged attack, so the player is told when it did.
+            bool resolved = !CurrentMatch.IsAwaitingPhaseStart
+                && (CurrentMatch.AttackCards.Count > 0 || CurrentMatch.Engagement == EngagementState.Engaged);
             if (MatchCommands.Apply(CurrentMatch, actorId, command) != CommandResult.Applied)
                 return;
             Debug.Log($"MatchController: Apostle {actorId} ran out of time. {command}.");
+            // Only a person's expiry is news; a bot acts long before its clock runs out.
+            if (actorId == localApostleId || IsRemoteSeat(actorId))
+                TurnTimedOut?.Invoke(actorId, resolved);
+            // Online only: the host hands an idle remote seat to a bot after repeated timeouts.
+            if (_online == OnlineRole.Host && IsRemoteSeat(actorId) && ++_timeoutStreak[actorId] >= TimeoutsBeforeBot)
+                ReleaseSeat(actorId);
             _botTurnOwner = -1;
             LogIfOver();
             AfterMatchChange();
@@ -1800,7 +1877,7 @@ namespace SoulBind.Managers
         private void RunBots()
         {
             // Only the host (or an offline game) runs bots; a player who joined just shows the host's snapshots.
-            if (!botsPlayOthers || CurrentMatch == null || CurrentMatch.IsOver || _online == OnlineRole.Client)
+            if (CurrentMatch == null || CurrentMatch.IsOver || _online == OnlineRole.Client)
                 return;
 
             int actorId = CurrentMatch.IsAwaitingPhaseStart
@@ -1816,7 +1893,7 @@ namespace SoulBind.Managers
                 _botTurnOwner = turnKey;
                 _botActionsThisTurn = 0;
                 _lastBotAction = string.Empty;
-                _botWait = botTurnStartDelay + botActionDelay;
+                _botWait = BotTurnStartDelay + BotActionDelay;
             }
 
             // People play their own seats: this screen's player, and online, the players who joined.
@@ -1830,13 +1907,16 @@ namespace SoulBind.Managers
             _botWait -= Time.deltaTime;
             if (_botWait > 0f)
                 return;
-            _botWait = botActionDelay;
+            _botWait = BotActionDelay;
 
             // In the tutorial the bot only passes (it still picks a direction between Phases),
             // so nothing gets in the way of what is being learned.
             bool lessonPass = IsTutorial && !CurrentMatch.IsAwaitingPhaseStart;
             bool passOnly = lessonPass || ++_botActionsThisTurn > MaxBotActionsPerTurn;
-            _bot ??= smartBots ? new SmartBot() : (IBot)new SimpleBot();
+            // Offline matches from the menu use the chosen difficulty; the online host keeps SmartBot.
+            _bot ??= MatchSettings.IsSet && !MatchSettings.IsOnline
+                ? BotFactory.Create(MatchSettings.Difficulty, System.Environment.TickCount)
+                : smartBots ? new SmartBot() : (IBot)new SimpleBot();
             BotAction action = passOnly ? BotAction.EndTurn : _bot.Decide(CurrentMatch);
             if (action.Kind == BotActionKind.None)
                 return;
@@ -1862,17 +1942,7 @@ namespace SoulBind.Managers
         }
 
 #if UNITY_EDITOR
-        /// <summary>DEV ONLY: switches bots on or off for the other seats.</summary>
-        public void DevSetBots(bool on)
-        {
-            if (IsOnline)
-                return; // online, bots always play the seats nobody joined for
-            botsPlayOthers = on;
-            _botTurnOwner = -1;
-            CancelSelection();
-        }
-
-        /// <summary>DEV ONLY: makes this screen belong to the next Apostle (with bots on).</summary>
+        /// <summary>DEV ONLY: makes this screen belong to the next Apostle.</summary>
         public void DevCycleLocalApostle()
         {
             if (CurrentMatch == null || IsOnline)
@@ -2179,16 +2249,21 @@ namespace SoulBind.Managers
             }
             if (IsChoosingComboTarget)
                 return _comboCard == ArcanaId.WheelOfFortune
-                    ? "Wheel of Fortune: choose any opponent to swap a random card with (click their portrait or piece). Right-click to cancel."
-                    : "Nocturne combo! Choose an opponent to gain +1 Corruption (click their portrait or piece). Right-click to cancel.";
+                    ? $"Wheel of Fortune: choose any opponent to swap a random card with ({PointerVerb} their portrait or piece). {CancelWords}."
+                    : $"Nocturne combo! Choose an opponent to gain +1 Corruption ({PointerVerb} their portrait or piece). {CancelWords}.";
             if (HasSelectedCard)
-                return "Click a marked Apostle to attack (everyone adjacent is hit), or play it without attacking.";
+                return (Application.isMobilePlatform ? "Tap" : "Click") + " a marked Apostle to attack (everyone adjacent is hit), or play it without attacking.";
             if (match.Engagement == EngagementState.Engaged)
                 return "Engaged: add cards, or Strike. The ATK is divided between everyone adjacent.";
             if (match.Engagement == EngagementState.Disengaged)
                 return "Attack done: you can still move, or end your turn.";
-            return "Drag a card to the discard pile to play it, or onto a marked enemy to attack.";
+            // The discard pile is no longer a drop target: cards go onto the play queue.
+            return "Drag a card onto the play queue, or onto a marked enemy to attack.";
         }
+
+        // Phones have no mouse, so the hints say tap and Cancel there.
+        private static string PointerVerb => Application.isMobilePlatform ? "tap" : "click";
+        private static string CancelWords => Application.isMobilePlatform ? "Tap Cancel to stop" : "Right-click to cancel";
 
         // Copies the match state onto the pieces, panels and marks on screen.
         private void SyncViews()

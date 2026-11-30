@@ -9,6 +9,7 @@ using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
+using Unity.Services.Lobbies;
 using Unity.Services.Multiplayer;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -228,13 +229,16 @@ namespace SoulBind.Online
             public readonly string Name;
             public readonly int Players;
             public readonly int MaxPlayers;
+            // True when the host runs another protocol version (or an older build with no version at all).
+            public readonly bool VersionMismatch;
 
-            public RoomInfo(string id, string name, int players, int maxPlayers)
+            public RoomInfo(string id, string name, int players, int maxPlayers, bool versionMismatch = false)
             {
                 Id = id;
                 Name = name;
                 Players = players;
                 MaxPlayers = maxPlayers;
+                VersionMismatch = versionMismatch;
             }
         }
 
@@ -276,12 +280,87 @@ namespace SoulBind.Online
 
         // ---------- Host / Join ----------
 
+        private const string NoInternetMessage = "No internet connection. Check your Wi-Fi or mobile data.";
+
+        // Checked before sign-in so a player with no signal gets the answer at once instead of waiting
+        // for a service timeout. It only says "no network at all", so a bad connection still goes through.
+        private static bool IsOffline => Application.internetReachability == NetworkReachability.NotReachable;
+
+        /// <summary>
+        /// Turns a service exception into one short line of advice for the player. It matches on the
+        /// typed error codes the Unity services give (LobbyExceptionReason, SessionError, CommonErrorCodes)
+        /// and walks the inner exceptions, because the session layer can wrap the lobby's error. The raw
+        /// text stays in the log, written by the caller.
+        /// </summary>
+        public static string FriendlyError(Exception e, string action)
+        {
+            if (IsOffline)
+                return NoInternetMessage;
+
+            for (Exception x = e; x != null; x = x.InnerException)
+            {
+                if (x is LobbyServiceException lobby)
+                {
+                    switch (lobby.Reason)
+                    {
+                        case LobbyExceptionReason.LobbyFull:
+                            return "That room is full.";
+                        case LobbyExceptionReason.LobbyLocked:
+                            return "That match has already started.";
+                        case LobbyExceptionReason.LobbyNotFound:
+                        case LobbyExceptionReason.InvalidJoinCode:
+                        case LobbyExceptionReason.EntityNotFound:
+                            return "No room has that code. Check it and try again.";
+                        case LobbyExceptionReason.RequestTimeOut:
+                            return "The connection timed out. Check your internet and try again.";
+                        case LobbyExceptionReason.LobbyVersionDoesNotMatch:
+                            return "This room runs a different version. Update the game.";
+                    }
+                }
+                if (x is SessionException session)
+                {
+                    switch (session.Error)
+                    {
+                        case SessionError.SessionNotFound:
+                        case SessionError.SessionDeleted:
+                        case SessionError.InvalidSessionIdentifier:
+                            return "That room is gone, or the code is wrong.";
+                        case SessionError.RateLimitExceeded:
+                            return "Too many tries. Wait a moment and try again.";
+                        case SessionError.NotAuthorized:
+                        case SessionError.Forbidden:
+                            return "Online play isn't available right now. Please try again later.";
+                    }
+                }
+                if (x is RequestFailedException request)
+                {
+                    switch (request.ErrorCode)
+                    {
+                        case CommonErrorCodes.TransportError:
+                        case CommonErrorCodes.Timeout:
+                            return "The connection failed. Check your internet and try again.";
+                        case CommonErrorCodes.ServiceUnavailable:
+                            return "The online service is busy right now. Try again in a minute.";
+                        case CommonErrorCodes.TooManyRequests:
+                            return "Too many tries. Wait a moment and try again.";
+                        case CommonErrorCodes.NotFound:
+                            return "No room has that code. Check it and try again.";
+                    }
+                }
+                if (x is TimeoutException || x is System.Net.Sockets.SocketException || x is System.Net.WebException)
+                    return "The connection failed. Check your internet and try again.";
+            }
+            return $"Couldn't {action}. Please try again.";
+        }
+
         /// <summary>
         /// Creates a room. A public room shows in everyone's room list; a private one
         /// can only be joined with its code. Returns null when it worked, or what went wrong.
         /// </summary>
         public async Task<string> HostAsync(bool isPrivate, string name)
         {
+            if (IsOffline)
+                return NoInternetMessage;
             try
             {
                 await SignInAsync();
@@ -292,6 +371,11 @@ namespace SoulBind.Online
                     MaxPlayers = GameConstants.MaxPlayers,
                     IsPrivate = isPrivate,
                     PlayerProperties = NameProperty(),
+                    // Public, so the room list (and a joiner by code) can read it before taking a seat.
+                    SessionProperties = new Dictionary<string, SessionProperty>
+                    {
+                        [ProtocolKey] = new SessionProperty(BuildInfo.ProtocolVersion.ToString(), VisibilityPropertyOptions.Public),
+                    },
                 }.WithRelayNetwork();
                 _session = await MultiplayerService.Instance.CreateSessionAsync(options);
                 AfterEntering();
@@ -300,8 +384,8 @@ namespace SoulBind.Online
             }
             catch (Exception e)
             {
-                Debug.LogException(e);
-                return "Couldn't create a room: " + e.Message;
+                Debug.LogWarning($"OnlineSession: create room failed: {e}");
+                return FriendlyError(e, "create a room");
             }
         }
 
@@ -311,12 +395,17 @@ namespace SoulBind.Online
             code = code != null ? code.Trim().ToUpperInvariant() : string.Empty;
             if (code.Length == 0)
                 return "Type the room code first.";
+            if (IsOffline)
+                return NoInternetMessage;
             try
             {
                 await SignInAsync();
                 EnsureNetworkManager();
                 var options = new JoinSessionOptions { PlayerProperties = NameProperty() };
                 _session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, options);
+                string refused = await RefuseIfMismatchedAsync();
+                if (refused != null)
+                    return refused;
                 MatchSettings.SetOnline(GameConstants.MaxPlayers); // the host sends the real seat count
                 AfterEntering();
                 Debug.Log($"OnlineSession: joined room {code}.");
@@ -324,8 +413,8 @@ namespace SoulBind.Online
             }
             catch (Exception e)
             {
-                Debug.LogException(e);
-                return "Couldn't join: " + e.Message;
+                Debug.LogWarning($"OnlineSession: join failed: {e}");
+                return FriendlyError(e, "join the room");
             }
         }
 
@@ -334,12 +423,19 @@ namespace SoulBind.Online
         {
             if (string.IsNullOrEmpty(id))
                 return "Pick a room first.";
+            if (IsOffline)
+                return NoInternetMessage;
+            if (MismatchedRooms.Contains(id))
+                return VersionMismatchMessage;
             try
             {
                 await SignInAsync();
                 EnsureNetworkManager();
                 var options = new JoinSessionOptions { PlayerProperties = NameProperty() };
                 _session = await MultiplayerService.Instance.JoinSessionByIdAsync(id, options);
+                string refused = await RefuseIfMismatchedAsync();
+                if (refused != null)
+                    return refused;
                 MatchSettings.SetOnline(GameConstants.MaxPlayers); // the host sends the real seat count
                 AfterEntering();
                 Debug.Log($"OnlineSession: joined room {_session.Code}.");
@@ -347,8 +443,8 @@ namespace SoulBind.Online
             }
             catch (Exception e)
             {
-                Debug.LogException(e);
-                return "Couldn't join: " + e.Message;
+                Debug.LogWarning($"OnlineSession: join failed: {e}");
+                return FriendlyError(e, "join the room");
             }
         }
 
@@ -359,6 +455,9 @@ namespace SoulBind.Online
         public static async Task<string> FindRoomsAsync(List<RoomInfo> rooms)
         {
             rooms.Clear();
+            MismatchedRooms.Clear();
+            if (IsOffline)
+                return NoInternetMessage;
             try
             {
                 await SignInAsync();
@@ -369,14 +468,17 @@ namespace SoulBind.Online
                     if (info.IsLocked || info.HasPassword || info.AvailableSlots <= 0)
                         continue;
                     int players = info.MaxPlayers - info.AvailableSlots;
-                    rooms.Add(new RoomInfo(info.Id, info.Name, players, info.MaxPlayers));
+                    bool mismatched = !SameProtocol(info.Properties);
+                    if (mismatched)
+                        MismatchedRooms.Add(info.Id);
+                    rooms.Add(new RoomInfo(info.Id, info.Name, players, info.MaxPlayers, mismatched));
                 }
                 return null;
             }
             catch (Exception e)
             {
-                Debug.LogException(e);
-                return "Couldn't load the rooms: " + e.Message;
+                Debug.LogWarning($"OnlineSession: room list failed: {e}");
+                return FriendlyError(e, "load the rooms");
             }
         }
 
@@ -514,6 +616,41 @@ namespace SoulBind.Online
                 Debug.LogWarning("OnlineSession: couldn't share the avatar colour: " + e.Message);
                 return "Couldn't change your colour. Try again.";
             }
+        }
+
+        // The room setting with the host's BuildInfo.ProtocolVersion. Rooms from older builds lack it, so a
+        // missing value counts as a different version.
+        private const string ProtocolKey = "protocol";
+        internal const string VersionMismatchMessage = "This room uses a different game version. Get the latest APK.";
+
+        private static bool SameProtocol(IReadOnlyDictionary<string, SessionProperty> properties) =>
+            properties != null && properties.TryGetValue(ProtocolKey, out SessionProperty property) && property != null
+            && property.Value == BuildInfo.ProtocolVersion.ToString();
+
+        // Room ids from the last list that were a different version, so joining one from the list is refused
+        // before any seat is taken.
+        private static readonly HashSet<string> MismatchedRooms = new HashSet<string>();
+
+        // Domain reload is off: forget the last list on a new Play session.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetMismatchedRooms() => MismatchedRooms.Clear();
+
+        // A join by code can't be checked before joining, so check once inside and step back out if it differs.
+        private async Task<string> RefuseIfMismatchedAsync()
+        {
+            if (_session == null || SameProtocol(_session.Properties))
+                return null;
+            ISession session = _session;
+            _session = null;
+            try
+            {
+                await session.LeaveAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("OnlineSession: leaving a room with another version: " + e.Message);
+            }
+            return VersionMismatchMessage;
         }
 
         // The room setting that tells players who joined how many Apostles the host picked.
@@ -786,8 +923,7 @@ namespace SoulBind.Online
 
             // The host may have said why (a different game version, too many messages).
             string reason = NetworkManager.Singleton != null ? NetworkManager.Singleton.DisconnectReason : null;
-            LastMessage = !string.IsNullOrEmpty(reason) ? reason
-                : wasHost ? "The online room was closed." : "Lost the connection to the host.";
+            LastMessage = !string.IsNullOrEmpty(reason) ? reason : StoppedMessage(wasHost);
             Debug.LogWarning("OnlineSession: " + LastMessage);
             Leave();
             if (SceneManager.GetActiveScene().buildIndex != 0)
@@ -797,6 +933,18 @@ namespace SoulBind.Online
                 PlayerProfile.ClearMatchInProgress();
                 SceneManager.LoadScene(0);
             }
+        }
+
+        // Netcode doesn't say why a client's link ended, and no host-left message is sent, so this goes by what the
+        // device can see: with no internet the link certainly dropped on our side; with internet and a clean stop
+        // the host most likely closed the room. Wording stays honest about the second case.
+        private static string StoppedMessage(bool wasHost)
+        {
+            if (wasHost)
+                return "The online room was closed.";
+            if (Application.internetReachability == NetworkReachability.NotReachable)
+                return "Lost the connection to the host. Check your internet.";
+            return "The host left the match, or their connection dropped.";
         }
 
         private void OnDestroy()

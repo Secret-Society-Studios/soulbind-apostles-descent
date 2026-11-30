@@ -283,6 +283,8 @@ namespace SoulBind.UI
                 CancelQuit();
             else if (_tutorialPopup != null && _tutorialPopup.activeSelf)
                 CancelTutorial();
+            else if (_setupPopup != null && _setupPopup.activeSelf)
+                CancelSetup();
             else if (_profilePopup != null && _profilePopup.activeSelf)
                 CloseProfile();
             else

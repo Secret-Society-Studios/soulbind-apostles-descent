@@ -23,6 +23,8 @@ namespace SoulBind.UI
             public GameObject Root;
             public TMP_Text Name;
             public TMP_Text Players;
+            public TMP_Text JoinLabel;
+            public Button Button;
         }
 
         private GameObject _onlineScreen;
@@ -203,6 +205,10 @@ namespace SoulBind.UI
                 OnlineSession.RoomInfo room = _rooms[i];
                 row.Name.text = room.Name;
                 row.Players.text = $"{room.Players}/{room.MaxPlayers}";
+                // A room from another build can't be joined: grey it and say why, instead of failing on tap.
+                row.Button.interactable = !room.VersionMismatch;
+                row.JoinLabel.text = room.VersionMismatch ? "Different version" : "Join";
+                row.Name.color = room.VersionMismatch ? Kit.Muted : Kit.Text;
             }
 
             if (error != null)
@@ -368,7 +374,8 @@ namespace SoulBind.UI
             Kit.At(players.rectTransform, 448f, 0f, 100f, 46f);
 
             rect.gameObject.SetActive(false);
-            return new RoomRow { Root = rect.gameObject, Name = name, Players = players };
+            return new RoomRow { Root = rect.gameObject, Name = name, Players = players,
+                JoinLabel = join, Button = rect.GetComponent<Button>() };
         }
     }
 }

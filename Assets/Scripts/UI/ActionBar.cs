@@ -15,7 +15,7 @@ namespace SoulBind.UI
     {
         private const float EndTurnY = 230f;
         private const float EndTurnWarningSeconds = 10f;
-        private static readonly Color EndTurnWarningColor = new Color32(176, 55, 51, 255);
+        private static readonly Color EndTurnWarningColor = UiKit.WarnDeep;
 
         [SerializeField] private MatchController matchController;
         [SerializeField] private TMP_Text hintText;
@@ -37,6 +37,7 @@ namespace SoulBind.UI
         private TMP_Text _endTurnLabel;
         private Graphic _endTurnBackground;
         private Color? _endTurnNormalColor;
+        private Outline _endTurnRing;
         private RectTransform _endTurnElapsed;
 
         // Ink dissolve on the elapsed part of the timer (see Shaders/InkDissolveUI).
@@ -46,7 +47,7 @@ namespace SoulBind.UI
         private static readonly int RimColorId = Shader.PropertyToID("_RimColor");
         private static readonly int RimStrengthId = Shader.PropertyToID("_RimStrength");
         // Darker than before (0.8 -> 0.92) so the inked part clearly differs from the bright, clear part.
-        private static readonly Color InkColor = new Color(0.02f, 0.01f, 0.02f, 0.92f);
+        private static readonly Color InkColor = UiKit.InkDark;
         private int _shownSeconds = -1;
         private string _shownBase;
         private const float InkSpeed = 0.08f;
@@ -64,6 +65,8 @@ namespace SoulBind.UI
 
         internal RectTransform QueueButton => strikeButton != null ? (RectTransform)strikeButton.transform : null;
         internal TMP_Text QueueLabel => strikeLabel;
+        // The tutorial hints point at this button.
+        internal RectTransform EndTurnRect => endTurnButton != null ? (RectTransform)endTurnButton.transform : null;
 
         private void Awake()
         {
@@ -123,15 +126,13 @@ namespace SoulBind.UI
                 {
                     // No shader: the old plain dark rectangle that Update shrinks via anchorMin.
                     _endTurnElapsed.anchorMin = Vector2.right;
-                    elapsedImage.color = new Color(0f, 0f, 0f, 0.65f);
+                    elapsedImage.color = UiKit.ShadeBlack;
                 }
             }
+            // The on-screen hint line (and its dark strip) was removed on request (2026-11-30). The scene's
+            // hint text is hidden for good; the tutorial coach card and the play queue carry the guidance.
             if (hintText != null)
-            {
-                hintText.transform.SetParent(endTurnArea, false);
-                UiKit.At(hintText.rectTransform, 0f, bottomHeight + 12f - EndTurnY, width - 115f, 112f);
-                hintText.raycastTarget = false;
-            }
+                hintText.gameObject.SetActive(false);
 
             RectTransform context = UiKit.CreateRect("ContextActions", transform.parent);
             context.anchorMin = context.anchorMax = context.pivot = new Vector2(1f, 0f);
@@ -153,6 +154,12 @@ namespace SoulBind.UI
             }
             Place(noAttackButton, context, 0f, middle, half, height, textSize);
             Place(cancelButton, context, half + gap, middle, half, height, textSize);
+            // The art stays as drawn; an invisible area brings each tap target up to 44 dp (111 units on this canvas).
+            // Neighbouring areas split the gaps between them, so Strike, ATK/DEF and End Turn never steal taps.
+            UiKit.EnsureHitArea(endTurnButton, UiKit.HudTouchMin, UiKit.HudTouchMin);
+            UiKit.EnsureHitArea(strikeButton, UiKit.HudTouchMin, UiKit.HudTouchMin);
+            UiKit.EnsureHitArea(noAttackButton, UiKit.HudTouchMin, UiKit.HudTouchMin);
+            UiKit.EnsureHitArea(cancelButton, UiKit.HudTouchMin, UiKit.HudTouchMin);
         }
 
         private static void Place(Button button, Transform parent, float x, float y, float width, float height, float fontSize)
@@ -255,7 +262,35 @@ namespace SoulBind.UI
             {
                 // The match HUD applies its button theme in Start.
                 _endTurnNormalColor ??= _endTurnBackground.color;
-                _endTurnBackground.color = warning ? EndTurnWarningColor : _endTurnNormalColor.Value;
+                // In the last seconds the button breathes between the deep and the bright warning red, so the
+                // time running out is visible with the sound off. Reduce flashing keeps the colour change but
+                // slower and gentler, and never scales the label.
+                float rate = MotionStyle.ReduceFlashing ? 1f : 2.5f;
+                float beat = warning && GraphicsQuality.AnimateUi
+                    ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f * rate) : 0f;
+                // Nothing useful left: gold border and a warm fill point at End Turn as the next step. The red
+                // last-seconds pulse wins, so the two never fight over the button.
+                bool nextStep = !warning && ShouldSuggestEndTurn(match);
+                if (_endTurnRing == null)
+                {
+                    _endTurnRing = _endTurnBackground.gameObject.GetComponent<Outline>();
+                    if (_endTurnRing == null)
+                        _endTurnRing = _endTurnBackground.gameObject.AddComponent<Outline>();
+                    _endTurnRing.effectColor = UiKit.GoldBright;
+                    _endTurnRing.effectDistance = new Vector2(3f, -3f);
+                    _endTurnRing.enabled = false;
+                }
+                if (_endTurnRing.enabled != nextStep)
+                    _endTurnRing.enabled = nextStep;
+                _endTurnBackground.color = warning
+                    ? Color.Lerp(EndTurnWarningColor, UiKit.Warn, beat)
+                    : nextStep ? Color.Lerp(_endTurnNormalColor.Value, UiKit.Gold, 0.35f) : _endTurnNormalColor.Value;
+                if (_endTurnLabel != null)
+                {
+                    float labelScale = warning && !MotionStyle.ReduceFlashing ? 1f + 0.08f * beat : 1f;
+                    if (!Mathf.Approximately(_endTurnLabel.rectTransform.localScale.x, labelScale))
+                        _endTurnLabel.rectTransform.localScale = Vector3.one * labelScale;
+                }
             }
 
             bool opponentTurn = timed && match.CurrentApostle.Id != matchController.ViewerId;
@@ -269,6 +304,13 @@ namespace SoulBind.UI
                 _shownBase = label;
                 _endTurnLabel.text = seconds > 0 ? label + " (" + seconds + ")" : label;
             }
+        }
+
+        // True on your own turn once nothing is queued or planned and neither a card nor a move is affordable.
+        private bool ShouldSuggestEndTurn(Match match)
+        {
+            return match != null && !match.IsOver && !match.IsAwaitingPhaseStart && matchController.IsLocalTurn
+                && !matchController.HasPreMoves && TurnAdvice.NothingUsefulLeft(match);
         }
 
         // Shows only the buttons that make sense right now, and only on the local player's turn.
@@ -292,14 +334,6 @@ namespace SoulBind.UI
             SetVisible(noAttackButton, canAct && matchController.HasSelectedCard);
             SetVisible(cancelButton, canAct && (matchController.HasSelectedCard || matchController.IsChoosingComboTarget));
 
-            if (hintText != null)
-            {
-                hintText.text = matchController != null ? matchController.Hint : string.Empty;
-                bool contextual = match == null || running && (matchController.IsTutorial
-                    || matchController.HasSelectedCard || matchController.IsChoosingComboTarget);
-                bool loadingOnline = matchController != null && matchController.IsWaitingForOnlineStart;
-                hintText.gameObject.SetActive(contextual && !loadingOnline && hintText.text.Length > 0);
-            }
         }
 
         // Toggles a button only when its state changes, to avoid rebuilding the layout.

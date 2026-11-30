@@ -9,7 +9,7 @@ namespace SoulBind.EditorTools
 {
     /// <summary>
     /// SoulBind > Rebuild Narrator Library: fills Resources/NarratorLibrary.asset from the recordings in
-    /// Assets/Audio/Narrator/normal 1 and raspy 1, using Docs/narrator-takes.csv (voice, file, line id).
+    /// Assets/Audio/Narrator/Normal and Raspy, using Docs/narrator-takes.csv (voice, file, line id).
     /// A voice with new takes for a line replaces that voice's old clips; a voice without any keeps
     /// what it had until it is re-recorded. Safe to run again: the same CSV gives the same result.
     /// </summary>
@@ -17,6 +17,20 @@ namespace SoulBind.EditorTools
     {
         private const string LibraryPath = "Assets/Resources/NarratorLibrary.asset";
         private const string AudioRoot = "Assets/Audio/Narrator/";
+
+        /// <summary>
+        /// The folder name for a voice id from the CSV. Spelled out so it still works on a
+        /// case-sensitive file system, where "normal" and "Normal" are different folders.
+        /// </summary>
+        internal static string VoiceFolder(string voice)
+        {
+            return voice == "normal" ? "Normal" : voice == "raspy" ? "Raspy" : null;
+        }
+
+        internal static string ClipPath(string voice, string file)
+        {
+            return AudioRoot + VoiceFolder(voice) + "/" + file;
+        }
 
         [MenuItem("SoulBind/Rebuild Narrator Library")]
         private static void Rebuild()
@@ -62,7 +76,7 @@ namespace SoulBind.EditorTools
                     problems.AppendLine("unknown voice '" + voice + "' for " + file);
                     continue;
                 }
-                string path = AudioRoot + voice + " 1/" + file;
+                string path = ClipPath(voice, file);
                 var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
                 if (clip == null)
                 {
@@ -170,7 +184,7 @@ namespace SoulBind.EditorTools
         }
 
         // Quoted CSV: values may hold commas, doubled quotes and a leading byte order mark.
-        private static List<List<string>> ParseCsv(string text)
+        internal static List<List<string>> ParseCsv(string text)
         {
             var rows = new List<List<string>>();
             var row = new List<string>();

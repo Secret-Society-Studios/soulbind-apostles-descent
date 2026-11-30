@@ -60,10 +60,16 @@ namespace SoulBind.UI
         public static readonly Color Panel = Hex(0x1C1B19);
         public static readonly Color Raised = Hex(0x2D2B27);
         public static readonly Color Inset = Hex(0x161513);
+        // Settings switches: the off track and its knob (the on track is Gold, the on knob GoldBright).
+        public static readonly Color SwitchOff = Hex(0x2A2722);
+        public static readonly Color SwitchKnobOff = Hex(0x8C8272);
+        // A disabled button's tint: grey with the warmth drawn out, so it reads as "off" and not just dimmer.
+        public static readonly Color DisabledTint = new Color(0.5f, 0.5f, 0.5f, 1f);
+        public const float DisabledAlpha = 0.4f;
         public static readonly Color Field = Hex(0x100F0E);
         public static readonly Color GoldLine = Hex(0x8A6D3B); // panel borders
         public static readonly Color BronzeLine = Hex(0x5A4628);
-        public static readonly Color Line = Hex(0x46413A);     // quiet borders and dividers
+        public static readonly Color Line = Hex(0x6F675C);     // quiet borders and dividers; 3.1:1 on Panel so a control edge passes WCAG 1.4.11 (was 46413A, 1.7:1)
         public static readonly Color Gold = Hex(0xDBB261);
         public static readonly Color GoldBright = Hex(0xFFDB80);
         public static readonly Color Title = Hex(0xF2C766);
@@ -84,7 +90,8 @@ namespace SoulBind.UI
         public static readonly Color PingPoor = Hex(0xFF6B5E);
         public static readonly Color Scrim = new Color(0f, 0f, 0f, 0.7f);
         public static readonly Color Vessel = new Color(0.90f, 0.40f, 0.45f);
-        public static readonly Color Corruption = new Color(0.55f, 0.30f, 0.70f);
+        // Lightened from 8C4DB3 (3.1:1 on Panel) to B57FD6 (5.7:1 on Panel, 4.7:1 on Raised) so Corruption text passes 4.5:1.
+        public static readonly Color Corruption = Hex(0xB57FD6);
         public static readonly Color SevereCorruption = new Color(0.85f, 0.15f, 0.30f);
         // Edge flash and body tint when a heavy Strike lands. Warmer and brighter than Vessel so it reads as a hit.
         public static readonly Color HitFlash = new Color(1f, 0.30f, 0.34f);
@@ -106,6 +113,58 @@ namespace SoulBind.UI
         public static readonly Color PipCorruption = Hex(0x8E4FD6);
         public static readonly Color PipCorruptionTop = Hex(0xC57DF6);
 
+        // Chrome tokens for the match HUD. These replace a family of slightly different near-blacks and one-off
+        // glows that lived as literals in the views (Art Bible: new colours go here).
+        public static readonly Color TrayDark = new Color(0.04f, 0.04f, 0.07f, 0.8f);       // hand trays
+        public static readonly Color ChipBg = new Color32(22, 18, 24, 235);                  // queue panel and chips
+        public static readonly Color ChipBgSolid = new Color32(22, 18, 24, 255);             // pile slots
+        public static readonly Color PlateDark = new Color(0.07f, 0.06f, 0.05f, 0.85f);      // small label plates
+        public static readonly Color PlateShade = new Color(0.04f, 0.03f, 0.07f, 0.55f);     // shade over a row
+        public static readonly Color ChipInk = new Color(0.07f, 0.05f, 0.10f, 1f);           // dark text on a bright chip
+        public static readonly Color TagPlate = new Color(0.08f, 0.06f, 0.10f, 0.92f);       // PRE-MOVE / COMBO tags
+        public static readonly Color TurnGlow = new Color(1f, 0.80f, 0.42f, 1f);             // whose turn it is
+        public static readonly Color DefenseGlow = new Color(0.45f, 0.70f, 1f, 1f);          // defence and shields
+        public static readonly Color SwapMark = new Color(0.40f, 0.75f, 0.95f, 1f);
+        public static readonly Color PurifyPurple = new Color(0.73f, 0.54f, 1f);             // Purify tile and pickups
+        public static readonly Color Warn = new Color(0.95f, 0.30f, 0.25f, 1f);              // warnings and refusals
+        public static readonly Color WarnDeep = new Color32(176, 55, 51, 255);              // End Turn in its last seconds
+        public static readonly Color SpentDark = new Color(0.10f, 0.09f, 0.08f, 0.9f);       // used Capacity cells
+        public static readonly Color InkDark = new Color(0.02f, 0.01f, 0.02f, 0.92f);        // elapsed-time ink
+        public static readonly Color ShadeBlack = new Color(0f, 0f, 0f, 0.65f);
+        public static readonly Color BubbleFill = new Color(0.96f, 0.92f, 0.85f, 0.97f);     // chat bubble paper
+        public static readonly Color DimGrey = new Color(0.6f, 0.6f, 0.6f, 1f);              // off-turn hand tint
+        public static readonly Color Pickable = new Color(0.55f, 0.20f, 0.45f, 0.95f);       // plate while choosing a target
+        // A dark plate under text that sits straight on the board (the Ascension objective).
+        public static readonly Color TextPlate = new Color(0.06f, 0.055f, 0.05f, 0.88f);
+
+        // ---------- Phone HUD scale and readable text (1920 x 1080 match canvas) ----------
+
+        /// <summary>
+        /// One scale for the match HUD pieces drawn bigger on phones (tutorial card, hint callout, name plates).
+        /// They used 1.1, 1.15 and 1.2, so neighbouring pieces looked unequal.
+        /// </summary>
+        public const float PhoneHudScale = 1.15f;
+        /// <summary>The HUD scale on this device: the phone scale on phones, 1 elsewhere.</summary>
+        public static float HudScale => Application.isMobilePlatform ? PhoneHudScale : 1f;
+
+        /// <summary>
+        /// Smallest font for gameplay-critical text on the 1920 x 1080 match canvas: 26 px on phones, 20 on desktop
+        /// (the readable-text rule). Kit.Readable is for the 1280 menu frame; the HUD canvas is 1.5x finer, so it
+        /// needs its own floor.
+        /// </summary>
+        public static float HudMinText => Application.isMobilePlatform ? 26f : 20f;
+
+        /// <summary>A HUD font size raised to the HUD floor; bigger sizes stay.</summary>
+        public static float HudReadable(float size) => Mathf.Max(size, HudMinText);
+
+        /// <summary>The same floor for a label under a parent scaled by parentScale (its size is multiplied).</summary>
+        public static float HudReadable(float size, float parentScale) =>
+            Mathf.Max(size, Mathf.Ceil(HudMinText / Mathf.Max(0.1f, parentScale)));
+
+        // Smallest touch target: 44 dp is 111 units on the 1920 HUD canvas and about 74 on the 1280 menu frame.
+        public const float HudTouchMin = 111f;
+        public const float MenuTouchMin = 74f;
+
         public enum ButtonStyle
         {
             Primary,   // dark fill with bright gold emphasis: the main action
@@ -117,6 +176,58 @@ namespace SoulBind.UI
         // A colour from a 0xRRGGBB number.
         public static Color Hex(uint rgb) => new Color(
             ((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
+
+        // ---------- Safe area ----------
+
+        /// <summary>Insets from each screen edge to the safe area, in a rect's own units.</summary>
+        public readonly struct SafeInsetValues
+        {
+            public readonly float Left, Right, Top, Bottom;
+            public SafeInsetValues(float left, float right, float top, float bottom)
+            {
+                Left = left; Right = right; Top = top; Bottom = bottom;
+            }
+        }
+
+        private static Rect _safeKey;
+        private static int _safeW, _safeH;
+        private static Vector2 _safeSize;
+        private static SafeInsetValues _safeCached;
+        private static bool _safeValid;
+
+        /// <summary>
+        /// How far the notch, rounded corners and gesture bars cut into the screen, converted into canvasSpace's
+        /// units (a full-screen canvas root or the 1280 design frame). One cached answer replaces the maths each
+        /// view repeated; it is recomputed only when the safe area, the resolution or the rect's size changes.
+        /// </summary>
+        public static SafeInsetValues SafeInsets(RectTransform canvasSpace)
+        {
+            int w = Screen.width, h = Screen.height;
+            if (canvasSpace == null || w <= 0 || h <= 0)
+                return default;
+            Rect safe = Screen.safeArea;
+            Vector2 size = canvasSpace.rect.size;
+            if (_safeValid && safe == _safeKey && w == _safeW && h == _safeH && size == _safeSize)
+                return _safeCached;
+            float perX = size.x / w;
+            float perY = size.y / h;
+            _safeCached = new SafeInsetValues(
+                safe.xMin * perX, (w - safe.xMax) * perX, (h - safe.yMax) * perY, safe.yMin * perY);
+            _safeKey = safe; _safeW = w; _safeH = h; _safeSize = size; _safeValid = true;
+            return _safeCached;
+        }
+
+        /// <summary>A child of parent stretched to the safe area: HUD and popups parented here stay clear of notches.</summary>
+        public static RectTransform CreateSafeRoot(RectTransform parent)
+        {
+            RectTransform rect = CreateRect("SafeRoot", parent);
+            SafeInsetValues inset = SafeInsets(parent);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(inset.Left, inset.Bottom);
+            rect.offsetMax = new Vector2(-inset.Right, -inset.Top);
+            return rect;
+        }
 
         // ---------- Fonts ----------
 
@@ -135,6 +246,7 @@ namespace SoulBind.UI
         private static void ResetOnPlay()
         {
             _fontsLoaded = false;
+            _safeValid = false;
             Fills.Clear();
             Rings.Clear();
         }
@@ -144,6 +256,8 @@ namespace SoulBind.UI
         /// <summary>Silkscreen Bold: the biggest titles.</summary>
         public static TMP_FontAsset DisplayHeavy { get { LoadFonts(); return _displayHeavy; } }
         /// <summary>Silkscreen Regular: body text. The legacy property name keeps existing views compatible.</summary>
+        // NOTE: Inter, InterSemiBold and InterBold are legacy names. They all return Silkscreen (Regular or Bold),
+        // not the Inter font; callers keep the old names until a rename pass.
         public static TMP_FontAsset Inter { get { LoadFonts(); return _inter; } }
         public static TMP_FontAsset InterSemiBold { get { LoadFonts(); return _interSemiBold; } }
         public static TMP_FontAsset InterBold { get { LoadFonts(); return _interBold; } }
@@ -163,6 +277,28 @@ namespace SoulBind.UI
             _displayHeavy = _display;
             _buttonFont = Make("Fonts/PlayfairDisplaySC-Bold")
                 ?? Make("Fonts/PlayfairDisplaySC-Regular") ?? _interSemiBold;
+            AddFallbacks(_inter, _interBold, _buttonFont);
+        }
+
+        // Silkscreen and Playfair SC cover plain ASCII only, so accented names and symbols such as the middle dot,
+        // arrows and the tick showed as boxes. Chain: the bundled Inter .ttf (a dynamic font asset, rasterised
+        // on demand, wide Latin/Greek/Cyrillic coverage), then TMP's LiberationSans SDF from Essential Resources.
+        private static void AddFallbacks(params TMP_FontAsset[] targets)
+        {
+            TMP_FontAsset inter = Make("Fonts/Inter-Regular");
+            TMP_FontAsset liberation = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            var seen = new HashSet<TMP_FontAsset>();
+            foreach (TMP_FontAsset target in targets)
+            {
+                if (target == null || !seen.Add(target))
+                    continue;
+                if (target.fallbackFontAssetTable == null)
+                    target.fallbackFontAssetTable = new List<TMP_FontAsset>();
+                if (inter != null && !target.fallbackFontAssetTable.Contains(inter))
+                    target.fallbackFontAssetTable.Add(inter);
+                if (liberation != null && !target.fallbackFontAssetTable.Contains(liberation))
+                    target.fallbackFontAssetTable.Add(liberation);
+            }
         }
 
         // Makes a TextMeshPro font from a font in Resources, or null when it is missing.
@@ -410,6 +546,122 @@ namespace SoulBind.UI
             return label;
         }
 
+        /// <summary>
+        /// Gives a button an invisible hit area of at least minWidth x minHeight (in the units of space, default the
+        /// root canvas) without changing its art. The area is a child graphic that draws nothing; taps on it bubble
+        /// up to the Button. Where two enlarged buttons are close, each yields half the gap so they never steal
+        /// each other's taps. Use HudTouchMin on the match HUD, and MenuTouchMin (with the menu frame as space) on menus.
+        /// </summary>
+        public static void EnsureHitArea(UnityEngine.UI.Button button, float minWidth, float minHeight,
+            RectTransform space = null)
+        {
+            if (button == null)
+                return;
+            HitAreaPad pad = button.GetComponentInChildren<HitAreaPad>(true);
+            if (pad == null)
+            {
+                RectTransform rect = CreateRect("HitArea", button.transform);
+                rect.gameObject.AddComponent<HitAreaGraphic>().raycastTarget = true;
+                pad = rect.gameObject.AddComponent<HitAreaPad>();
+            }
+            pad.Configure(minWidth, minHeight, space);
+        }
+
+        // A graphic that draws nothing but still takes taps. It skips the mesh work, so no geometry is built.
+        [RequireComponent(typeof(CanvasRenderer))]
+        private sealed class HitAreaGraphic : Graphic
+        {
+            protected override void OnPopulateMesh(VertexHelper vh) => vh.Clear();
+            public override void SetMaterialDirty() { }
+            public override void SetVerticesDirty() { }
+        }
+
+        // Sizes the hit area around its button each frame, clamped by neighbouring hit areas.
+        private sealed class HitAreaPad : MonoBehaviour
+        {
+            private static readonly List<HitAreaPad> Active = new List<HitAreaPad>();
+            private static readonly Vector3[] Corners = new Vector3[4];
+            private float _minW, _minH;
+            private RectTransform _space;
+            private RectTransform _button;
+            private RectTransform _self;
+            private Rect _base;       // the button's own rect in space units
+            private bool _hasBase;
+
+            [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+            private static void ResetOnPlay() => Active.Clear();
+
+            public void Configure(float minW, float minH, RectTransform space)
+            {
+                _minW = minW; _minH = minH; _space = space;
+                _button = transform.parent as RectTransform;
+                _self = (RectTransform)transform;
+                _self.anchorMin = _self.anchorMax = _self.pivot = new Vector2(0.5f, 0.5f);
+                if (isActiveAndEnabled && !Active.Contains(this))
+                    Active.Add(this);
+            }
+
+            private void OnEnable() { if (!Active.Contains(this)) Active.Add(this); }
+            private void OnDisable() => Active.Remove(this);
+
+            private RectTransform Space
+            {
+                get
+                {
+                    if (_space != null) return _space;
+                    Canvas canvas = _button != null ? _button.GetComponentInParent<Canvas>() : null;
+                    return canvas != null ? (RectTransform)canvas.rootCanvas.transform : null;
+                }
+            }
+
+            // The button's rect in the measuring space's units.
+            private void Measure()
+            {
+                _hasBase = false;
+                RectTransform space = Space;
+                if (_button == null || space == null)
+                    return;
+                _button.GetWorldCorners(Corners);
+                Vector3 a = space.InverseTransformPoint(Corners[0]);
+                Vector3 c = space.InverseTransformPoint(Corners[2]);
+                _base = Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, c.y), Mathf.Max(a.x, c.x), Mathf.Max(a.y, c.y));
+                _hasBase = true;
+            }
+
+            private void LateUpdate()
+            {
+                Measure();
+                if (!_hasBase)
+                    return;
+                float left = Mathf.Max(0f, (_minW - _base.width) * 0.5f);
+                float right = left;
+                float down = Mathf.Max(0f, (_minH - _base.height) * 0.5f);
+                float up = down;
+                RectTransform space = Space;
+                for (int i = 0; i < Active.Count; i++)
+                {
+                    HitAreaPad other = Active[i];
+                    if (other == this || !other._hasBase || other.Space != space)
+                        continue;
+                    Rect o = other._base;
+                    bool rowsOverlap = o.yMin < _base.yMax && o.yMax > _base.yMin;
+                    bool colsOverlap = o.xMin < _base.xMax && o.xMax > _base.xMin;
+                    // Each side gives up half the gap, so two enlarged neighbours meet in the middle.
+                    if (rowsOverlap && o.xMin >= _base.xMax) right = Mathf.Min(right, (o.xMin - _base.xMax) * 0.5f);
+                    if (rowsOverlap && o.xMax <= _base.xMin) left = Mathf.Min(left, (_base.xMin - o.xMax) * 0.5f);
+                    if (colsOverlap && o.yMin >= _base.yMax) up = Mathf.Min(up, (o.yMin - _base.yMax) * 0.5f);
+                    if (colsOverlap && o.yMax <= _base.yMin) down = Mathf.Min(down, (_base.yMin - o.yMax) * 0.5f);
+                }
+                // From space units back to the button's own units (it may be scaled, like the tutorial card).
+                float sx = Mathf.Max(0.0001f, _button.lossyScale.x / Mathf.Max(0.0001f, space.lossyScale.x));
+                float sy = Mathf.Max(0.0001f, _button.lossyScale.y / Mathf.Max(0.0001f, space.lossyScale.y));
+                Rect r = _button.rect;
+                // Anchored at the button's rect centre; unequal padding shifts the area off-centre.
+                _self.sizeDelta = new Vector2(r.width + (left + right) / sx, r.height + (up + down) / sy);
+                _self.anchoredPosition = new Vector2((right - left) * 0.5f / sx, (up - down) * 0.5f / sy);
+            }
+        }
+
         /// <summary>Shared fonts for runtime labels, including widgets built outside UiKit.</summary>
         /// <param name="allowButtonFont">
         /// False for text that only sits inside a clickable element without being its label (name plates,
@@ -482,7 +734,9 @@ namespace SoulBind.UI
             ring.enabled = art == null;
             bool useStates = art != null && skin != null && (MenuFrames || style != ButtonStyle.Ghost);
             button.transition = useStates ? Selectable.Transition.SpriteSwap : Selectable.Transition.ColorTint;
-            Sprite hover = skin != null ? (primary ? skin.MenuButtonHighlighted : skin.SecondaryButtonHighlighted) : null;
+            // A touch screen has no hover, and the highlight sticks after a tap, so touch builds never show it.
+            bool touch = Application.isMobilePlatform;
+            Sprite hover = skin != null && !touch ? (primary ? skin.MenuButtonHighlighted : skin.SecondaryButtonHighlighted) : null;
             Sprite pressed = skin != null ? (primary ? skin.MenuButtonPressed : skin.SecondaryButtonPressed) : null;
             button.spriteState = useStates ? new SpriteState
             {
@@ -494,13 +748,17 @@ namespace SoulBind.UI
 
             ColorBlock colors = button.colors;
             colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
+            colors.highlightedColor = touch ? Color.white : new Color(1.12f, 1.12f, 1.12f, 1f);
             colors.selectedColor = colors.highlightedColor;
             colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-            colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
+            colors.disabledColor = DisabledTint; // the alpha comes from DisabledLook's CanvasGroup, in both modes
             colors.colorMultiplier = 1f;
             colors.fadeDuration = 0.15f;
             button.colors = colors;
+            DisabledLook look = button.GetComponent<DisabledLook>();
+            if (look == null)
+                look = button.gameObject.AddComponent<DisabledLook>();
+            look.Bind(button, image, useStates);
             foreach (TMP_Text label in button.GetComponentsInChildren<TMP_Text>(true))
             {
                 if (TextOutline.IsCopy(label))
@@ -519,6 +777,44 @@ namespace SoulBind.UI
                     TextOutline.Add(main, ButtonLabelOutline, main.fontSize >= 28f ? 3f : 2f);
                 else
                     TextOutline.Remove(main);
+            }
+        }
+
+        // Fades the whole button (art and label) to DisabledAlpha while it is not interactable. SpriteSwap buttons
+        // ignore the colour block, so this also tints their art grey; ColorTint buttons already get that from it.
+        [RequireComponent(typeof(CanvasGroup))]
+        private sealed class DisabledLook : MonoBehaviour
+        {
+            private UnityEngine.UI.Button _button;
+            private Image _image;
+            private bool _tintArt;
+            private CanvasGroup _group;
+            private int _state = -1; // -1 = not applied yet, 0 enabled, 1 disabled
+
+            public void Bind(UnityEngine.UI.Button button, Image image, bool tintArt)
+            {
+                _button = button;
+                _image = image;
+                _tintArt = tintArt;
+                _group = GetComponent<CanvasGroup>();
+                _state = -1;
+                Apply();
+            }
+
+            private void OnEnable() => Apply();
+            private void Update() => Apply();
+
+            private void Apply()
+            {
+                if (_button == null || _group == null)
+                    return;
+                int state = _button.IsInteractable() ? 0 : 1;
+                if (state == _state)
+                    return;
+                _state = state;
+                _group.alpha = state == 1 ? DisabledAlpha : 1f;
+                if (_tintArt && _image != null)
+                    _image.color = state == 1 ? DisabledTint : Color.white;
             }
         }
 

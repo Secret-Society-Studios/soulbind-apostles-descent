@@ -93,7 +93,7 @@ if __name__ == '__main__':
     grey = first(os.path.join(AVATAR, 'Idle'))
     forms = {'apostle': grey,
              'apostle_corrupted': first(os.path.join(AVATAR, 'Corrupted', 'IdleRight')),
-             'apostle_severe': first(os.path.join(AVATAR, 'SevereCorrupted', '10+corr_walk-down'))}
+             'apostle_severe': first(os.path.join(AVATAR, 'SevereCorrupted', 'walk_down'))}
     for seat, rgb in SEATS.items():
         forms['apostle_' + seat] = tint(grey, rgb)
     for name, sprite in forms.items():

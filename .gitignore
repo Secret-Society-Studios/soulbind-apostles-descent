@@ -110,3 +110,8 @@ BalanceReports/
 
 # Local recovery copies of assets removed from the Unity project.
 /AssetArchive/
+
+# Local export and scratch folders (large, never commit)
+/UI-Exports/
+/output/
+/tmp/

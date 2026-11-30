@@ -56,7 +56,7 @@ namespace SoulBind.UI
 
         private void Build()
         {
-            RectTransform box = Kit.Stretch(Kit.Box(_root, "Panel", new Color(0f, 0f, 0f, 0.55f), Kit.Line, 8f));
+            RectTransform box = Kit.Stretch(Kit.Box(_root, "Panel", Kit.ShadeBlack, Kit.Line, 8f));
             _panel = box.gameObject;
             Image image = box.GetComponent<Image>();
             image.raycastTarget = true; // taps open the list
@@ -127,10 +127,10 @@ namespace SoulBind.UI
             Smooth(worst);
 
             int lines = 0;
-            lines += AppendLine(_smoothedPing >= 0f ? "PING worst " + Mathf.RoundToInt(_smoothedPing) + " ms" : "PING --",
+            lines += AppendLine(_smoothedPing >= 0f ? "PING worst " + Mathf.RoundToInt(_smoothedPing) + " ms " + PingWord(_smoothedPing) : "PING --",
                 _smoothedPing >= 0f ? PingColor(_smoothedPing) : Kit.Soft);
             if (NetLag.HostFps > 0f)
-                lines += AppendLine("HOST " + Mathf.RoundToInt(NetLag.HostFps) + " fps", FpsColor(NetLag.HostFps));
+                lines += AppendLine("HOST " + Mathf.RoundToInt(NetLag.HostFps) + " fps " + FpsWord(NetLag.HostFps), FpsColor(NetLag.HostFps));
             if (!_expanded)
                 return lines;
 
@@ -140,7 +140,7 @@ namespace SoulBind.UI
                 if (id == NetworkManager.ServerClientId)
                     continue;
                 float ping = NetLag.PingTo(id);
-                lines += AppendLine(PlayerLabel(id) + " " + (ping >= 0f ? Mathf.RoundToInt(ping) + " ms" : "--"),
+                lines += AppendLine(PlayerLabel(id) + " " + (ping >= 0f ? Mathf.RoundToInt(ping) + " ms " + PingWord(ping) : "--"),
                     ping >= 0f ? PingColor(ping) : Kit.Soft);
             }
             return lines;
@@ -194,6 +194,11 @@ namespace SoulBind.UI
             _builder.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(color)).Append('>').Append(text).Append("</color>");
             return 1;
         }
+
+        // A word beside the colour, so good, fair and poor do not rely on green, yellow and red alone.
+        private static string PingWord(float ms) => ms < GoodPing ? "OK" : ms < FairPing ? "FAIR" : "POOR";
+
+        private static string FpsWord(float fps) => fps >= GoodFps ? "OK" : fps >= FairFps ? "FAIR" : "POOR";
 
         private static Color PingColor(float ms) => ms < GoodPing ? Kit.PingGood : ms < FairPing ? Kit.PingFair : Kit.PingPoor;
 

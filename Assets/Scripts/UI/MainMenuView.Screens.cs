@@ -8,17 +8,18 @@ using Kit = SoulBind.UI.UiKit;
 
 namespace SoulBind.UI
 {
-    // The screens the main menu's column opens: Singleplayer, Collections and Settings.
+    // The screens the main menu's column opens: Collections and Settings.
     // (Multiplayer is MainMenuView.Online.cs; the Lobby is MainMenuView.Lobby.cs.)
     public sealed partial class MainMenuView
     {
         // ---------- Main column ----------
 
-        private const float MenuButtonHeight = 50f;
+        // 56 keeps the five-row column above the status line; the hit areas below add the gaps on top,
+        // so each row takes taps across about 66 design px (audit UI-01).
+        private const float MenuButtonHeight = 56f;
         private const float MenuButtonGap = 10f;
         private const float PlayButtonHeight = MenuButtonHeight * 1.4f; // the big PLAY on the main menu
 
-        private GameObject _singleScreen;
         private GameObject _collectionsScreen;
         private GameObject _settingsScreen;
         private SettingsPanel _settingsPanel;
@@ -59,6 +60,8 @@ namespace SoulBind.UI
             TMP_Text label = Kit.Button(column, text, text, style, onClick, size, distinguishMenuStyles: true);
             float y = top + row * (MenuButtonHeight + MenuButtonGap);
             Kit.At((RectTransform)label.transform.parent, 0f, y, 420f, MenuButtonHeight);
+            Kit.EnsureHitArea(label.transform.parent.GetComponent<Button>(), 420f, Kit.MenuTouchMin,
+                column.parent as RectTransform);
         }
 
         // Two half-width buttons side by side in one row of the main column.
@@ -89,37 +92,6 @@ namespace SoulBind.UI
             Kit.At(heading.rectTransform, 0f, 50f, 1280f, 56f);
             frame.gameObject.SetActive(false);
             return frame;
-        }
-
-        // ---------- Singleplayer ----------
-
-        // How many Apostles, then Play vs Bots or Pass & Play on this device.
-        private void BuildSingleplayer()
-        {
-            RectTransform frame = BuildSubScreen("SingleplayerScreen", "Singleplayer");
-            _singleScreen = frame.gameObject;
-
-            RectTransform column = Kit.At(Kit.CreateRect("Column", frame), 430f, 200f, 420f, 360f);
-            RectTransform stepper = Kit.Box(column, "Apostles", Kit.Panel, Kit.Line, 10f);
-            Kit.At(stepper, 0f, 0f, 420f, 60f);
-            TMP_Text label = Kit.Label(stepper, "Label", "APOSTLES", Kit.Readable(16f), Kit.Display, Kit.Soft,
-                TextAlignmentOptions.Left);
-            Kit.At(label.rectTransform, 20f, 0f, 230f, 60f);
-            label.characterSpacing = 8f;
-            _mainPlayers = BuildStepper(stepper, 270f, 8f, ChangePlayers);
-
-            _botsLine = Kit.Label(column, "BotsLine", "", Kit.Readable(14f), Kit.Inter, Kit.Muted);
-            Kit.At(_botsLine.rectTransform, 0f, 68f, 420f, 30f);
-
-            TMP_Text play = Kit.Button(column, "PlayBots", "Play vs Bots", Kit.ButtonStyle.Primary, PlayBots, 24f);
-            Kit.At((RectTransform)play.transform.parent, 0f, 106f, 420f, 64f);
-
-            TMP_Text local = Kit.Button(column, "PassAndPlay", "Pass & Play", Kit.ButtonStyle.Secondary,
-                PassAndPlay, 18f);
-            Kit.At((RectTransform)local.transform.parent, 0f, 184f, 420f, 56f);
-            TMP_Text localNote = Kit.Label(column, "PassAndPlayNote",
-                "Everyone plays on this device, taking turns.", Kit.Readable(13f), Kit.Inter, Kit.Muted);
-            Kit.At(localNote.rectTransform, 0f, 246f, 420f, 52f);
         }
 
         // ---------- Collections ----------

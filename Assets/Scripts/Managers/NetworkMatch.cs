@@ -67,6 +67,7 @@ namespace SoulBind.Online
                 controller.MatchChanged += SendSnapshots;
                 controller.DraftChanged += SendDraft;
                 controller.ChatShown += SendChatToPlayers;
+                controller.SeatTakenByBot += SendSeatTaken;
                 NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
                 NetworkManager.SceneManager.OnLoadEventCompleted += OnMatchSceneLoaded;
                 NetLag.HostSeats = _seatByClient;
@@ -93,6 +94,7 @@ namespace SoulBind.Online
                 controller.DraftChanged -= SendDraft;
                 controller.SpawnSubmitted -= SendSpawn;
                 controller.ChatShown -= SendChatToPlayers;
+                controller.SeatTakenByBot -= SendSeatTaken;
                 controller.ChatSubmitted -= SendChat;
             }
             if (NetworkManager != null)
@@ -521,6 +523,13 @@ namespace SoulBind.Online
         {
             controller.ShowRemoteChat(seat, chatId);
         }
+
+        // Host: tells every player a seat now has a bot, so they can say why that Apostle plays differently.
+        private void SendSeatTaken(int seat) => SeatTakenRpc((byte)seat);
+
+        // Host to everyone: the player in this seat left and a bot plays it now.
+        [Rpc(SendTo.NotServer)]
+        private void SeatTakenRpc(byte seat) => controller.NoteSeatTakenByBot(seat);
 
         // ---------- Flood control (host) ----------
 

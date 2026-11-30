@@ -253,7 +253,7 @@ namespace SoulBind.EditorTools
             outline.effectColor = FrameColor;
             outline.effectDistance = new Vector2(3f, -3f);
 
-            TMP_Text emptyText = CreateText("EmptyText", slot, "Discard pile\n\nDrag a card here to play it", 18f,
+            TMP_Text emptyText = CreateText("EmptyText", slot, "Discard pile", 18f,
                 TextAlignmentOptions.Center);
             Stretch(emptyText.rectTransform, 12f, 12f, 12f, 12f);
             emptyText.color = new Color(1f, 1f, 1f, 0.6f);
@@ -329,7 +329,7 @@ namespace SoulBind.EditorTools
             outline.effectColor = FrameColor;
             outline.effectDistance = new Vector2(3f, -3f);
 
-            TMP_Text emptyText = CreateText("EmptyText", slot, "Draw pile\n\nEmpty: the discard pile is shuffled in on the next draw",
+            TMP_Text emptyText = CreateText("EmptyText", slot, "Draw pile\nEmpty",
                 16f, TextAlignmentOptions.Center);
             Stretch(emptyText.rectTransform, 12f, 12f, 12f, 12f);
             emptyText.color = new Color(1f, 1f, 1f, 0.6f);

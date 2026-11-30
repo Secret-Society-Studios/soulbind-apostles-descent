@@ -81,6 +81,11 @@ namespace SoulBind.UI
         private RectTransform _totalsBar;
         private readonly TMP_Text[] _totalOutline = new TMP_Text[8]; // dark copies behind the totals
         private static readonly Color TotalOutlineColor = new Color32(30, 8, 6, 255);
+        // The panel's on-screen scale, so every label can be raised to the 26 px phone floor after scaling.
+        private static float s_panelScale = 1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay() => s_panelScale = 1f;
         private TMP_Text _strikeLabel;
         private TMP_Text _total;
         private bool _hasChips;
@@ -112,6 +117,7 @@ namespace SoulBind.UI
             rect.anchoredPosition = new Vector2(Left, 0f);
             float scale = Application.isMobilePlatform ? Scale * PhoneScale : Scale;
             rect.localScale = Vector3.one * scale;
+            s_panelScale = scale;
 
             PlayQueue queue = go.AddComponent<PlayQueue>();
             queue._controller = controller;
@@ -179,7 +185,7 @@ namespace SoulBind.UI
         {
             // Same look as the empty discard pile slot (DiscardPileView.BuildEmptySlot): dark fill, 12 px
             // corners, 3 px gold border. Slightly see-through so the board isn't fully blocked.
-            _backdrop = UiKit.Stretch(UiKit.Box(root, "Queue Backdrop", new Color32(22, 18, 24, 235),
+            _backdrop = UiKit.Stretch(UiKit.Box(root, "Queue Backdrop", UiKit.ChipBg,
                 Color.clear, 12f));
             _backdrop.GetComponent<Image>().raycastTarget = false;
             UiKit.AddBorder(_backdrop, UiKit.GoldLine, 12f, 3f);
@@ -288,7 +294,7 @@ namespace SoulBind.UI
             UiKit.Round(row.Background, 16f);
             row.Edge = UiKit.AddBorder(row.Rect, RowEdge, 16f, 1.5f);
             var shadow = row.Rect.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.45f); // drop shadow, not chrome
             shadow.effectDistance = new Vector2(0f, -5f);
 
             // Tapping a row takes that card back into the hand.
@@ -304,7 +310,7 @@ namespace SoulBind.UI
 
             // The step sits above the name, like a small card header.
             RectTransform badge = NewRect("Badge", row.Rect);
-            Place(badge, 76f, 14f, inner - 90f, 22f);
+            Place(badge, 76f, 6f, inner - 90f, 34f);
             Image badgeImage = AddImage(badge.gameObject);
             badgeImage.color = Color.clear;
             row.Number = NewText("Number", badge, "", 14f, FontStyles.Bold);
@@ -324,7 +330,7 @@ namespace SoulBind.UI
             row.Name.overflowMode = TextOverflowModes.Ellipsis;
             row.Name.textWrappingMode = TextWrappingModes.Normal;
             row.Stats = NewText("Stats", row.Rect, "", 12f, FontStyles.Normal);
-            Place(row.Stats.rectTransform, 18f, 84f, inner - 36f, 24f);
+            Place(row.Stats.rectTransform, 18f, 80f, inner - 36f, 36f);
             row.Stats.color = SubText;
             // Use the same full card renderer as the hand, over the missing-art fallback.
             row.Card = CardBody.Create(row.Rect, row.Rect.childCount);
@@ -334,7 +340,7 @@ namespace SoulBind.UI
             tag.anchorMin = tag.anchorMax = new Vector2(1f, 1f);
             tag.pivot = new Vector2(1f, 1f);
             tag.anchoredPosition = new Vector2(-6f, -6f);
-            tag.sizeDelta = new Vector2(70f, 20f);
+            tag.sizeDelta = new Vector2(112f, 34f);
             row.ComboTagImage = AddImage(tag.gameObject);
             TMP_Text tagText = NewText("Text", tag, "COMBO", 12f, FontStyles.Bold);
             Stretch(tagText.rectTransform);
@@ -346,12 +352,12 @@ namespace SoulBind.UI
             RectTransform shade = NewRect("PreMoveShade", row.Rect);
             Stretch(shade);
             Image shadeImage = AddImage(shade.gameObject);
-            shadeImage.color = new Color(0.04f, 0.03f, 0.07f, 0.55f);
+            shadeImage.color = UiKit.PlateShade;
             UiKit.Round(shadeImage, 16f);
             RectTransform preTag = NewRect("PreMoveTag", shade);
             preTag.anchorMin = preTag.anchorMax = new Vector2(0.5f, 0.5f);
-            preTag.sizeDelta = new Vector2(150f, 30f);
-            AddImage(preTag.gameObject).color = new Color(0.08f, 0.06f, 0.10f, 0.92f);
+            preTag.sizeDelta = new Vector2(210f, 42f);
+            AddImage(preTag.gameObject).color = UiKit.TagPlate;
             TMP_Text preText = NewText("Text", preTag, "PRE-MOVE", 16f, FontStyles.Bold);
             Stretch(preText.rectTransform);
             preText.alignment = TextAlignmentOptions.Center;
@@ -392,11 +398,11 @@ namespace SoulBind.UI
             chip.Label.textWrappingMode = TextWrappingModes.NoWrap;
             // Shrinks only if several chips share the row and each gets narrow.
             chip.Label.enableAutoSizing = true;
-            chip.Label.fontSizeMin = 11f;
-            chip.Label.fontSizeMax = ChipFontSize;
+            chip.Label.fontSizeMin = Mathf.Ceil(22f / s_panelScale);
+            chip.Label.fontSizeMax = UiKit.HudReadable(ChipFontSize, s_panelScale);
             Stretch(chip.Label.rectTransform);
             chip.Label.alignment = TextAlignmentOptions.Center;
-            chip.Label.color = new Color(0.07f, 0.05f, 0.10f, 1f);
+            chip.Label.color = UiKit.ChipInk;
             if (medallion != null)
             {
                 const float inset = 4f;
@@ -637,7 +643,8 @@ namespace SoulBind.UI
             RectTransform rect = NewRect(name, parent);
             var tmp = rect.gameObject.AddComponent<TextMeshProUGUI>();
             tmp.text = text;
-            tmp.fontSize = size;
+            // Gameplay-critical text keeps the HUD floor even though this panel is drawn smaller than the canvas.
+            tmp.fontSize = UiKit.HudReadable(size, s_panelScale);
             tmp.fontStyle = style;
             tmp.alignment = TextAlignmentOptions.MidlineLeft;
             tmp.color = UiKit.Text;

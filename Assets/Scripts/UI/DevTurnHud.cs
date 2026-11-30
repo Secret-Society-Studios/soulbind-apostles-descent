@@ -66,7 +66,6 @@ namespace SoulBind.UI
         private bool _devSoulsPressed;
         private int _devSoulsDelta;
         private bool _devShieldPressed;
-        private bool _botsTogglePressed;
         private bool _seatCyclePressed;
 #endif
 
@@ -128,15 +127,12 @@ namespace SoulBind.UI
                 matchController.DevChangeCurrentSouls(_devSoulsDelta);
             if (_devShieldPressed)
                 matchController.DevAddShieldToCurrent(DevShieldStep);
-            if (_botsTogglePressed)
-                matchController.DevSetBots(!matchController.BotsPlayOthers);
             if (_seatCyclePressed)
                 matchController.DevCycleLocalApostle();
-            if (_botsTogglePressed || _seatCyclePressed)
+            if (_seatCyclePressed)
                 Rebuild();
             _devSoulsPressed = false;
             _devShieldPressed = false;
-            _botsTogglePressed = false;
             _seatCyclePressed = false;
 #endif
 
@@ -173,9 +169,7 @@ namespace SoulBind.UI
             _scroll = GUILayout.BeginScrollView(_scroll);
 #if UNITY_EDITOR
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(matchController.BotsPlayOthers ? "Bots: ON (click for hot-seat)" : "Bots: OFF (click for bots)"))
-                _botsTogglePressed = true;
-            if (matchController.BotsPlayOthers && GUILayout.Button($"You: Apostle {matchController.ViewerId} (switch)"))
+            if (GUILayout.Button($"You: Apostle {matchController.ViewerId} (switch)"))
                 _seatCyclePressed = true;
             GUILayout.EndHorizontal();
 #endif

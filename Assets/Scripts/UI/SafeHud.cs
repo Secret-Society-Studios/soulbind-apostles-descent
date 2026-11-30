@@ -17,17 +17,14 @@ namespace SoulBind.UI
         {
             if (root == null || Screen.width <= 0 || Screen.height <= 0)
                 return;
-            Rect safe = Screen.safeArea;
-            Vector2 size = root.rect.size;
-            float perPixelX = size.x / Screen.width;
-            float perPixelY = size.y / Screen.height;
+            UiKit.SafeInsetValues safe = UiKit.SafeInsets(root);
 
             // Each side in canvas pixels: x = left, y = bottom, z = right, w = top.
             var inset = new Vector4(
-                safe.xMin * perPixelX + margin.x,
-                safe.yMin * perPixelY + margin.y,
-                (Screen.width - safe.xMax) * perPixelX + margin.x,
-                (Screen.height - safe.yMax) * perPixelY + margin.y);
+                safe.Left + margin.x,
+                safe.Bottom + margin.y,
+                safe.Right + margin.x,
+                safe.Top + margin.y);
             Vector4 change = inset - appliedInset;
             if (change.sqrMagnitude < 0.01f)
                 return;

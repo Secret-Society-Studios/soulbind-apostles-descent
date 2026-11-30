@@ -20,16 +20,50 @@ namespace SoulBind.UI
     public sealed class TutorialGuide : MonoBehaviour
     {
         // Sizes in canvas pixels (the canvas is 1920 x 1080).
-        private const float Width = 880f;
-        private const float Height = 138f;
+        // Text is sized for phones: title 30, body and action 26, buttons 26 (all in card units; on phones the card
+        // is drawn at UiKit.PhoneHudScale on top, so they land above 26 px on screen). The old card used 13 to 22.
+        // The 1040 width keeps the card clear of the Menu / Chat / Re-center buttons at the top right.
+        private const float Width = 1040f;
         private const float Top = 20f;
         private const float Pad = 18f;
-        private const float ButtonWidth = 140f;
-        private const float ButtonHeight = 44f;
-        private const float PhoneScale = 1.1f;
+        private const float TitleSize = 30f;
+        private const float BodySize = 26f;
+        private const float ButtonFontSize = 26f;
+        private const float NextWidth = 200f;
+        private const float LeaveWidth = 280f;
+        private const float ButtonHeight = 64f;
+        private const float ButtonGap = 16f;
+        private const float HeaderTop = 10f;       // the title and both buttons share this row
+        private const float BodyTop = 80f;         // 3 lines of 26
+        private const float ActionTop = 184f;      // 2 lines of 26
+        private const float Height = ActionTop + 64f + 12f;
+        private const float LeaveConfirmSeconds = 3f;
         private const float FlashTime = 0.6f;
+        // The coach card sorts above MatchOverlay (110) and every other HUD piece (up to 160), and below the
+        // pause, settings and confirm menus (500 and up), so a banner never hides it but a menu still can.
+        private const int SortOrder = 200;
+        private const float IdleSeconds = 8f;   // on one step with no progress: start nudging
+        private const float BannerGap = 10f;
 
-        private static readonly Color FlashColor = new Color(0.95f, 0.30f, 0.25f, 1f);
+        /// <summary>
+        /// Where MatchOverlay's banners and the phase banner start in the tutorial: just under the coach card
+        /// (its top, its height at the phone scale, and a gap), so they are never behind it.
+        /// </summary>
+        public static float BannerTop => Top + Height * Kit.HudScale + BannerGap;
+
+        /// <summary>
+        /// How far the card reaches down from the top of the HUD canvas, in canvas pixels, while it is up (else 0).
+        /// Name plates and the hint callouts keep out of this band.
+        /// </summary>
+        public static float CoveredHeight { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay() => CoveredHeight = 0f;
+
+        /// <summary>The Ascension objective label sits under those banners (banner height 106.25 plus a gap).</summary>
+        public static float ObjectiveTop => BannerTop + 106.25f + 8f;
+
+        private static readonly Color FlashColor = Kit.Warn;
 
         // What the player must do to finish a step.
         private enum Check { PressNext, ReachTarget, NextTurn, RadianceCombo, EmptyQueue, Engage, Strike, Win }
@@ -38,6 +72,8 @@ namespace SoulBind.UI
         {
             public string Title;
             public string Text;
+            public string Action;     // the one thing to do, shown bold under the explanation
+            public TutorialHint Hint; // what the arrow points at
             public TutorialActions Allowed;
             public Check Done;
         }
@@ -47,81 +83,106 @@ namespace SoulBind.UI
             new Step
             {
                 Title = "Welcome to SoulBind",
-                Text = "This is a guided match against a bot that only watches. Follow each step here; anything " +
-                       "else is locked until you get to it. Real matches give each turn 30 to 45 seconds.",
+                Text = "A guided match against a bot that only watches. Follow each step; anything else stays locked " +
+                       "until you reach it. Real matches have a turn timer you set in Match Setup.",
+                Action = "Press Next to begin.",
+                Hint = TutorialHint.None,
                 Allowed = TutorialActions.None, Done = Check.PressNext
             },
             new Step
             {
                 Title = "1  Move",
-                Text = "Highlighted tiles show how far you can walk this turn. Tap the purple Soul tile, then tap it again: your Apostle " +
-                       $"walks there one tile at a time, {GameConstants.MoveCapacityCost} Capacity per step.",
+                Text = "Highlighted tiles show how far you can walk this turn. Each step costs " +
+                       $"{GameConstants.MoveCapacityCost} Capacity.",
+                Action = "Tap the purple Soul tile twice.",
+                Hint = TutorialHint.SoulTile,
                 Allowed = TutorialActions.Move, Done = Check.ReachTarget
             },
             new Step
             {
                 Title = "2  End your turn",
                 Text = $"The Soul tile gave you +{GameConstants.SoulTileAmount} Souls. Heal and Purify tiles work the same " +
-                       "way. Press End Turn: you draw a card and the bot plays.",
+                       "way. Ending your turn draws a card, then the bot plays.",
+                Action = "Press End Turn.",
+                Hint = TutorialHint.EndTurn,
                 Allowed = TutorialActions.EndTurn, Done = Check.NextTurn
             },
             new Step
             {
                 Title = "3  Combo",
-                Text = "Drag The Magician onto the play queue, then The Lovers. Both are Radiance, and two cards of " +
-                       "one element in a turn trigger its combo.",
+                Text = "Two cards of one element in a turn trigger its combo. The Magician and The Lovers are both Radiance.",
+                Action = "Drag The Magician, then The Lovers, onto the play queue.",
+                Hint = TutorialHint.ComboCards,
                 Allowed = TutorialActions.Cards, Done = Check.RadianceCombo
             },
             new Step
             {
                 Title = "3  Combo: use the cards",
-                Text = $"The play queue glows: Radiance gives +{ElementCombo.RadianceShield} DEF. " +
-                       "Press the ATK / DEF button above End Turn to use the cards.",
+                Text = $"The play queue glows: Radiance gives +{ElementCombo.RadianceShield} DEF.",
+                Action = "Press the ATK / DEF button above End Turn.",
+                Hint = TutorialHint.ComboUse,
                 Allowed = TutorialActions.ResolveCombo, Done = Check.EmptyQueue
             },
             new Step
             {
                 Title = "4  End your turn",
-                Text = "Capacity left over is lost when the turn ends, so spend it well. Press End Turn.",
+                Text = "Capacity left over is lost when the turn ends, so spend it well.",
+                Action = "Press End Turn.",
+                Hint = TutorialHint.EndTurn,
                 Allowed = TutorialActions.EndTurn, Done = Check.NextTurn
             },
             new Step
             {
                 Title = "5  Attack",
-                Text = "Step next to the enemy, then drag The Chariot onto them (they glow red when you can) " +
-                       "to start an attack.",
+                Text = "You can only attack an enemy next to you. They glow red when a card can hit them.",
+                Action = "Walk next to the enemy, then drag The Chariot onto them.",
+                Hint = TutorialHint.WalkToEnemy,
                 Allowed = TutorialActions.Move | TutorialActions.Attack, Done = Check.Engage
             },
             new Step
             {
                 Title = "5  Attack: Strike",
-                Text = "Drag The Magician onto them too, for more ATK. Then press Strike above End Turn. " +
-                       "Breaking their DEF steals a Soul.",
+                Text = "More cards add more ATK. Breaking their DEF steals a Soul.",
+                Action = "Drag The Magician onto them, then press Strike.",
+                Hint = TutorialHint.StrikeCards,
                 Allowed = TutorialActions.Attack, Done = Check.Strike
             },
             new Step
             {
                 Title = "6  Ascend to win",
                 Text = $"That was your {GameConstants.SoulsToAwaken}th Soul: you are Awakened and the gold Ascension tile " +
-                       "has appeared. Walk onto it to win. Too far? End Turn and keep walking.",
+                       "has appeared. Too far? End Turn and keep walking.",
+                Action = "Walk onto the gold tile.",
+                Hint = TutorialHint.AscensionTile,
                 Allowed = TutorialActions.Move | TutorialActions.EndTurn, Done = Check.Win
             }
         };
 
+        private const string LeaveText = "Leave tutorial";
+        private const string LeaveArmedText = "Tap again to leave";
         private const string DoneTitle = "Tutorial complete!";
         private static readonly string DoneText = "You can also win by being the last Apostle standing. Watch your Corruption: " +
                                         $"at {GameConstants.CorruptionThreshold} you lose Vessel every turn and cannot gain Souls.";
+        // In the gold action line (keeps the body text short). The ? button sits next to Chat.
+        private const string DoneAction = "More on Corruption, Phases and tiles: tap ? for How to Play.";
 
         private MatchController _controller;
         private CanvasGroup _group;
         private Image _border;
         private TMP_Text _title;
         private TMP_Text _text;
+        private TMP_Text _action;
+        private TutorialHints _hints;
+        private float _idle;         // seconds on this step with no progress, counted on your turn only
+        private int _progress;       // changes whenever the player makes progress, which resets the idle time
         private GameObject _nextButton;
         private TMP_Text _nextLabel;
+        private TMP_Text _leaveLabel;
+        private float _leaveArmedUntil; // unscaled time until a second tap on Leave counts
         private int _step;           // index into Steps; Steps.Length = the tutorial is complete
         private int _shownStep = -1; // -1 = nothing shown yet
         private int _stepRound;      // the round the step began in (for NextTurn)
+        private bool _nudge;        // stuck for a while: the border breathes
         private float _flash;        // seconds left of the "follow the step" flash
 
         private bool IsComplete => _step >= Steps.Length;
@@ -136,11 +197,16 @@ namespace SoulBind.UI
             rect.anchoredPosition = new Vector2(0f, -Top);
             rect.sizeDelta = new Vector2(Width, Height);
             if (Application.isMobilePlatform)
-                rect.localScale = Vector3.one * PhoneScale;
+                rect.localScale = Vector3.one * Kit.PhoneHudScale;
+            CoveredHeight = Top + Height * Kit.HudScale;
 
             TutorialGuide guide = rect.gameObject.AddComponent<TutorialGuide>();
             guide._controller = controller;
             guide.Build(rect);
+            // Above the banners (MatchOverlay, 110) but under the menus; OnTop also adds the raycaster so the
+            // Next and Leave buttons still take taps on this nested canvas.
+            Kit.OnTop(rect.gameObject, SortOrder);
+            guide._hints = TutorialHints.Create(hudRoot, controller);
             Transform border = rect.Find("Border");
             guide._border = border != null ? border.GetComponent<Image>() : null;
             controller.TutorialActionBlocked += guide.OnBlocked;
@@ -151,6 +217,10 @@ namespace SoulBind.UI
 
         private void OnDestroy()
         {
+            // The hint layer lives beside this card, not under it, so it goes with it.
+            CoveredHeight = 0f;
+            if (_hints != null)
+                Destroy(_hints.gameObject);
             if (_controller == null)
                 return;
             _controller.TutorialActionBlocked -= OnBlocked;
@@ -165,19 +235,34 @@ namespace SoulBind.UI
         {
             _group = root.gameObject.AddComponent<CanvasGroup>();
 
-            float textWidth = Width - 2f * Pad - ButtonWidth - 16f;
-            _title = Kit.Label(root, "Title", "", 22f, Kit.Display, Kit.Title, TextAlignmentOptions.Left);
-            Kit.At(_title.rectTransform, Pad, 12f, textWidth, 30f);
-            _title.characterSpacing = 2f;
-            _text = Kit.Label(root, "Text", "", 17f, Kit.Inter, Kit.Text, TextAlignmentOptions.TopLeft);
-            Kit.At(_text.rectTransform, Pad, 46f, textWidth, Height - 56f);
+            // Buttons sit side by side in the title row, so the text below can use the full card width.
+            float leaveX = Width - Pad - LeaveWidth;
+            float nextX = leaveX - ButtonGap - NextWidth;
+            float fullWidth = Width - 2f * Pad;
+            _title = Kit.Label(root, "Title", "", TitleSize, Kit.Display, Kit.Title, TextAlignmentOptions.Left);
+            Kit.At(_title.rectTransform, Pad, HeaderTop, nextX - Pad - 12f, ButtonHeight);
+            _title.textWrappingMode = TextWrappingModes.NoWrap;
+            _title.enableAutoSizing = true;
+            _title.fontSizeMin = 22f;
+            _title.fontSizeMax = TitleSize;
+            _text = Kit.Label(root, "Text", "", BodySize, Kit.Inter, Kit.Text, TextAlignmentOptions.TopLeft);
+            Kit.At(_text.rectTransform, Pad, BodyTop, fullWidth, ActionTop - BodyTop);
+            _action = Kit.Label(root, "Action", "", BodySize, Kit.Inter, Kit.GoldBright, TextAlignmentOptions.TopLeft);
+            _action.fontStyle = FontStyles.Bold;
+            Kit.At(_action.rectTransform, Pad, ActionTop, fullWidth, Height - ActionTop - 4f);
 
-            float x = Width - Pad - ButtonWidth;
-            _nextLabel = Kit.Button(root, "Next", "Next", Kit.ButtonStyle.Primary, OnNext, 15f, 8f);
+            _nextLabel = Kit.Button(root, "Next", "Next", Kit.ButtonStyle.Primary, OnNext, ButtonFontSize, 8f);
             _nextButton = _nextLabel.transform.parent.gameObject;
-            Kit.At((RectTransform)_nextButton.transform, x, 16f, ButtonWidth, ButtonHeight);
-            TMP_Text leave = Kit.Button(root, "Leave", "Leave tutorial", Kit.ButtonStyle.Ghost, Leave, 13f, 8f);
-            Kit.At((RectTransform)leave.transform.parent, x, 16f + ButtonHeight + 10f, ButtonWidth, 36f);
+            Kit.At((RectTransform)_nextButton.transform, nextX, HeaderTop, NextWidth, ButtonHeight);
+            _leaveLabel = Kit.Button(root, "Leave", LeaveText, Kit.ButtonStyle.Secondary, OnLeave, ButtonFontSize, 8f);
+            _leaveLabel.enableAutoSizing = true;     // "Tap again to leave" is longer than "Leave tutorial"
+            _leaveLabel.fontSizeMin = 20f;
+            _leaveLabel.fontSizeMax = ButtonFontSize;
+            Kit.At((RectTransform)_leaveLabel.transform.parent, leaveX, HeaderTop, LeaveWidth, ButtonHeight);
+            // 64 card units is 74 px on a phone; the invisible area brings both buttons to 44 dp (111 px). The two
+            // areas split the 16 unit gap, so neither steals the other's taps.
+            Kit.EnsureHitArea(_nextButton.GetComponent<Button>(), Kit.HudTouchMin, Kit.HudTouchMin);
+            Kit.EnsureHitArea(_leaveLabel.transform.parent.GetComponent<Button>(), Kit.HudTouchMin, Kit.HudTouchMin);
         }
 
         // ---------- Steps ----------
@@ -200,7 +285,28 @@ namespace SoulBind.UI
             }
             if (_shownStep != _step)
                 Show();
+            TrackIdle(match);
             ShowFlash();
+            if (_leaveArmedUntil > 0f && Time.unscaledTime > _leaveArmedUntil)
+                DisarmLeave();
+        }
+
+        // Counts time on the step with no progress (your turn only), then tells the hints to nudge.
+        private void TrackIdle(Match match)
+        {
+            ApostleState you = Find(match, _controller.ViewerId);
+            int progress = _step * 100003 + match.AttackCards.Count * 1009 + match.Turns.RoundNumber * 31
+                + (you != null ? you.Position.Q * 7 + you.Position.R * 3 : 0) + (int)match.Engagement * 13;
+            if (progress != _progress || _shownStep != _step)
+            {
+                _progress = progress;
+                _idle = 0f;
+            }
+            else if (_controller.IsLocalTurn && !_controller.IsWalking)
+                _idle += Time.unscaledDeltaTime;
+            _nudge = _idle >= IdleSeconds;
+            if (_hints != null)
+                _hints.Set(IsComplete ? TutorialHint.None : Steps[_step].Hint, _nudge);
         }
 
         // True on the last step, which is won by winning the match.
@@ -280,12 +386,14 @@ namespace SoulBind.UI
             {
                 _title.text = DoneTitle;
                 _text.text = DoneText;
+                _action.text = DoneAction;
                 _nextLabel.text = "Main menu";
             }
             else
             {
                 _title.text = Steps[_step].Title;
                 _text.text = Steps[_step].Text;
+                _action.text = Steps[_step].Action;
                 _nextLabel.text = "Next";
             }
             _nextButton.SetActive(waitsForNext);
@@ -302,7 +410,11 @@ namespace SoulBind.UI
             if (_flash > 0f)
                 _flash -= Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(_flash / FlashTime);
-            _border.color = Color.Lerp(Kit.Gold, FlashColor, t);
+            // A stuck player gets a gentle gold breathing border instead of the red "wrong" flash.
+            Color rest = _nudge
+                ? Color.Lerp(Kit.Gold, Kit.GoldBright, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3.2f * Mathf.Max(0.1f, MotionStyle.Speed)))
+                : Kit.Gold;
+            _border.color = Color.Lerp(rest, FlashColor, t);
             _title.color = Color.Lerp(Kit.Title, FlashColor, t);
         }
 
@@ -315,6 +427,27 @@ namespace SoulBind.UI
                 Leave();
             else
                 GoTo(_step + 1);
+        }
+
+        // Leaving throws the whole tutorial away, and the button sits next to Next, so the first tap only arms it: the
+        // label changes and a second tap within LeaveConfirmSeconds leaves. Otherwise it quietly resets.
+        private void OnLeave()
+        {
+            if (_leaveArmedUntil > 0f && Time.unscaledTime <= _leaveArmedUntil)
+            {
+                Leave();
+                return;
+            }
+            _leaveArmedUntil = Time.unscaledTime + LeaveConfirmSeconds;
+            _leaveLabel.text = LeaveArmedText;
+            _leaveLabel.color = Kit.Warn;
+        }
+
+        private void DisarmLeave()
+        {
+            _leaveArmedUntil = 0f;
+            _leaveLabel.text = LeaveText;
+            _leaveLabel.color = Kit.Text;
         }
 
         // The main menu is the first scene in the Build Settings.

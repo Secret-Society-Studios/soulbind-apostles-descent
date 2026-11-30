@@ -22,8 +22,12 @@ namespace SoulBind.UI
         private const float QuadOverscan = 1.2f;   // a little past the screen's edges
 
         // The colours the wave flashes through before it settles on the skin's colour.
-        private static readonly Color FlashSilver = new Color(0.95f, 0.95f, 0.95f);
-        private static readonly Color FlashGray = new Color(0.55f, 0.55f, 0.55f);
+        // The layer inverts the scene under it, so a bright colour turned the whole screen near-white and hid the HUD
+        // text (the gold Ascension banner read at about 1.4:1). Every colour is capped at MaxBrightness, which keeps
+        // the "negative" look but leaves dark areas dark.
+        private const float MaxBrightness = 0.5f;
+        private static readonly Color FlashSilver = new Color(0.5f, 0.5f, 0.5f);
+        private static readonly Color FlashGray = new Color(0.42f, 0.42f, 0.42f);
 
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int CenterId = Shader.PropertyToID("_Center");
@@ -190,16 +194,19 @@ namespace SoulBind.UI
                 return;
 
             FxLibrary fx = FxLibrary.Current;
-            Color settled = fx != null ? Gray(fx.TimeStopColor) : new Color(0.65f, 0.65f, 0.65f);
+            Color settled = Cap(fx != null ? Gray(fx.TimeStopColor) : new Color(0.45f, 0.45f, 0.45f));
             Color shadows = fx != null ? Gray(fx.TimeStopShadows) : Color.black;
 
-            bool wave = GraphicsQuality.AnimateUi;
+            // Reduce motion uses the no-wave path: the whole view simply fades to gray.
+            bool wave = GraphicsQuality.AnimateUi && !MotionStyle.ReduceMotion;
             Camera cam = Camera.main;
             Vector3 point = cam != null ? cam.WorldToViewportPoint(_center) : new Vector3(0.5f, 0.5f, 0f);
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
             float reach = Mathf.Sqrt(aspect * aspect + 1f) * 1.2f;
             float eased = 1f - (1f - progress) * (1f - progress);
-            float ring = wave ? 1f - Mathf.InverseLerp(RingFadeFrom, 1f, progress) : 0f;
+            // The bright ring and the silver flash are the flashing parts; Reduce flashing leaves a plain settle.
+            bool calm = MotionStyle.ReduceFlashing;
+            float ring = wave && !calm ? 1f - Mathf.InverseLerp(RingFadeFrom, 1f, progress) : 0f;
 
             // With no wave the whole view is covered and only the strength changes.
             float radius = wave ? eased * reach : reach * 2f;
@@ -211,7 +218,7 @@ namespace SoulBind.UI
                 _shadowMaterial.SetFloat(ReverseId, 0f);
             }
 
-            Color color = _stopped ? FlashColor(progress, settled) : settled;
+            Color color = _stopped && !calm ? FlashColor(progress, settled) : settled;
             ApplyTo(_negativeMaterial, color, point, radius, ring, strength, aspect);
             ApplyTo(_shadowMaterial, shadows, point, radius, 0f, strength, aspect);
         }
@@ -222,6 +229,16 @@ namespace SoulBind.UI
             if (progress < 0.35f)
                 return Color.Lerp(FlashSilver, FlashGray, progress / 0.35f);
             return Color.Lerp(FlashGray, settled, Mathf.InverseLerp(0.35f, 0.85f, progress));
+        }
+
+        // Scales a grey so no channel passes MaxBrightness.
+        private static Color Cap(Color color)
+        {
+            float peak = Mathf.Max(color.r, Mathf.Max(color.g, color.b));
+            if (peak <= MaxBrightness)
+                return color;
+            float k = MaxBrightness / peak;
+            return new Color(color.r * k, color.g * k, color.b * k, color.a);
         }
 
         private static Color Gray(Color color) => new Color(color.grayscale, color.grayscale, color.grayscale, color.a);

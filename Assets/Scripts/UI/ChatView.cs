@@ -22,18 +22,18 @@ namespace SoulBind.UI
         private const float ButtonWidth = 110f;
         private const float ButtonHeight = 56f;
         private const float PickerWidth = 460f;
-        private const float PickerHeight = 398f;
-        private const float Pad = 16f;
-        private const float LineHeight = 40f;
+                private const float Pad = 16f;
+        private const float LineHeight = 50f;
         private const float LineGap = 6f;
-        private const float EmoteSize = 46f;
-        private const float BubbleWidth = 180f;
-        private const float BubbleHeight = 48f;
+        private const float EmoteSize = 52f;
+        private const float BubbleWidth = 250f;
+        private const float BubbleHeight = 58f;
         private const float BubbleEmoteSize = 72f;
         private const float BubbleRaise = 96f;     // above the cards, clear of the name plate
         private const float ShowSeconds = 3f;
         private const float FadeSeconds = 0.4f;    // the last part of ShowSeconds
         private const float PhoneScale = 1.3f;
+        private float _scale = 1f;      // the picker and bubble scale, for the 26 px phone floor
 
         private MatchController _controller;
         private RectTransform _root;
@@ -87,6 +87,7 @@ namespace SoulBind.UI
         private void Build()
         {
             float scale = Application.isMobilePlatform ? PhoneScale : 1f;
+            _scale = scale;
 
             bool phone = Application.isMobilePlatform;
             TMP_Text chat = Kit.Button(_root, "ChatButton", "Chat", Kit.ButtonStyle.Secondary, TogglePicker, phone ? 30f : 28f);
@@ -100,10 +101,12 @@ namespace SoulBind.UI
             button.anchorMin = button.anchorMax = button.pivot = Vector2.one;
             button.anchoredPosition = new Vector2(-20f - 2f * (height + 16f), -20f);
             Kit.OnTop(button.gameObject, 120);
+            // 96 px art, 111 px target; the gap to Menu and Turn Queue (16 px) is split, so no tap is stolen.
+            Kit.EnsureHitArea(button.GetComponent<Button>(), Kit.HudTouchMin, Kit.HudTouchMin);
 
             RectTransform picker = Kit.Box(_root, "ChatPicker", Kit.Panel, Kit.GoldLine, 12f, 2f);
             Kit.UseFrame(picker);
-            PinTopRight(picker, 20f, top + height + 16f, PickerWidth, PickerHeight);
+            PinTopRight(picker, 20f, top + height + 16f, PickerWidth, PickerHeight());
             picker.anchorMin = picker.anchorMax = picker.pivot = Vector2.one;
             picker.anchoredPosition = new Vector2(-20f, -20f - height - 16f);
             Kit.OnTop(picker.gameObject, 130);
@@ -121,9 +124,9 @@ namespace SoulBind.UI
         // Fills the picker with the chat lines, emotes and the mute toggle.
         private void BuildPicker(RectTransform picker)
         {
-            TMP_Text title = Kit.Label(picker, "Title", "QUICK CHAT", 13f, Kit.InterBold, Kit.Muted,
+            TMP_Text title = Kit.Label(picker, "Title", "QUICK CHAT", Kit.HudReadable(20f, _scale), Kit.InterBold, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(title.rectTransform, Pad, 14f, 200f, 20f);
+            Kit.At(title.rectTransform, Pad, 10f, 300f, 30f);
 
             // The lines, two columns.
             float lineWidth = (PickerWidth - Pad * 2f - LineGap) / 2f;
@@ -131,15 +134,19 @@ namespace SoulBind.UI
             {
                 int chatId = i;
                 float x = Pad + (i % 2) * (lineWidth + LineGap);
-                float y = 44f + (i / 2) * (LineHeight + LineGap);
+                float y = 48f + (i / 2) * (LineHeight + LineGap);
                 TMP_Text line = Kit.Button(picker, "Line " + i, QuickChat.Lines[i], Kit.ButtonStyle.Secondary,
-                    () => Say(chatId), 17f);
+                    () => Say(chatId), Kit.HudReadable(20f, _scale));
+                line.enableAutoSizing = true;
+                line.fontSizeMin = 16f;
+                line.fontSizeMax = Kit.HudReadable(20f, _scale);
+                line.textWrappingMode = TextWrappingModes.NoWrap;
                 Kit.At((RectTransform)line.transform.parent, x, y, lineWidth, LineHeight);
             }
 
             // The emote slots, in one row under the lines.
             int rows = (QuickChat.Lines.Length + 1) / 2;
-            float emoteTop = 44f + rows * (LineHeight + LineGap) + 6f;
+            float emoteTop = 48f + rows * (LineHeight + LineGap) + 6f;
             float emoteGap = (PickerWidth - Pad * 2f - EmoteSize * QuickChat.EmoteCount) / (QuickChat.EmoteCount - 1);
             UiSkin skin = UiSkin.Current;
             for (int i = 0; i < QuickChat.EmoteCount; i++)
@@ -158,15 +165,18 @@ namespace SoulBind.UI
 
             // Mute other players.
             float muteTop = emoteTop + EmoteSize + 12f;
-            _muteLabel = Kit.Button(picker, "Mute", "", Kit.ButtonStyle.Ghost, ToggleMute, 15f);
-            Kit.At((RectTransform)_muteLabel.transform.parent, Pad, muteTop, PickerWidth - Pad * 2f, 40f);
+            _muteLabel = Kit.Button(picker, "Mute", "", Kit.ButtonStyle.Ghost, ToggleMute, Kit.HudReadable(20f, _scale));
+            _muteLabel.enableAutoSizing = true;
+            _muteLabel.fontSizeMin = 14f;
+            _muteLabel.fontSizeMax = Kit.HudReadable(20f, _scale);
+            Kit.At((RectTransform)_muteLabel.transform.parent, Pad, muteTop, PickerWidth - Pad * 2f, 50f);
             ShowMute();
         }
 
         // Builds the speech bubble shown over one seat's Apostle.
         private Bubble BuildBubble(int seat, float scale)
         {
-            RectTransform rect = Kit.Box(_root, "Bubble " + seat, new Color(0.96f, 0.92f, 0.85f, 0.97f), Kit.Gold, 18f, 2f);
+            RectTransform rect = Kit.Box(_root, "Bubble " + seat, Kit.BubbleFill, Kit.Gold, 18f, 2f);
             Kit.UseFrame(rect);
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0f);
@@ -179,7 +189,10 @@ namespace SoulBind.UI
             bubble.Group.blocksRaycasts = false;
             bubble.Group.interactable = false;
 
-            bubble.Text = Kit.Label(rect, "Text", "", 20f, Kit.InterBold, Kit.Background);
+            bubble.Text = Kit.Label(rect, "Text", "", Kit.HudReadable(20f, scale), Kit.InterBold, Kit.Background);
+            bubble.Text.enableAutoSizing = true;
+            bubble.Text.fontSizeMin = 14f;
+            bubble.Text.fontSizeMax = Kit.HudReadable(20f, scale);
             Kit.Stretch(bubble.Text.rectTransform, 6f);
             bubble.Text.textWrappingMode = TextWrappingModes.NoWrap;
             bubble.Text.overflowMode = TextOverflowModes.Ellipsis;
@@ -213,6 +226,13 @@ namespace SoulBind.UI
         }
 
         // ---------- Picking ----------
+
+        // Title, the lines in two columns, the emote row and the mute toggle, plus padding.
+        private static float PickerHeight()
+        {
+            int rows = (QuickChat.Lines.Length + 1) / 2;
+            return 48f + rows * (LineHeight + LineGap) + 6f + EmoteSize + 12f + 50f + Pad;
+        }
 
         // Opens or closes the picker, on top of everything else.
         private void TogglePicker()

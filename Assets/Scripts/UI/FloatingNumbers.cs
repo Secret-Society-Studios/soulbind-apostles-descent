@@ -154,7 +154,8 @@ namespace SoulBind.UI
 
             // Settles from slightly small to full size as it appears; never overshoots. A hit number (pop > 0)
             // instead slams in large and shrinks to size in the first moments, so it punches.
-            float scale = popup.Pop > 0f
+            float scale = MotionStyle.ReduceMotion ? 1f
+                : popup.Pop > 0f
                 ? Mathf.Lerp(1f + popup.Pop, 1f, MotionStyle.Out(Mathf.Clamp01(t / (FadeIn * 1.2f))))
                 : Mathf.Lerp(0.8f, 1f, MotionStyle.Out(Mathf.Clamp01(t / (FadeIn * 2f))));
             text.localScale = new Vector3(scale, scale, 1f);

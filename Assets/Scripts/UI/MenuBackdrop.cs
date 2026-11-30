@@ -156,7 +156,9 @@ namespace SoulBind.UI
             float time = Time.unscaledTime;
             if (_picture != null)
             {
-                float sway = Mathf.Sin(time * Mathf.PI * 2f / DriftSeconds);
+                // Reduce motion holds the picture still.
+                float sway = MotionStyle.ReduceMotion ? 0f
+                    : Mathf.Sin(time * Mathf.PI * 2f / DriftSeconds);
                 _picture.anchoredPosition = new Vector2(sway * DriftShare * _picture.rect.width, 0f);
             }
             if (_lava != null && _shimmerAnimated != GraphicsQuality.AnimateUi)

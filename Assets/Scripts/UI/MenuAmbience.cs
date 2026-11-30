@@ -125,7 +125,8 @@ namespace SoulBind.UI
                 return;
             Follow();
 
-            bool animate = GraphicsQuality.AnimateUi;
+            // Reduce motion turns off the embers and holds the moon glow still.
+            bool animate = GraphicsQuality.AnimateUi && !MotionStyle.ReduceMotion;
             float time = Time.unscaledTime;
             float dt = Time.unscaledDeltaTime;
             float width = _rect.rect.width;

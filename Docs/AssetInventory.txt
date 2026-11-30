@@ -1,7 +1,8 @@
 SOULBIND — PROJECT ASSET INVENTORY
 
-Renamed files: 158. Asset bytes, .meta bytes, and GUIDs were verified unchanged during each rename.
-Referenced/bundled assets: 532 (scripts and assembly definitions excluded).
+Renamed files: 258. Asset bytes, .meta bytes, and GUIDs were verified unchanged during each rename.
+Referenced/bundled assets: 791 (scripts and assembly definitions excluded).
+Regenerated 2026-11-30 from the current Assets/ tree.
 
 Scope: enabled build scenes, every Assets/**/Resources file, ProjectSettings GUID references,
 and their transitive project-owned serialized GUID dependencies. Resources files are bundled,
@@ -10,7 +11,6 @@ Imported binary model internals, package assets and engine-generated assets are 
 Files outside this graph are NOT proven unused; editor tools, source art and dynamic loaders may use them.
 
 REFERENCED / BUNDLED ASSETS
-
 
 [Assets/Art/Animations/Aura/Buff]
   buff_effect.png
@@ -306,180 +306,176 @@ REFERENCED / BUNDLED ASSETS
   Idle_17.png
     Via: Assets/Resources/AvatarSkin.asset
 
-[Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left]
-  severe_corrupted_attack_left_00.png
+[Assets/Art/Avatar/SevereCorrupted/attack_left]
+  severe_attack_left_00.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_attack_left_01.png
+  severe_attack_left_01.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_attack_left_02.png
+  severe_attack_left_02.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_attack_left_03.png
+  severe_attack_left_03.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_attack_left_04.png
+  severe_attack_left_04.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_attack_left_05.png
-    Via: Assets/Resources/AvatarSkin.asset
-
-[Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right]
-  severe_corrupted_attack_right_00.png
-    Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_attack_right_01.png
-    Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_attack_right_02.png
-    Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_attack_right_03.png
-    Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_attack_right_04.png
-    Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_attack_right_05.png
+  severe_attack_left_05.png
     Via: Assets/Resources/AvatarSkin.asset
 
-[Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left]
-  severe_corrupted_damaged_left_00.png
+[Assets/Art/Avatar/SevereCorrupted/attack_right]
+  severe_attack_right_00.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_damaged_left_01.png
+  severe_attack_right_01.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_damaged_left_02.png
+  severe_attack_right_02.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_damaged_left_03.png
+  severe_attack_right_03.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_damaged_left_04.png
+  severe_attack_right_04.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_damaged_left_05.png
-    Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_damaged_left_06.png
+  severe_attack_right_05.png
     Via: Assets/Resources/AvatarSkin.asset
 
-[Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down]
-  severe_corrupted_walk_down_00.png
+[Assets/Art/Avatar/SevereCorrupted/damaged_left]
+  severe_damaged_left_00.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_down_01.png
+  severe_damaged_left_01.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_down_02.png
+  severe_damaged_left_02.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_down_03.png
+  severe_damaged_left_03.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_down_04.png
-    Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_down_05.png
+  severe_damaged_left_04.png
     Via: Assets/Resources/AvatarSkin.asset
 
-[Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left]
-  severe_corrupted_walk_left_00.png
+[Assets/Art/Avatar/SevereCorrupted/idle_left]
+  severe_idle_left_00.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_left_01.png
+  severe_idle_left_01.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_left_02.png
+  severe_idle_left_02.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_left_03.png
+  severe_idle_left_03.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_left_04.png
+  severe_idle_left_04.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_left_05.png
+  severe_idle_left_05.png
     Via: Assets/Resources/AvatarSkin.asset
-
-[Assets/Art/Avatar/SevereCorrupted/10+corr_walk-right]
-  walk_right_00.png
+  severe_idle_left_06.png
     Via: Assets/Resources/AvatarSkin.asset
-  walk_right_01.png
+  severe_idle_left_07.png
     Via: Assets/Resources/AvatarSkin.asset
-  walk_right_02.png
+  severe_idle_left_08.png
     Via: Assets/Resources/AvatarSkin.asset
-  walk_right_03.png
+  severe_idle_left_09.png
     Via: Assets/Resources/AvatarSkin.asset
-  walk_right_04.png
+  severe_idle_left_10.png
     Via: Assets/Resources/AvatarSkin.asset
-  walk_right_05.png
+  severe_idle_left_11.png
     Via: Assets/Resources/AvatarSkin.asset
-
-[Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up]
-  severe_corrupted_walk_up_00.png
+  severe_idle_left_12.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_up_01.png
+  severe_idle_left_13.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_up_02.png
+  severe_idle_left_14.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_up_03.png
+  severe_idle_left_15.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_up_04.png
+  severe_idle_left_16.png
     Via: Assets/Resources/AvatarSkin.asset
-  severe_corrupted_walk_up_05.png
+  severe_idle_left_17.png
     Via: Assets/Resources/AvatarSkin.asset
 
-[Assets/Art/Avatar/SevereCorrupted/idle_left_no color]
-  idle_left_00.png
+[Assets/Art/Avatar/SevereCorrupted/idle_right]
+  severe_idle_right_00.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_01.png
+  severe_idle_right_01.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_02.png
+  severe_idle_right_02.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_03.png
+  severe_idle_right_03.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_04.png
+  severe_idle_right_04.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_05.png
+  severe_idle_right_05.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_06.png
+  severe_idle_right_06.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_07.png
+  severe_idle_right_07.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_08.png
+  severe_idle_right_08.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_09.png
+  severe_idle_right_09.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_10.png
+  severe_idle_right_10.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_11.png
+  severe_idle_right_11.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_12.png
+  severe_idle_right_12.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_13.png
+  severe_idle_right_13.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_14.png
+  severe_idle_right_14.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_15.png
+  severe_idle_right_15.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_16.png
+  severe_idle_right_16.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_left_17.png
+  severe_idle_right_17.png
     Via: Assets/Resources/AvatarSkin.asset
 
-[Assets/Art/Avatar/SevereCorrupted/idle_right_no color]
-  idle_right_00.png
+[Assets/Art/Avatar/SevereCorrupted/walk_down]
+  severe_walk_down_00.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_01.png
+  severe_walk_down_01.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_02.png
+  severe_walk_down_02.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_03.png
+  severe_walk_down_03.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_04.png
+  severe_walk_down_04.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_05.png
+  severe_walk_down_05.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_06.png
+
+[Assets/Art/Avatar/SevereCorrupted/walk_left]
+  severe_walk_left_00.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_07.png
+  severe_walk_left_01.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_08.png
+  severe_walk_left_02.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_09.png
+  severe_walk_left_03.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_10.png
+  severe_walk_left_04.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_11.png
+  severe_walk_left_05.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_12.png
+
+[Assets/Art/Avatar/SevereCorrupted/walk_right]
+  severe_walk_right_00.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_13.png
+  severe_walk_right_01.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_14.png
+  severe_walk_right_02.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_15.png
+  severe_walk_right_03.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_16.png
+  severe_walk_right_04.png
     Via: Assets/Resources/AvatarSkin.asset
-  idle_right_17.png
+  severe_walk_right_05.png
+    Via: Assets/Resources/AvatarSkin.asset
+
+[Assets/Art/Avatar/SevereCorrupted/walk_up]
+  severe_walk_up_00.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_walk_up_01.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_walk_up_02.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_walk_up_03.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_walk_up_04.png
+    Via: Assets/Resources/AvatarSkin.asset
+  severe_walk_up_05.png
     Via: Assets/Resources/AvatarSkin.asset
 
 [Assets/Art/Avatar/WalkDown]
@@ -706,6 +702,16 @@ REFERENCED / BUNDLED ASSETS
   card_back.png
     Via: Assets/Resources/CardArtLibrary.asset; Assets/Scenes/SampleScene.unity
 
+[Assets/Art/Sprites/Elements]
+  celeste_icon.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  crimson_icon.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  nocturne_icon.png
+    Via: Assets/Resources/CardArtLibrary.asset
+  radiance_icon.png
+    Via: Assets/Resources/CardArtLibrary.asset
+
 [Assets/Art/Sprites/UI/Portraits]
   Blue_Mage_Badge.png
     Via: Assets/Art/ApostleArtLibrary.asset; Assets/Art/Models/Board Piece/Materials/Piece_BlueMage.mat
@@ -728,12 +734,30 @@ REFERENCED / BUNDLED ASSETS
   soul_tile.png
     Via: Assets/Scenes/SampleScene.unity
 
+[Assets/Art/UI/Buttons]
+  default_ember.png
+    Via: Assets/Resources/UiSkin.asset
+  default_gray.png
+    Via: Assets/Resources/UiSkin.asset
+  hover_ember.png
+    Via: Assets/Resources/UiSkin.asset
+  hover_gray.png
+    Via: Assets/Resources/UiSkin.asset
+  pressed_ember.png
+    Via: Assets/Resources/UiSkin.asset
+  pressed_gray.png
+    Via: Assets/Resources/UiSkin.asset
+  requiem-arrow.png
+    Via: Assets/Resources/UiSkin.asset
+
 [Assets/Art/UI/HUD]
   apostle_corruption_bar.png
     Via: Assets/Resources/UiSkin.asset
   apostle_hud_frame.png
     Via: Assets/Resources/UiSkin.asset
   apostle_souls_bar.png
+    Via: Assets/Resources/UiSkin.asset
+  azure.png
     Via: Assets/Resources/UiSkin.asset
   bar_back.png
     Via: Assets/Resources/UiSkin.asset
@@ -747,59 +771,259 @@ REFERENCED / BUNDLED ASSETS
     Via: Assets/Resources/UiSkin.asset
   corruption_icon.png
     Via: Assets/Resources/UiSkin.asset
+  crimson.png
+    Via: Assets/Resources/UiSkin.asset
   defense_icon.png
+    Via: Assets/Resources/UiSkin.asset
+  ember.png
+    Via: Assets/Resources/UiSkin.asset
+  emerald.png
+    Via: Assets/Resources/UiSkin.asset
+  gold.png
     Via: Assets/Resources/UiSkin.asset
   souls_icon.png
     Via: Assets/Resources/UiSkin.asset
   vessel_heart_icon.png
     Via: Assets/Resources/UiSkin.asset
+  violet.png
+    Via: Assets/Resources/UiSkin.asset
 
 [Assets/Art/UI/InGame]
+  announcement_banner.png
+    Via: Assets/Resources/UiSkin.asset
+  chat_icon.png
+    Via: Assets/Resources/UiSkin.asset
   game_button.png
     Via: Assets/Resources/UiSkin.asset
   game_panel.png
+    Via: Assets/Resources/UiSkin.asset
+  menu_icon.png
+    Via: Assets/Resources/UiSkin.asset
+  re-center_icon.png
+    Via: Assets/Resources/UiSkin.asset
+  turn_queue_icon.png
+    Via: Assets/Resources/UiSkin.asset
+
+[Assets/Art/UI/MainMenu/Icons]
+  avatar_icon.png
+    Via: Assets/Resources/UiSkin.asset
+  collection_icon.png
+    Via: Assets/Resources/UiSkin.asset
+  settings_icon.png
     Via: Assets/Resources/UiSkin.asset
 
 [Assets/Art/UI/MainMenu]
   menu_background.png
     Via: Assets/Resources/UiSkin.asset
-  menu_button.png
-    Via: Assets/Resources/UiSkin.asset
   menu_frame.png
     Via: Assets/Resources/UiSkin.asset
   menu_logo.png
     Via: Assets/Resources/UiSkin.asset
-  menu_panel.png
+
+[Assets/Art/UI/Panels]
+  ui_frame.png
     Via: Assets/Resources/UiSkin.asset
 
 [Assets/Art/UI/StudioIntro]
+  made_with_unity.png
+    Via: Assets/Resources/UiSkin.asset
   studio_logo.png
     Via: Assets/Resources/UiSkin.asset
 
 [Assets/Audio/Music]
-  match_battle.wav
+  ascension-music.wav
     Via: Assets/Resources/SoundLibrary.asset
-  placeholder_main_menu.wav
+  ingame-battle.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  main-menu-bgm.wav
     Via: Assets/Resources/SoundLibrary.asset
   placeholder_result.wav
     Via: Assets/Resources/SoundLibrary.asset
 
-[Assets/Audio/Narrator/Normal]
-  apostle_fallen_1.ogg
+[Assets/Audio/Narrator/Normal/awakened]
+  awake0.1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
+  awake0.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake5.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Normal/card and deck]
+  cards.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  cards2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  cards3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  cards4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  cards5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  cards5.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Normal/card moments]
+  chariot7.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  chariot7.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  death13.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  death13.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  devil15.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  devil15.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  empero4.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  empero4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  empre3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  empre3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  fool0.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  fool0.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hanged12.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hanged12.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  herm9.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  herm9.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hiero5.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hiro5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hp2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hp2.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hp2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  judge20.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  justice11.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  justice11.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  lover6.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  lover6.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  mag1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  mag1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  moon18.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  moon18.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  star17.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  star17.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  stre8.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  stre8.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  sun19.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  sun19.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  temperance14.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tower16.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tower16.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tower16.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  wheel10.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  world21.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  world21.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  zawarudo.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Normal/combat]
+  combat0.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat0.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat2.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat5.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat6.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat6.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat7.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Normal/corruption]
+  corr0.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr5.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr6.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Normal/elim victory]
+  elim0.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  elim1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  elim2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  vic0.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  vic1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  vic2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Normal/legacy]
   ascension_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  awakened_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  awakened_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  board_set_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  choose_direction_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  choose_ground_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  choose_seat_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
   combo_celeste_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
@@ -809,27 +1033,7 @@ REFERENCED / BUNDLED ASSETS
     Via: Assets/Resources/NarratorLibrary.asset
   combo_radiance_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  consumed_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  contract_awaits_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  contract_complete_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  contract_complete_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  contract_fulfilled_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  contract_fulfilled_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
   corrupted_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  corruption_spreads_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  death_currency_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  descent_begins_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  healed_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
   hierophant_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
@@ -837,72 +1041,332 @@ REFERENCED / BUNDLED ASSETS
     Via: Assets/Resources/NarratorLibrary.asset
   judgement_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  last_stands_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  last_stands_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  new_phase_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  no_souls_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  purified_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  soul_claimed_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
   soul_taken_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  souls_currency_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  souls_held_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  stop_them_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
   temperance_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  tiles_return_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
   time_stands_still_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  too_many_cards_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  turn_lost_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  vessel_broken_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  weakest_leads_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  welcome_apostle_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  welcome_soulbind_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
   wheel_turns_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  your_turn_1.ogg
+
+[Assets/Audio/Narrator/Normal/setup]
+  setup0.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  steup.0.1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
 
-[Assets/Audio/Narrator/Raspy]
-  apostle_fallen_1.ogg
+[Assets/Audio/Narrator/Normal/souls]
+  soul.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  apostle_fallen_2.ogg
+  soul1.1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  ascension_1.ogg
+  soul1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  ascension_2.ogg
+  soul2.1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  awakened_1.ogg
+  soul2.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  awakened_2.ogg
+
+[Assets/Audio/Narrator/Normal/tiles and board]
+  board5.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  awakened_3.ogg
+  board6.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  board_set_1.ogg
+  tile0.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  choose_direction_1.ogg
+  tile1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  choose_ground_1.ogg
+  tile2.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  choose_seat_1.ogg
+  tile3.ogg
     Via: Assets/Resources/NarratorLibrary.asset
+  tile4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Normal/title and lobby]
+  welcome0.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome0.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome4.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome5.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome5.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome6.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome6.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome6.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Normal/turn]
+  turn0.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn0.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn0.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn4.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn4.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn5.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn5.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn6.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn6.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn6.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/awakened]
+  awake1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake2.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake4.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake6.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  awake7.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/card and deck]
+  card1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  card1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  card2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  card3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  card3.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  card4.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  card4.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  card5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  card5.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/card moments]
+  chariot1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  chariot1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  death1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  death1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  devil1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  devil1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  empero1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  empero1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  empres1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  empres1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  fool0.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  fool0.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hanged1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hermi1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hermi1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hiero1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hiero1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hp1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  hp1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  judge1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  justice1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  justice1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  lover1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  lover1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  magi1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  magi1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  moon1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  moon1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  star1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  star1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  stre1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  sun1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  sun1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tempe1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tower1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tower1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tower1.3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  wheel1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  world1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  world1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  world1.3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/combat]
+  combat1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat4.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat6.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat6.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat7.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  combat8.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/corruption]
+  corr1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr1.3.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr2.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr3.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr4.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr4.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr6.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr6.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  corr7.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/elim victory]
+  elim1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  elim1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  elim2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  elim2.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  elim3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  elim4.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  elim4.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  vic1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  vic1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  vic2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/legacy]
   combo_celeste_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
   combo_crimson_1.ogg
@@ -911,103 +1375,115 @@ REFERENCED / BUNDLED ASSETS
     Via: Assets/Resources/NarratorLibrary.asset
   combo_radiance_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  consumed_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  consumed_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  consumed_3.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  contract_awaits_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  contract_complete_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  contract_complete_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  contract_fulfilled_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  contract_fulfilled_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  corrupted_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  corrupted_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  corrupted_3.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  corruption_spreads_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  corruption_spreads_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  corruption_spreads_3.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  corruption_spreads_4.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  death_currency_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  descent_begins_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  healed_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
   hierophant_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
   judgement_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  last_stands_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  last_stands_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  new_phase_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  no_souls_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  purified_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  soul_claimed_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
   soul_taken_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  souls_currency_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  souls_held_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  souls_held_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  stop_them_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  stop_them_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  stop_them_3.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  stop_them_4.ogg
     Via: Assets/Resources/NarratorLibrary.asset
   temperance_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  tiles_return_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
   time_stands_still_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  too_many_cards_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  too_many_cards_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  too_many_cards_3.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  turn_lost_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  vessel_broken_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  vessel_broken_2.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  weakest_leads_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  welcome_apostle_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  welcome_soulbind_1.ogg
-    Via: Assets/Resources/NarratorLibrary.asset
-  welcome_soulbind_2.ogg
     Via: Assets/Resources/NarratorLibrary.asset
   wheel_turns_1.ogg
     Via: Assets/Resources/NarratorLibrary.asset
-  your_turn_1.ogg
+
+[Assets/Audio/Narrator/Raspy/setup]
+  setup0.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup2.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  setup3.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/souls]
+  soul1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  souls1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  souls2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  souls2.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  souls3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  souls3.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/tiles and board]
+  tiles1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tiles2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tiles3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tiles4.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tiles4.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tiles5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tiles6.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  tiles6.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/title and lobby]
+  welcome.01.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome0.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome2.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome3.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome4.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome5.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  welcome5.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+
+[Assets/Audio/Narrator/Raspy/turn]
+  turn0.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn0.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn1.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn1.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn2.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn2.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn3.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn3.2.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn4.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn5.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn6.1.ogg
+    Via: Assets/Resources/NarratorLibrary.asset
+  turn6.2.ogg
     Via: Assets/Resources/NarratorLibrary.asset
 
 [Assets/Audio/SFX/Cards]
@@ -1079,6 +1555,8 @@ REFERENCED / BUNDLED ASSETS
     Via: Assets/Resources/SoundLibrary.asset
   placeholder_heal.wav
     Via: Assets/Resources/SoundLibrary.asset
+  placeholder_hit_crunch.wav
+    Via: Assets/Resources/SoundLibrary.asset
   placeholder_move.wav
     Via: Assets/Resources/SoundLibrary.asset
   placeholder_purify.wav
@@ -1092,6 +1570,18 @@ REFERENCED / BUNDLED ASSETS
   placeholder_turn_start.wav
     Via: Assets/Resources/SoundLibrary.asset
   placeholder_victory.wav
+    Via: Assets/Resources/SoundLibrary.asset
+
+[Assets/Audio/SFX/UI]
+  ui_click.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  ui_hover.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  ui_not_allowed.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  ui_popup_close.wav
+    Via: Assets/Resources/SoundLibrary.asset
+  ui_popup_open.wav
     Via: Assets/Resources/SoundLibrary.asset
 
 [Assets/Prefabs/Board]
@@ -1113,34 +1603,18 @@ REFERENCED / BUNDLED ASSETS
 [Assets/Resources]
   .gitkeep
     Via: build/project settings or Resources root
+  ArcanaEffects.png
+    Via: build/project settings or Resources root
   AvatarSkin.asset
     Via: build/project settings or Resources root
   CardArtLibrary.asset
-    Via: build/project settings or Resources root
+    Via: Assets/Prefabs/Cards/CardView.prefab
   CardFaceUi.shader
     Via: build/project settings or Resources root
   CardGloss.shader
     Via: build/project settings or Resources root
   Credits.txt
     Via: build/project settings or Resources root
-
-[Assets/Resources/Fonts]
-  Inter-Bold.ttf
-    Via: build/project settings or Resources root
-  Inter-OFL.txt
-    Via: build/project settings or Resources root
-  Inter-Regular.ttf
-    Via: build/project settings or Resources root
-  Inter-SemiBold.ttf
-    Via: build/project settings or Resources root
-  Montserrat-Bold.ttf
-    Via: build/project settings or Resources root
-  Montserrat-ExtraBold.ttf
-    Via: build/project settings or Resources root
-  Montserrat-OFL.txt
-    Via: build/project settings or Resources root
-
-[Assets/Resources]
   FxLibrary.asset
     Via: build/project settings or Resources root
   IslandMaterial.mat
@@ -1152,6 +1626,108 @@ REFERENCED / BUNDLED ASSETS
   SoundLibrary.asset
     Via: build/project settings or Resources root
   TimeStopWave.shader
+    Via: build/project settings or Resources root
+  UiSkin.asset
+    Via: build/project settings or Resources root
+
+[Assets/Resources/Fonts]
+  Inter-Bold.ttf
+    Via: build/project settings or Resources root
+  Inter-OFL.txt
+    Via: build/project settings or Resources root
+  Inter-Regular.ttf
+    Via: build/project settings or Resources root
+  Inter-SemiBold.ttf
+    Via: build/project settings or Resources root
+  Montserrat-OFL.txt
+    Via: build/project settings or Resources root
+  PlayfairDisplaySC-Bold.ttf
+    Via: build/project settings or Resources root
+  PlayfairDisplaySC-OFL.txt
+    Via: build/project settings or Resources root
+  PlayfairDisplaySC-Regular.ttf
+    Via: build/project settings or Resources root
+  Silkscreen-Bold.ttf
+    Via: build/project settings or Resources root
+  Silkscreen-OFL.txt
+    Via: build/project settings or Resources root
+  Silkscreen-Regular.ttf
+    Via: build/project settings or Resources root
+
+[Assets/Resources/ProfilePortraits]
+  apostle.png
+    Via: build/project settings or Resources root
+  apostle_blue.png
+    Via: build/project settings or Resources root
+  apostle_corrupted.png
+    Via: build/project settings or Resources root
+  apostle_gold.png
+    Via: build/project settings or Resources root
+  apostle_green.png
+    Via: build/project settings or Resources root
+  apostle_orange.png
+    Via: build/project settings or Resources root
+  apostle_red.png
+    Via: build/project settings or Resources root
+  apostle_severe.png
+    Via: build/project settings or Resources root
+  apostle_violet.png
+    Via: build/project settings or Resources root
+  card_death.png
+    Via: build/project settings or Resources root
+  card_devil.png
+    Via: build/project settings or Resources root
+  card_empress.png
+    Via: build/project settings or Resources root
+  card_hanged_man.png
+    Via: build/project settings or Resources root
+  card_hermit.png
+    Via: build/project settings or Resources root
+  card_high_priestess.png
+    Via: build/project settings or Resources root
+  card_judgement.png
+    Via: build/project settings or Resources root
+  card_justice.png
+    Via: build/project settings or Resources root
+  card_moon.png
+    Via: build/project settings or Resources root
+  card_strength.png
+    Via: build/project settings or Resources root
+  card_temperance.png
+    Via: build/project settings or Resources root
+  card_the_chariot.png
+    Via: build/project settings or Resources root
+  card_the_emperor.png
+    Via: build/project settings or Resources root
+  card_the_fool.png
+    Via: build/project settings or Resources root
+  card_the_hierophant.png
+    Via: build/project settings or Resources root
+  card_the_lovers.png
+    Via: build/project settings or Resources root
+  card_the_magician.png
+    Via: build/project settings or Resources root
+  card_the_star.png
+    Via: build/project settings or Resources root
+  card_the_sun.png
+    Via: build/project settings or Resources root
+  card_the_tower.png
+    Via: build/project settings or Resources root
+  card_the_world.png
+    Via: build/project settings or Resources root
+  card_wheel_of_fortune.png
+    Via: build/project settings or Resources root
+
+[Assets/Resources/Shaders]
+  AvatarSeatTint.shader
+    Via: build/project settings or Resources root
+  AvatarSeatTintUI.shader
+    Via: build/project settings or Resources root
+  InkDissolveUI.shader
+    Via: build/project settings or Resources root
+  MenuLavaShimmerUI.shader
+    Via: build/project settings or Resources root
+  SpriteAdditive.shader
     Via: build/project settings or Resources root
 
 [Assets/Resources/TurnIcons]
@@ -1166,10 +1742,6 @@ REFERENCED / BUNDLED ASSETS
   gold.png
     Via: build/project settings or Resources root
   violet.png
-    Via: build/project settings or Resources root
-
-[Assets/Resources]
-  UiSkin.asset
     Via: build/project settings or Resources root
 
 [Assets/Scenes]
@@ -1202,25 +1774,23 @@ REFERENCED / BUNDLED ASSETS
   LiberationSans SDF - Drop Shadow.mat
     Via: build/project settings or Resources root
   LiberationSans SDF - Fallback.asset
-    Via: build/project settings or Resources root
+    Via: Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset
   LiberationSans SDF - Outline.mat
     Via: build/project settings or Resources root
   LiberationSans SDF.asset
-    Via: build/project settings or Resources root
+    Via: Assets/Prefabs/Cards/CardView.prefab; Assets/Prefabs/UI/ApostlePanel.prefab; Assets/Scenes/SampleScene.unity; Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Drop Shadow.mat; Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Outline.mat; Assets/TextMesh Pro/Resources/TMP Settings.asset
 
 [Assets/TextMesh Pro/Resources]
   LineBreaking Following Characters.txt
-    Via: build/project settings or Resources root
+    Via: Assets/TextMesh Pro/Resources/TMP Settings.asset
   LineBreaking Leading Characters.txt
+    Via: Assets/TextMesh Pro/Resources/TMP Settings.asset
+  TMP Settings.asset
     Via: build/project settings or Resources root
 
 [Assets/TextMesh Pro/Resources/Style Sheets]
   Default Style Sheet.asset
-    Via: build/project settings or Resources root
-
-[Assets/TextMesh Pro/Resources]
-  TMP Settings.asset
-    Via: build/project settings or Resources root
+    Via: Assets/TextMesh Pro/Resources/TMP Settings.asset
 
 [Assets/TextMesh Pro/Shaders]
   TMP_SDF-Mobile.shader
@@ -1242,21 +1812,6 @@ Assets/Art/Animations/MainMenuBackground/_README.txt
 Assets/Art/Animations/UI/_README.txt
 Assets/Art/Animations/_README.txt
 Assets/Art/Credits/_README.txt
-Assets/Art/Map/Edgeborder/textures/Rock_10_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_11_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_12_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_13_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_14_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_15_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_1_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_2_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_3_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_4_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_5_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_6_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_7_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_8_pbr_pbr_normal.png
-Assets/Art/Map/Edgeborder/textures/Rock_9_pbr_pbr_normal.png
 Assets/Art/Sprites/Cards/.gitkeep
 Assets/Art/Sprites/Elements/.gitkeep
 Assets/Art/Sprites/UI/.gitkeep
@@ -1274,7 +1829,6 @@ Assets/Audio/_README.txt
 Assets/DefaultNetworkPrefabs.asset
 Assets/Prefabs/Board/.gitkeep
 Assets/Prefabs/Cards/.gitkeep
-Assets/Prefabs/Cards/CardVisual.prefab
 Assets/Prefabs/Entities/.gitkeep
 Assets/Prefabs/UI/.gitkeep
 Assets/ScriptableObjects/.gitkeep
@@ -1633,3 +2187,203 @@ Assets/Audio/SFX/raspy/welcome/welcome1 v1.m4a
   -> Assets/Audio/SFX/raspy/welcome/welcome1_v1.m4a
 Assets/Audio/SFX/raspy/welcome/welcome1 v2.m4a
   -> Assets/Audio/SFX/raspy/welcome/welcome1_v2.m4a
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_00.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_left/severe_attack_left_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_01.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_left/severe_attack_left_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_02.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_left/severe_attack_left_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_03.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_left/severe_attack_left_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_04.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_left/severe_attack_left_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-left/severe_corrupted_attack_left_05.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_left/severe_attack_left_05.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_00.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_right/severe_attack_right_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_01.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_right/severe_attack_right_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_02.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_right/severe_attack_right_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_03.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_right/severe_attack_right_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_04.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_right/severe_attack_right_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_attack-right/severe_corrupted_attack_right_05.png
+  -> Assets/Art/Avatar/SevereCorrupted/attack_right/severe_attack_right_05.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_00.png
+  -> Assets/Art/Avatar/SevereCorrupted/damaged_left/severe_damaged_left_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_01.png
+  -> Assets/Art/Avatar/SevereCorrupted/damaged_left/severe_damaged_left_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_02.png
+  -> Assets/Art/Avatar/SevereCorrupted/damaged_left/severe_damaged_left_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_03.png
+  -> Assets/Art/Avatar/SevereCorrupted/damaged_left/severe_damaged_left_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_damaged-left/severe_corrupted_damaged_left_04.png
+  -> Assets/Art/Avatar/SevereCorrupted/damaged_left/severe_damaged_left_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_00.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_down/severe_walk_down_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_01.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_down/severe_walk_down_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_02.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_down/severe_walk_down_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_03.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_down/severe_walk_down_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_04.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_down/severe_walk_down_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-down/severe_corrupted_walk_down_05.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_down/severe_walk_down_05.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_00.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_left/severe_walk_left_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_01.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_left/severe_walk_left_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_02.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_left/severe_walk_left_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_03.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_left/severe_walk_left_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_04.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_left/severe_walk_left_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-left/severe_corrupted_walk_left_05.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_left/severe_walk_left_05.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-right/walk_right_00.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_right/severe_walk_right_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-right/walk_right_01.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_right/severe_walk_right_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-right/walk_right_02.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_right/severe_walk_right_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-right/walk_right_03.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_right/severe_walk_right_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-right/walk_right_04.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_right/severe_walk_right_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-right/walk_right_05.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_right/severe_walk_right_05.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_00.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_up/severe_walk_up_00.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_01.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_up/severe_walk_up_01.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_02.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_up/severe_walk_up_02.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_03.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_up/severe_walk_up_03.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_04.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_up/severe_walk_up_04.png
+Assets/Art/Avatar/SevereCorrupted/10+corr_walk-up/severe_corrupted_walk_up_05.png
+  -> Assets/Art/Avatar/SevereCorrupted/walk_up/severe_walk_up_05.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_00.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_00.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_01.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_01.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_02.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_02.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_03.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_03.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_04.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_04.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_05.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_05.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_06.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_06.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_07.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_07.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_08.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_08.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_09.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_09.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_10.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_10.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_11.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_11.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_12.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_12.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_13.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_13.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_14.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_14.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_15.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_15.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_16.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_16.png
+Assets/Art/Avatar/SevereCorrupted/idle_left_no color/idle_left_17.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_left/severe_idle_left_17.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_00.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_00.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_01.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_01.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_02.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_02.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_03.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_03.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_04.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_04.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_05.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_05.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_06.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_06.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_07.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_07.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_08.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_08.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_09.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_09.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_10.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_10.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_11.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_11.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_12.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_12.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_13.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_13.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_14.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_14.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_15.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_15.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_16.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_16.png
+Assets/Art/Avatar/SevereCorrupted/idle_right_no color/idle_right_17.png
+  -> Assets/Art/Avatar/SevereCorrupted/idle_right/severe_idle_right_17.png
+Assets/Audio/Narrator/Normal/ascension_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/ascension_1.ogg
+Assets/Audio/Narrator/Normal/combo_celeste_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/combo_celeste_1.ogg
+Assets/Audio/Narrator/Normal/combo_crimson_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/combo_crimson_1.ogg
+Assets/Audio/Narrator/Normal/combo_nocturne_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/combo_nocturne_1.ogg
+Assets/Audio/Narrator/Normal/combo_radiance_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/combo_radiance_1.ogg
+Assets/Audio/Narrator/Normal/corrupted_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/corrupted_1.ogg
+Assets/Audio/Narrator/Normal/hierophant_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/hierophant_1.ogg
+Assets/Audio/Narrator/Normal/high_priestess_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/high_priestess_1.ogg
+Assets/Audio/Narrator/Normal/judgement_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/judgement_1.ogg
+Assets/Audio/Narrator/Normal/soul_taken_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/soul_taken_1.ogg
+Assets/Audio/Narrator/Normal/temperance_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/temperance_1.ogg
+Assets/Audio/Narrator/Normal/time_stands_still_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/time_stands_still_1.ogg
+Assets/Audio/Narrator/Normal/wheel_turns_1.ogg
+  -> Assets/Audio/Narrator/Normal/legacy/wheel_turns_1.ogg
+Assets/Audio/Narrator/Raspy/combo_celeste_1.ogg
+  -> Assets/Audio/Narrator/Raspy/legacy/combo_celeste_1.ogg
+Assets/Audio/Narrator/Raspy/combo_crimson_1.ogg
+  -> Assets/Audio/Narrator/Raspy/legacy/combo_crimson_1.ogg
+Assets/Audio/Narrator/Raspy/combo_nocturne_1.ogg
+  -> Assets/Audio/Narrator/Raspy/legacy/combo_nocturne_1.ogg
+Assets/Audio/Narrator/Raspy/combo_radiance_1.ogg
+  -> Assets/Audio/Narrator/Raspy/legacy/combo_radiance_1.ogg
+Assets/Audio/Narrator/Raspy/hierophant_1.ogg
+  -> Assets/Audio/Narrator/Raspy/legacy/hierophant_1.ogg
+Assets/Audio/Narrator/Raspy/judgement_1.ogg
+  -> Assets/Audio/Narrator/Raspy/legacy/judgement_1.ogg
+Assets/Audio/Narrator/Raspy/soul_taken_1.ogg
+  -> Assets/Audio/Narrator/Raspy/legacy/soul_taken_1.ogg
+Assets/Audio/Narrator/Raspy/temperance_1.ogg
+  -> Assets/Audio/Narrator/Raspy/legacy/temperance_1.ogg
+Assets/Audio/Narrator/Raspy/time_stands_still_1.ogg
+  -> Assets/Audio/Narrator/Raspy/legacy/time_stands_still_1.ogg
+Assets/Audio/Narrator/Raspy/wheel_turns_1.ogg
+  -> Assets/Audio/Narrator/Raspy/legacy/wheel_turns_1.ogg

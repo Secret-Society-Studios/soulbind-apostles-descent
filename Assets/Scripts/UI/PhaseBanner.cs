@@ -45,6 +45,8 @@ namespace SoulBind.UI
         private MatchController _controller;
         private Match _seenMatch;
         private int _lastPhase;
+        private float _medallionX;     // 0, or beside the ribbon in the tutorial (the coach card is above)
+        private float _medallionBaseY = MedallionY;
         private bool _active;
         private float _elapsed;
 
@@ -69,11 +71,20 @@ namespace SoulBind.UI
             // Top-centre, where MatchOverlay's common banner sits: the root's centre is that banner's centre.
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, -(CommonBannerTop + BandHeight / 2f));
+            // In the tutorial the coach card sits at the top, so the band starts below it and the medallion
+            // moves beside the ribbon instead of above it (above, it would climb back under the card).
+            bool tutorial = controller != null && controller.IsTutorial;
+            float top = tutorial ? TutorialGuide.BannerTop : CommonBannerTop;
+            rect.anchoredPosition = new Vector2(0f, -(top + BandHeight / 2f));
             rect.sizeDelta = new Vector2(BandWidth + TailWidth * 2f, BandHeight);
 
             PhaseBanner banner = go.AddComponent<PhaseBanner>();
             banner._controller = controller;
+            if (tutorial)
+            {
+                banner._medallionX = -(BandWidth / 2f + TailWidth + MedallionSize / 2f + 6f);
+                banner._medallionBaseY = RibbonY;
+            }
             banner.Build(rect);
             if (controller != null)
                 controller.StateChanged += banner.Refresh;
@@ -169,7 +180,7 @@ namespace SoulBind.UI
                 ? Mathf.Lerp(0.6f, 1.1f, MotionStyle.Out(m / 0.6f))
                 : Mathf.Lerp(1.1f, 1f, MotionStyle.InOut((m - 0.6f) / 0.4f));
             _medallion.localScale = new Vector3(scale, scale, 1f);
-            _medallion.anchoredPosition = new Vector2(0f, MedallionY + DropDistance * (1f - MotionStyle.Out(m)));
+            _medallion.anchoredPosition = new Vector2(_medallionX, _medallionBaseY + DropDistance * (1f - MotionStyle.Out(m)));
             _medallionGroup.alpha = Mathf.Clamp01(m * 1.5f);
 
             // Ribbon: unfurls from the centre a moment after the medallion.
@@ -313,7 +324,7 @@ namespace SoulBind.UI
             _medallion = CreateRect("Medallion", visual);
             _medallion.anchorMin = _medallion.anchorMax = new Vector2(0.5f, 0.5f);
             _medallion.pivot = new Vector2(0.5f, 0.5f);
-            _medallion.anchoredPosition = new Vector2(0f, MedallionY);
+            _medallion.anchoredPosition = new Vector2(_medallionX, _medallionBaseY);
             _medallion.sizeDelta = new Vector2(MedallionSize, MedallionSize);
             _medallionGroup = _medallion.gameObject.AddComponent<CanvasGroup>();
             _medallionGroup.blocksRaycasts = false;

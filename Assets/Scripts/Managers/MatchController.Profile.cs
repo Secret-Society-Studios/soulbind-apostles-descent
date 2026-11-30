@@ -5,7 +5,7 @@ using SoulBind.Utility;
 namespace SoulBind.Managers
 {
     // Profile stats: counts what this screen's player does in a match and saves it to their
-    // profile (PlayerProfile) when the match ends. The tutorial and pass-and-play don't count.
+    // profile (PlayerProfile) when the match ends. The tutorial doesn't count.
     public sealed partial class MatchController
     {
         // ---------- Profile stats ----------
@@ -24,16 +24,15 @@ namespace SoulBind.Managers
         private bool CountsForProfile =>
             CurrentMatch != null
             && !IsTutorial
-            && (botsPlayOthers || IsOnline)
             && !CurrentMatch.IsOver
             && MatchCommands.GetActorId(CurrentMatch) == localApostleId;
 
         /// <summary>
-        /// True when this match is recorded in the profile (not the tutorial, not pass-and-play). The result card
+        /// True when this match is recorded in the profile (not the tutorial). The result card
         /// only shows the win/streak strip then, since otherwise nothing was saved.
         /// </summary>
         public bool MatchCountsForProfile =>
-            CurrentMatch != null && !IsTutorial && (botsPlayOthers || IsOnline);
+            CurrentMatch != null && !IsTutorial;
 
         /// <summary>
         /// Cards this screen's player played in the current match (plays taken back are not counted). Read-only,
@@ -102,7 +101,7 @@ namespace SoulBind.Managers
         // Called on every state change: saves the match to the profile once, when it ends.
         private void SaveProfileIfOver()
         {
-            if (CurrentMatch == null || IsTutorial || !(botsPlayOthers || IsOnline))
+            if (CurrentMatch == null || IsTutorial)
                 return;
             if (!CurrentMatch.IsOver)
             {
@@ -125,10 +124,10 @@ namespace SoulBind.Managers
 
         // Leaving a live match (Leave Match, or closing the app) counts as a loss, so quitting a losing game
         // can't dodge the record. Sharing _profileSaved with SaveProfileIfOver means a match is never counted
-        // twice, whichever of the two happens first. The tutorial and pass-and-play still don't count.
+        // twice, whichever of the two happens first. The tutorial still doesn't count.
         public void RecordAbandon()
         {
-            if (CurrentMatch == null || CurrentMatch.IsOver || IsTutorial || !(botsPlayOthers || IsOnline))
+            if (CurrentMatch == null || CurrentMatch.IsOver || IsTutorial)
                 return;
             SyncProfileMatch();
             if (_profileSaved)

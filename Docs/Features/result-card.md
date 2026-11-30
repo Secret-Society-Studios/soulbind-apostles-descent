@@ -32,7 +32,7 @@ will play before it later.
 - **Portrait ring in the winner's seat colour**, not fixed red, so it fits every seat.
 - **Title shadow is a second label**, because a uGUI `Shadow` does nothing on TMP text.
 - **Profile numbers include this match:** `SaveProfileIfOver` runs before the card appears (at least 1.2 s).
-- "You win" wording needs `BotsPlayOthers`; online sets it true, so online winners also see "YOU ASCENDED".
+- "You win" wording applies whenever the viewer wins, offline or online (the old `BotsPlayOthers` check went with Pass & Play on 2026-11-30).
 
 ## Hook for the cinematic
 

@@ -50,6 +50,7 @@ namespace SoulBind.UI
         private readonly Vector3[] _corners = new Vector3[4];
         private Camera _camera;
         private int _lastCount = -1;
+        private RectTransform _emptySlot;
 
         // The card back art goes on the template first thing, so every copy made later (the stack,
         // flying cards, the opponents' hands) shows it.
@@ -88,6 +89,7 @@ namespace SoulBind.UI
                 visuals.blocksRaycasts = false;
                 return;
             }
+            BuildEmptySlot();
             for (int i = 0; i < maxLayers; i++)
                 _layers.Add(CreateLayer(i));
             Refresh();
@@ -121,7 +123,10 @@ namespace SoulBind.UI
         private void ApplyBackArt()
         {
             if (cardBackSprite == null)
+            {
+                RestylePlaceholderBack();
                 return;
+            }
 
             Image back = cardBackTemplate.GetComponent<Image>();
             if (back != null)
@@ -137,6 +142,71 @@ namespace SoulBind.UI
             if (back != null)
                 back.color = Color.clear;
             CardBody.Create(cardBackTemplate, cardBackTemplate.childCount).Show(cardBackSprite);
+        }
+
+        // The scene's placeholder back is a flat yellow box. Recolouring it with the skin colours makes the
+        // stack read as a pile of dark cards with a gold edge (the layers peek out below the top one).
+        private void RestylePlaceholderBack()
+        {
+            Image frame = cardBackTemplate.GetComponent<Image>();
+            if (frame != null)
+                frame.color = UiKit.GoldLine;
+            Transform inner = cardBackTemplate.Find("Inner");
+            if (inner != null && inner.TryGetComponent(out Image innerImage))
+                innerImage.color = UiKit.Inset;
+            Transform emblem = cardBackTemplate.Find("Inner/Emblem");
+            if (emblem != null && emblem.TryGetComponent(out Image emblemImage))
+                emblemImage.color = new Color(UiKit.Gold.r, UiKit.Gold.g, UiKit.Gold.b, 0.45f);
+            Transform title = cardBackTemplate.Find("Inner/Title");
+            if (title != null && title.TryGetComponent(out TMP_Text titleText))
+            {
+                titleText.color = UiKit.Gold;
+                titleText.fontSize = UiKit.HudReadable(26f);
+            }
+        }
+
+        // The empty draw pile reads like the discard pile's slot: a dark card-shaped well with a gold edge,
+        // a ghost card back and a label. The scene's own slot is a flat grey box with a long sentence.
+        private void BuildEmptySlot()
+        {
+            Graphic oldFill = slot.GetComponent<Graphic>();
+            if (oldFill != null)
+                oldFill.enabled = false;
+            Outline oldOutline = slot.GetComponent<Outline>();
+            if (oldOutline != null)
+                oldOutline.enabled = false;
+
+            _emptySlot = UiKit.Stretch(UiKit.Box(slot, "Empty Draw Slot", UiKit.ChipBgSolid, Color.clear, 12f));
+            _emptySlot.SetAsFirstSibling();
+            _emptySlot.GetComponent<Image>().raycastTarget = false;
+            UiKit.AddBorder(_emptySlot, UiKit.GoldLine, 12f, 3f);
+
+            // A face-down card outline with a diamond, standing for the card back.
+            RectTransform card = UiKit.Box(_emptySlot, "Card Back Outline", UiKit.Inset, UiKit.GoldLine, 6f, 2f);
+            card.sizeDelta = new Vector2(70f, 98f);
+            card.anchoredPosition = new Vector2(0f, 26f);
+            card.GetComponent<Image>().raycastTarget = false;
+            RectTransform diamond = UiKit.Box(card, "Diamond", Color.clear, UiKit.GoldLine, 2f, 2f);
+            diamond.sizeDelta = new Vector2(26f, 26f);
+            diamond.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            diamond.GetComponent<Image>().raycastTarget = false;
+
+            if (emptyText == null)
+                emptyText = UiKit.Label(_emptySlot, "Label", "Draw pile", UiKit.HudReadable(22f), UiKit.InterSemiBold, UiKit.Gold);
+            RectTransform label = emptyText.rectTransform;
+            label.SetParent(_emptySlot, false);
+            label.anchorMin = label.anchorMax = label.pivot = new Vector2(0.5f, 0.5f);
+            label.sizeDelta = new Vector2(176f, 60f);
+            label.anchoredPosition = new Vector2(0f, -52f);
+            emptyText.textWrappingMode = TextWrappingModes.Normal;
+            emptyText.enableAutoSizing = true;
+            emptyText.fontSizeMin = 18f;
+            emptyText.fontSizeMax = UiKit.HudReadable(22f);
+            emptyText.color = UiKit.Gold;
+            emptyText.alignment = TextAlignmentOptions.Center;
+            emptyText.raycastTarget = false;
+            // Short on purpose: the shuffle explanation is in How to Play.
+            emptyText.text = "Draw pile\nEmpty";
         }
 
         // Lies flat on the mat, in its left corner beside the board.
@@ -223,7 +293,9 @@ namespace SoulBind.UI
                 _layers[shown - 1].localScale = Vector3.one * drawLift;
             _lastCount = count;
 
-            if (emptyText != null)
+            if (_emptySlot != null)
+                _emptySlot.gameObject.SetActive(count == 0);
+            else if (emptyText != null)
                 emptyText.gameObject.SetActive(count == 0);
             if (countText != null)
                 countText.text = count == 0 ? string.Empty : count.ToString();

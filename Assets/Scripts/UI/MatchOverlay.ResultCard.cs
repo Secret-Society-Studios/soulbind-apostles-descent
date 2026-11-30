@@ -59,6 +59,7 @@ namespace SoulBind.UI
         private readonly TMP_Text[] _rowRank = new TMP_Text[GameConstants.MaxPlayers];
         private readonly TMP_Text[] _rowName = new TMP_Text[GameConstants.MaxPlayers];
         private readonly TMP_Text[] _rowStatus = new TMP_Text[GameConstants.MaxPlayers];
+        private readonly TMP_Text[] _rowSouls = new TMP_Text[GameConstants.MaxPlayers];
 
         private GameObject _viewBoardButton;
 
@@ -268,15 +269,19 @@ namespace SoulBind.UI
                     10f, 0f, 22f, StandingH, 0f);
                 _rowSeat[i] = Plate(row, "Seat", Color.white, 36f, (StandingH - 12f) / 2f, 12f, 12f);
                 _rowName[i] = ResultText(row, "Name", 15f, UiKit.Inter, UiKit.Text, TextAlignmentOptions.Left,
-                    58f, 0f, 220f, StandingH, 0f);
+                    58f, 0f, 224f, StandingH, 0f);
+                // Fixed right-aligned columns (status, then souls) so every row lines up whatever the text.
                 _rowStatus[i] = ResultText(row, "Status", 14f, UiKit.Inter, UiKit.Soft, TextAlignmentOptions.Right,
-                    278f, 0f, 220f, StandingH, 0f);
+                    290f, 0f, 112f, StandingH, 0f);
+                _rowSouls[i] = ResultText(row, "Souls", 14f, UiKit.Inter, UiKit.Soft, TextAlignmentOptions.Right,
+                    406f, 0f, 92f, StandingH, 0f);
                 _rowRoot[i] = row;
                 row.gameObject.SetActive(false);
             }
         }
 
         // ---------- Filling (each time a match ends) ----------
+
 
         // Puts this match's result on the card and lays it out. Title and subtitle come from ShowEndScreen so the
         // wording rules stay in one place.
@@ -410,9 +415,11 @@ namespace SoulBind.UI
                 }
                 else
                 {
-                    _rowStatus[i].text = $"{apostle.Vessel} HP  {apostle.Souls} SOULS";
+                    _rowStatus[i].text = $"{apostle.Vessel} HP";
                     _rowStatus[i].color = UiKit.Soft;
                 }
+                _rowSouls[i].text = $"{apostle.Souls} SOULS";
+                _rowSouls[i].color = apostle.IsEliminated && !isWinner ? UiKit.Muted : UiKit.Soft;
             }
             return count;
         }
@@ -436,7 +443,8 @@ namespace SoulBind.UI
         private void LayoutResultCard(bool hasWinner, int rows, bool hasProfile)
         {
             float standingsH = rows * StandingPitch;
-            const float titleH = 50f, subtitleH = 38f, profileH = 22f;
+            const float titleH = 50f, profileH = 22f;
+            float subtitleH = 38f;
             float total = titleH + subtitleH + (hasWinner ? WinnerRowH : 0f) + TileH + standingsH
                 + (hasProfile ? profileH : 0f);
             int items = 4 + (hasWinner ? 1 : 0) + (hasProfile ? 1 : 0);

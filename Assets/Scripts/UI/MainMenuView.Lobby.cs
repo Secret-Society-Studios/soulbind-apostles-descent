@@ -26,6 +26,7 @@ namespace SoulBind.UI
             public Image RingBorder;
             public Image Portrait;
             public TMP_Text Initial;
+            public Image Disc;
             public TMP_Text Name;
             public TMP_Text Role;
             public Image TagFill;
@@ -117,7 +118,6 @@ namespace SoulBind.UI
                 return;
             int min = Mathf.Max(2, session != null ? session.PlayerCount : 1);
             _players = Mathf.Clamp(_players + delta, min, GameConstants.MaxPlayers);
-            ShowPlayers();
             if (session != null && session.IsHost)
                 session.SetSeatCount(_players);
             _nextLobbyRead = 0f;
@@ -157,8 +157,7 @@ namespace SoulBind.UI
             if (session.IsHost && !session.IsStarting && _players < joined)
             {
                 _players = Mathf.Min(joined, GameConstants.MaxPlayers);
-                ShowPlayers();
-                session.SetSeatCount(_players);
+                    session.SetSeatCount(_players);
             }
             // Players who joined learn the seat count from the host's room settings.
             int seats = session.IsHost ? _players : Mathf.Max(joined, session.SeatCount);
@@ -224,7 +223,7 @@ namespace SoulBind.UI
             // Between the host's ‹ › buttons, or at the right edge like the other rows.
             _lobbyApostles.alignment = host ? TextAlignmentOptions.Center : TextAlignmentOptions.Right;
             if (host)
-                Kit.At(_lobbyApostles.rectTransform, 230f, 66f, 44f, 30f);
+                Kit.At(_lobbyApostles.rectTransform, 226f, 58f, 30f, 48f);
             else
                 Kit.At(_lobbyApostles.rectTransform, 154f, 70f, 150f, 22f);
             _lobbyBots.text = bots == 0 ? "None" : $"{bots} (open seats)";
@@ -269,12 +268,16 @@ namespace SoulBind.UI
                 portrait = skin.GetApostlePortrait(_seatColors[index]);
             card.Portrait.sprite = portrait;
             card.Portrait.enabled = portrait != null;
-            card.Initial.gameObject.SetActive(!open && portrait == null);
-            card.Initial.color = colour; // on the dark well now, so it takes the seat colour to stay readable
+            // No portrait: the seat-colour disc with the seat number. An open seat's disc is dimmed so it reads as empty.
+            bool disc = portrait == null;
+            card.Disc.gameObject.SetActive(disc);
+            colour.a = open ? 0.45f : 1f;
+            card.Disc.color = colour;
+            card.Initial.text = (index + 1).ToString();
+            card.Initial.color = Kit.Background;
 
             if (open)
             {
-                card.Initial.text = string.Empty;
                 card.Name.text = "Open seat";
                 card.Role.text = $"Apostle {index + 1} · waiting for a player";
                 ShowTag(card, "BOT", Kit.OpenFill, Kit.Muted);
@@ -283,7 +286,6 @@ namespace SoulBind.UI
 
             OnlineSession.RoomPlayer player = _roomPlayers[index];
             string name = player.Name.Length > 0 ? player.Name : $"Apostle {index + 1}";
-            card.Initial.text = name.Substring(0, 1).ToUpperInvariant();
             card.Name.text = name;
             string role = $"Apostle {index + 1}";
             if (player.IsHost)
@@ -354,6 +356,8 @@ namespace SoulBind.UI
             Kit.At(_seatsTaken.rectTransform, 724f, 46f, 500f, 30f);
             _seatsHint = Kit.Label(frame, "SeatsHint", "", Kit.Readable(13f), Kit.Inter, Kit.Muted, TextAlignmentOptions.Right);
             Kit.At(_seatsHint.rectTransform, 664f, 80f, 560f, 28f);
+            _seatsHint.textWrappingMode = TextWrappingModes.NoWrap;
+            _seatsHint.overflowMode = TextOverflowModes.Ellipsis;
 
             // Seats: two columns, three rows.
             for (int i = 0; i < _seatCards.Length; i++)
@@ -449,18 +453,23 @@ namespace SoulBind.UI
             card.Portrait = portrait.gameObject.AddComponent<UnityEngine.UI.Image>();
             card.Portrait.preserveAspect = true;
             card.Portrait.raycastTarget = false;
-            card.Initial = Kit.Label(ring, "Initial", "", 26f, Kit.Display, Kit.Background);
+            // No portrait: a disc in the seat's colour with the seat number on it (never a bare white shape).
+            RectTransform disc = Kit.Circle(ring, "Disc", 48f, Color.white, Color.clear, 0f);
+            Kit.At(disc, 8f, 8f, 48f, 48f);
+            card.Disc = disc.GetComponent<Image>();
+            card.Disc.raycastTarget = false;
+            card.Initial = Kit.Label(disc, "Initial", "", 26f, Kit.Display, Kit.Background);
             Kit.Stretch(card.Initial.rectTransform);
 
             card.Name = Kit.Label(rect, "Name", "", 18f, Kit.InterBold, Kit.Text, TextAlignmentOptions.Left);
-            Kit.At(card.Name.rectTransform, 104f, 42f, 165f, 26f);
+            Kit.At(card.Name.rectTransform, 104f, 39f, 165f, 30f);
             card.Name.textWrappingMode = TextWrappingModes.NoWrap;
             card.Name.overflowMode = TextOverflowModes.Ellipsis;
             card.Role = Kit.Label(rect, "Role", "", Kit.Readable(13f), Kit.Inter, Kit.Muted, TextAlignmentOptions.Left);
-            Kit.At(card.Role.rectTransform, 104f, 72f, 270f, 56f);
+            Kit.At(card.Role.rectTransform, 104f, 84f, 270f, 48f);
 
             RectTransform tag = Kit.Box(rect, "Tag", Kit.OpenFill, Color.clear, 6f);
-            Kit.At(tag, 275f, 40f, 100f, 30f);
+            Kit.At(tag, 275f, 28f, 100f, 48f); // 48 tall like the other touch-sized pieces; the card is 140 tall
             card.TagFill = tag.GetComponent<Image>();
             card.TagFill.raycastTarget = false;
             card.Tag = Kit.Label(tag, "Text", "", Kit.Readable(12f), Kit.InterBold, Kit.Muted);
@@ -486,10 +495,10 @@ namespace SoulBind.UI
             _lobbyStepper = stepper.gameObject;
             TMP_Text fewer = Kit.Button(stepper, "Fewer", "‹", Kit.ButtonStyle.Secondary, () => ChangeSeats(-1), 20f, 6f,
                 distinguishMenuStyles: true);
-            Kit.At((RectTransform)fewer.transform.parent, 200f, 66f, 30f, 30f);
+            Kit.At((RectTransform)fewer.transform.parent, 178f, 58f, 48f, 48f);
             TMP_Text more = Kit.Button(stepper, "More", "›", Kit.ButtonStyle.Secondary, () => ChangeSeats(1), 20f, 6f,
                 distinguishMenuStyles: true);
-            Kit.At((RectTransform)more.transform.parent, 274f, 66f, 30f, 30f);
+            Kit.At((RectTransform)more.transform.parent, 256f, 58f, 48f, 48f);
 
             _lobbyBots = InfoRow(panel, "Bots", 108f);
             _lobbyHost = InfoRow(panel, "Host", 142f);

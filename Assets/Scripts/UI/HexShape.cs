@@ -12,7 +12,9 @@ namespace SoulBind.UI
     public sealed class HexShape : MaskableGraphic
     {
         [SerializeField] private bool flatTop = true;
-        [SerializeField] private float depth;
+        // Named extrudeDepth because Graphic already has a "depth" member; the attribute keeps saved values.
+        [UnityEngine.Serialization.FormerlySerializedAs("depth")]
+        [SerializeField] private float extrudeDepth;
         [SerializeField] private Color sideColor = new Color(0f, 0f, 0f, 0.45f);
 
         /// <summary>True: a flat edge on top. False: a corner on top.</summary>
@@ -25,8 +27,8 @@ namespace SoulBind.UI
         /// <summary>How far the dark side edge shows under the top face, in pixels. 0 draws none.</summary>
         public float Depth
         {
-            get => depth;
-            set { depth = Mathf.Max(0f, value); SetVerticesDirty(); }
+            get => extrudeDepth;
+            set { extrudeDepth = Mathf.Max(0f, value); SetVerticesDirty(); }
         }
 
         /// <summary>The colour of the side edge.</summary>
@@ -40,7 +42,7 @@ namespace SoulBind.UI
         {
             vh.Clear();
             Rect rect = rectTransform.rect;
-            float d = Mathf.Min(depth, rect.height * 0.5f);
+            float d = Mathf.Min(extrudeDepth, rect.height * 0.5f);
             // The top face sits in the upper part of the rect, the side edge fills what is left below.
             Vector2 centre = new Vector2(rect.center.x, rect.center.y + d * 0.5f);
             float rx = rect.width * 0.5f;

@@ -112,6 +112,9 @@ namespace SoulBind.UI
             overlay._phaseBanner = PhaseBanner.Create(rect, controller);
             UiKit.OnTop(go, 110);
             controller.StateChanged += overlay.Refresh;
+            controller.TurnTimedOut += overlay.OnTurnTimedOut;
+            controller.SeatTakenByBot += overlay.OnSeatTakenByBot;
+            controller.SpawnPickTimedOut += overlay.OnSpawnPickTimedOut;
             overlay.Refresh();
             return overlay;
         }
@@ -122,8 +125,28 @@ namespace SoulBind.UI
             {
                 _controller.SetMenuPaused(false);
                 _controller.StateChanged -= Refresh;
+                _controller.TurnTimedOut -= OnTurnTimedOut;
+                _controller.SeatTakenByBot -= OnSeatTakenByBot;
+                _controller.SpawnPickTimedOut -= OnSpawnPickTimedOut;
             }
         }
+
+        // ---------- Timeouts and bot takeovers ----------
+
+        // A person's turn timer ran out: say so, or the auto-played cards look like a bug. Only the local
+        // player and, on the host, remote players raise this; the banner names whose turn it was.
+        private void OnTurnTimedOut(int apostleId, bool cardsResolved)
+        {
+            bool you = _controller != null && apostleId == _controller.ViewerId;
+            string text = you
+                ? (cardsResolved ? "Time's up! Your cards were played." : "Time's up!")
+                : (cardsResolved ? $"{Name(apostleId)} ran out of time. Their cards were played." : $"{Name(apostleId)} ran out of time.");
+            QueueBanner(text);
+        }
+
+        private void OnSeatTakenByBot(int seat) => QueueBanner($"{Name(seat)} left. A bot plays their seat.");
+
+        private void OnSpawnPickTimedOut() => QueueBanner("Time's up: a tile was picked for you.");
 
         // ---------- Noticing what happened ----------
 
@@ -353,7 +376,13 @@ namespace SoulBind.UI
         {
             // Remove the menu's full-screen raycast blocker without releasing its pause.
             _menu.SetActive(false);
-            _quitText.text = _controller != null && _controller.IsOnline ? "You will leave the online match and go back to the main menu." : "This match will end and you will go back to the main menu.";
+            string leaving = _controller != null && _controller.IsOnline
+                ? "You will leave the online match and go back to the main menu."
+                : "This match will end and you will go back to the main menu.";
+            // Leaving is recorded as a loss in the profile, so say so before the player confirms.
+            if (_controller != null && _controller.MatchCountsForProfile)
+                leaving += " This counts as a loss.";
+            _quitText.text = leaving;
             _quitConfirm.transform.SetAsLastSibling();
             _quitConfirm.SetActive(true);
         }
@@ -444,44 +473,31 @@ namespace SoulBind.UI
                 _guideText.text = string.Empty;
                 return;
             }
-            _guideWanted = _controller.IsChoosingSpawns && _controller.SpawnPickerId != 0;
-            if (!_guideWanted)
-                return;
-
-            int picker = _controller.SpawnPickerId;
-            if (_controller.IsLocalSpawnPick)
-            {
-                _guideTitle.text = "Choose your ground";
-                _guideText.text = _controller.BotsPlayOthers ? "Pick a highlighted tile on the edge of the board."
-                    : $"{Name(picker)}, pick a highlighted tile on the edge of the board.";
-            }
-            else
-            {
-                _guideTitle.text = Name(picker) + " is choosing";
-                _guideText.text = "Each Apostle picks a starting tile on the edge, in turn order.";
-            }
+            // Picking starting tiles shows no panel (removed on request, 2026-11-30): the highlighted
+            // edge tiles and the narrator's "choose your ground" line carry it.
+            _guideWanted = false;
         }
 
-        // Fades in and out, and breathes gently while it waits for a pick.
+        // Fades the online "waiting" panel in and out. Also says "choose your ground" when it is your pick,
+        // now that the pick itself shows no panel.
         private void UpdateGuide(float delta)
         {
             if (_guideGroup == null)
                 return;
-            bool show = _guideWanted && (_controller.IsWaitingForOnlineStart
-                || (!GameAudio.MusicFadingIn && !MatchCamera.IsIntroPlaying));
+            bool introDone = !GameAudio.MusicFadingIn && !MatchCamera.IsIntroPlaying;
+            int picker = _controller.SpawnPickerId;
+            if (introDone && _controller.IsChoosingSpawns && _controller.IsLocalSpawnPick && picker != _lastLocalGuidePicker)
+            {
+                _lastLocalGuidePicker = picker;
+                Narrator.Say(NarratorLine.ChooseGround);
+            }
+            bool show = _guideWanted && (_controller.IsWaitingForOnlineStart || introDone);
             float target = show ? 1f : 0f;
             float speed = delta / MotionStyle.Seconds(0.4f);
             _guideGroup.alpha = Mathf.MoveTowards(_guideGroup.alpha, target, speed);
             _guideGroup.gameObject.SetActive(_guideGroup.alpha > 0f || show);
             if (!show)
                 return;
-            int picker = _controller.SpawnPickerId;
-            if (_controller.IsLocalSpawnPick && picker != _lastLocalGuidePicker)
-            {
-                _lastLocalGuidePicker = picker;
-                _guideTime = 0f;
-                Narrator.Say(NarratorLine.ChooseGround);
-            }
             _guideTime += delta * Mathf.Max(0.1f, MotionStyle.Speed);
             float entrance = MotionStyle.Out(Mathf.Clamp01(_guideTime / 0.5f));
             _guideGroup.transform.localScale = new Vector3(Mathf.Lerp(0.85f, 1f, entrance), 1f, 1f);
@@ -568,7 +584,7 @@ namespace SoulBind.UI
             GameAudio.PlayMusic(endMusic, 1.5f);
             int viewer = _controller.ViewerId;
             int winner = match.WinnerId;
-            bool youWon = winner != 0 && winner == viewer && _controller.BotsPlayOthers;
+            bool youWon = winner != 0 && winner == viewer;
             if (sounds != null)
                 GameAudio.PlaySfx(winner != 0 && winner == viewer ? sounds.Victory : sounds.Defeat);
 
@@ -592,7 +608,7 @@ namespace SoulBind.UI
                     subtitle = "The last Apostles fell together. Nobody wins.";
                     break;
             }
-            if (!youWon && winner != 0 && _controller.BotsPlayOthers)
+            if (!youWon && winner != 0)
                 subtitle += "  You were defeated.";
 
             // The profile was saved on the state change that ended the match, so the card reads the new totals.
@@ -601,6 +617,11 @@ namespace SoulBind.UI
             _mainMenuButton.SetActive(SceneManager.GetActiveScene().buildIndex > 0);
             // Online, a new match starts from the room screen instead.
             _playAgainButton.SetActive(!_controller.IsOnline);
+            // After the tutorial a rematch would only repeat the lesson, so the button starts a real bot match.
+            Transform againLabel = _playAgainButton.transform.Find("Fill/Label");
+            TMP_Text againText = againLabel != null ? againLabel.GetComponent<TMP_Text>() : null;
+            if (againText != null)
+                againText.text = MatchSettings.IsTutorial ? "Play vs Bots" : "Play Again";
             LayoutResultButtons();
             PlayEndCardIntro();
         }
@@ -608,6 +629,8 @@ namespace SoulBind.UI
         // Reloads the match scene for a rematch.
         private void PlayAgain()
         {
+            if (MatchSettings.IsTutorial)
+                UseSavedBotSetup();
             Scene scene = SceneManager.GetActiveScene();
             if (scene.buildIndex >= 0)
             {
@@ -620,6 +643,22 @@ namespace SoulBind.UI
 #else
             Debug.LogError("MatchOverlay: add this scene to File > Build Settings so Play Again can reload it.");
 #endif
+        }
+
+        // Loads the player's Match Setup choices (the same PlayerPrefs and defaults as the main menu's popup),
+        // so a normal bot match follows the tutorial. Bad values fall back to the defaults, like the popup does.
+        private static void UseSavedBotSetup()
+        {
+            int bots = PlayerPrefs.GetInt("setupBots", 3);
+            if (bots < 1 || bots > GameConstants.MaxPlayers - 1)
+                bots = 3;
+            int difficultyValue = PlayerPrefs.GetInt("setupDifficulty", (int)BotDifficulty.Normal);
+            BotDifficulty difficulty = System.Enum.IsDefined(typeof(BotDifficulty), difficultyValue)
+                ? (BotDifficulty)difficultyValue : BotDifficulty.Normal;
+            int seconds = PlayerPrefs.GetInt("setupTurnSeconds", 45);
+            if (seconds != 0 && seconds != 30 && seconds != 45 && seconds != 60)
+                seconds = 45;
+            MatchSettings.Set(bots + 1, true, difficulty, seconds);
         }
 
         // The main menu is the first scene in the Build Settings.
@@ -677,7 +716,9 @@ namespace SoulBind.UI
             RectTransform banner = CreateRect("Banner", root);
             banner.anchorMin = banner.anchorMax = new Vector2(0.5f, 1f);
             banner.pivot = new Vector2(0.5f, 1f);
-            banner.anchoredPosition = new Vector2(0f, -116f);
+            // The tutorial's coach card takes the top of the screen, so the banners start below it.
+            float commonTop = _controller != null && _controller.IsTutorial ? TutorialGuide.BannerTop : 116f;
+            banner.anchoredPosition = new Vector2(0f, -commonTop);
             banner.sizeDelta = new Vector2(531.25f, 106.25f);
             _bannerGroup = banner.gameObject.AddComponent<CanvasGroup>();
             _bannerGroup.alpha = 0f;
@@ -723,7 +764,7 @@ namespace SoulBind.UI
             guide.anchorMin = guide.anchorMax = new Vector2(0.5f, 1f);
             guide.pivot = new Vector2(0.5f, 1f);
             // Leave room for the compact turn strip.
-            guide.anchoredPosition = new Vector2(0f, -116f);
+            guide.anchoredPosition = new Vector2(0f, -commonTop);
             guide.sizeDelta = new Vector2(700f, 140f);
             AddImage(guide, UiKit.Inset, false);
             Sprite guideArt = UiSkin.Current != null ? UiSkin.Current.GameBanner : null;
@@ -807,6 +848,8 @@ namespace SoulBind.UI
             Button quitButton = quit.gameObject.AddComponent<Button>();
             quitButton.onClick.AddListener(OpenMenu);
             UiSounds.Mute(quitButton); // OpenMenu plays the popup sound
+            // The art stays 96 px on phones; the tap area grows to the 7 mm minimum (audit UI-01).
+            UiKit.EnsureHitArea(quitButton, UiKit.HudTouchMin, UiKit.HudTouchMin);
             TMP_Text quitLabel = CreateText("Label", quit, phone ? 30f : 28f, FontStyles.Bold);
             Stretch(quitLabel.rectTransform);
             quitLabel.text = "Menu";
@@ -839,14 +882,17 @@ namespace SoulBind.UI
             title.color = GoldColor;
             _quitText = CreateText("Text", box, 24f, FontStyles.Normal);
             Row(_quitText.rectTransform, 90f, 80f);
+            _quitText.enableAutoSizing = true; // the loss warning can make it a third line
+            _quitText.fontSizeMin = 16f;
+            _quitText.fontSizeMax = 24f;
 
             // The version, small in the corner, so testers can say which APK they are playing.
-            TMP_Text version = CreateText("Version", box, 18f, FontStyles.Normal);
+            TMP_Text version = CreateText("Version", box, UiKit.HudReadable(18f), FontStyles.Normal);
             version.rectTransform.anchorMin = version.rectTransform.anchorMax = version.rectTransform.pivot = new Vector2(1f, 1f);
             version.rectTransform.anchoredPosition = new Vector2(-12f, -8f);
-            version.rectTransform.sizeDelta = new Vector2(200f, 26f);
+            version.rectTransform.sizeDelta = new Vector2(220f, 30f);
             version.alignment = TextAlignmentOptions.TopRight;
-            version.color = new Color(1f, 1f, 1f, 0.45f);
+            version.color = UiKit.Muted;
             version.text = "v" + Application.version;
 
             CreateButton("StayButton", box, "Stay", new Vector2(-125f, 0f), CancelQuit);
@@ -916,6 +962,7 @@ namespace SoulBind.UI
             UiSounds.Mute(MenuButton(box, "HowToPlayButton", "How to Play", 264f, () => HelpPopup.Open(transform))
                 .GetComponent<Button>());
             _leaveButton = MenuButton(box, "LeaveButton", "Leave Match", 346f, AskToQuit);
+
             _menu.SetActive(false);
         }
 

@@ -10,7 +10,46 @@ namespace SoulBind.UI
     public static class MotionStyle
     {
         /// <summary>1 = normal. 2 = twice as fast. Every animation's time is divided by it.</summary>
-        public static float Speed { get; set; } = 1f;
+        /// <summary>
+        /// The Inspector's animationSpeed (MatchController writes it) multiplied by the player's Game speed pick.
+        /// Folding the setting into the getter means every view that already reads Speed follows it, and the
+        /// Inspector value is still the base the player's choice scales.
+        /// </summary>
+        public static float Speed
+        {
+            get => _baseSpeed * GameSpeedAnim;
+            set => _baseSpeed = value;
+        }
+
+        private static float _baseSpeed = 1f;
+
+        private const string GameSpeedKey = "gameSpeed";
+        private static int _gameSpeed = -1; // -1 = not read yet, else 0 Normal, 1 Fast, 2 Fastest
+        private static readonly float[] BotDelayScales = { 1f, 0.6f, 0.35f };
+        private static readonly float[] AnimScales = { 1f, 1.25f, 1.5f };
+        public static readonly string[] GameSpeedNames = { "Normal", "Fast", "Fastest" };
+
+        /// <summary>The player's Game speed: 0 Normal, 1 Fast, 2 Fastest. Saved in PlayerPrefs (gameSpeed).</summary>
+        public static int GameSpeed
+        {
+            get
+            {
+                if (_gameSpeed < 0)
+                    _gameSpeed = Mathf.Clamp(PlayerPrefs.GetInt(GameSpeedKey, 0), 0, 2);
+                return _gameSpeed;
+            }
+            set
+            {
+                _gameSpeed = Mathf.Clamp(value, 0, 2);
+                PlayerPrefs.SetInt(GameSpeedKey, _gameSpeed);
+            }
+        }
+
+        /// <summary>Multiplies the bots' thinking pauses: 1.0 / 0.6 / 0.35. Shorter is faster.</summary>
+        public static float BotDelayScale => BotDelayScales[GameSpeed];
+
+        /// <summary>Multiplies animation speed: 1.0 / 1.25 / 1.5. Already part of Speed.</summary>
+        public static float GameSpeedAnim => AnimScales[GameSpeed];
 
         private const string ShakeKey = "shakeStrength";
         private const string LegacyShakeKey = "screenShake"; // the old on/off switch, if one was ever saved
@@ -22,8 +61,11 @@ namespace SoulBind.UI
         private static void ResetOnPlay()
         {
             _shakeStrength = -1f;
+            _gameSpeed = -1;
+            _baseSpeed = 1f;
             ShakeAllowed = true;
             _reduceFlashing = -1;
+            _reduceMotion = -1;
         }
 
         private const string ReduceFlashingKey = "reduceFlashing";
@@ -45,6 +87,29 @@ namespace SoulBind.UI
             {
                 _reduceFlashing = value ? 1 : 0;
                 PlayerPrefs.SetInt(ReduceFlashingKey, _reduceFlashing);
+            }
+        }
+
+        private const string ReduceMotionKey = "reduceMotion";
+        private static int _reduceMotion = -1; // -1 = not read yet, else 0 or 1
+
+        /// <summary>
+        /// Accessibility: when on, idle loops (menu drift, embers), screen shake, hit-stop, bouncing numbers and the
+        /// time-stop wave are switched off or cut to a plain fade. Separate from ReduceFlashing, which is about
+        /// brightness. Off by default. Saved in PlayerPrefs (reduceMotion). Other views just read this.
+        /// </summary>
+        public static bool ReduceMotion
+        {
+            get
+            {
+                if (_reduceMotion < 0)
+                    _reduceMotion = PlayerPrefs.GetInt(ReduceMotionKey, 0) != 0 ? 1 : 0;
+                return _reduceMotion == 1;
+            }
+            set
+            {
+                _reduceMotion = value ? 1 : 0;
+                PlayerPrefs.SetInt(ReduceMotionKey, _reduceMotion);
             }
         }
 
@@ -72,8 +137,8 @@ namespace SoulBind.UI
         /// <summary>The Inspector's master switch (MatchController). False forces shake off whatever the slider says.</summary>
         public static bool ShakeAllowed { get; set; } = true;
 
-        /// <summary>The strength the effects actually use: the slider, or 0 when the Inspector switch is off.</summary>
-        public static float AppliedShake => ShakeAllowed ? ShakeStrength : 0f;
+        /// <summary>The strength the effects actually use: the slider, or 0 when the Inspector switch is off or Reduce motion is on.</summary>
+        public static float AppliedShake => ShakeAllowed && !ReduceMotion ? ShakeStrength : 0f;
 
         /// <summary>True while any screen shake is on. Setting it only moves the Inspector switch.</summary>
         public static bool ScreenShake

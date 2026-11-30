@@ -65,7 +65,7 @@ MonoBehaviour:
   secondaryButton: {fileID: 21300000, guid: 51f1afaf80c1bf84cbebcac231fdf782, type: 3}
   secondaryButtonHighlighted: {fileID: 21300000, guid: b6dab391b6d63d447bd4f0e488ea2900, type: 3}
   secondaryButtonPressed: {fileID: 21300000, guid: bbe8f480bc6b3c54aa22a6e82d7ecbbb, type: 3}
-  menuBackButton: {fileID: -9004857918261235406, guid: fe540c003f7125d4e9631ccae5806971, type: 3}
+  menuBackButton: {fileID: 21300000, guid: fe540c003f7125d4e9631ccae5806971, type: 3}
   menuFrame: {fileID: 21300000, guid: 668d646f37be1314284bb1de71710aa0, type: 3}
   gamePanel: {fileID: 21300000, guid: b8bfe43c870e4592b9e31895f0469907, type: 3}
   gameButton: {fileID: 21300000, guid: fd14421fb9e64ccea23fa4a1989af7a6, type: 3}

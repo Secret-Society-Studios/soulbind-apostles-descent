@@ -124,6 +124,9 @@ namespace SoulBind.Managers
             {
                 _lastCountdownSecond = seconds;
                 GameAudio.PlayCountdown(seconds);
+                // A felt tick for the last seconds, for when the sound is off. Haptics.Pulse checks Enabled.
+                if (seconds <= 5)
+                    Haptics.Pulse(seconds == 5 ? 30 : 20);
             }
         }
 

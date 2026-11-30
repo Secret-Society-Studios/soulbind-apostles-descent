@@ -13,7 +13,7 @@ namespace SoulBind.UI
     /// The match HUD, laid out like a digital card game seen from the current player's seat:
     /// name plates above every piece, the local portrait at the top-left, the hand along the bottom,
     /// and turn controls at the top-right. Whoever's turn it is
-    /// is highlighted. With bots off (hot-seat testing), "you" follows the turn.
+    /// is highlighted.
     /// Display only: it reads the Match after every change, and keeps the board clear of the HUD.
     /// </summary>
     public sealed partial class MatchHud : MonoBehaviour
@@ -100,12 +100,13 @@ namespace SoulBind.UI
                     if (rig != null)
                     {
                         TMP_Text label = UiKit.Button(transform, "RecenterButton", "Re-center",
-                            UiKit.ButtonStyle.Secondary, rig.Recenter, phone ? 30f : 28f);
+                            UiKit.ButtonStyle.Secondary, rig.Recenter, UiKit.HudReadable(phone ? 30f : 28f));
                         if (UiSkin.Current != null) UiKit.AddButtonIcon(label, UiSkin.Current.GameRecenterIcon, true, framed: true);
                         RectTransform button = (RectTransform)label.transform.parent;
                         button.anchorMin = button.anchorMax = button.pivot = Vector2.one;
                         button.anchoredPosition = new Vector2(phone ? -132f : -112f, -20f);
                         button.sizeDelta = phone ? new Vector2(96f, 96f) : new Vector2(76f, 76f);
+                        UiKit.EnsureHitArea(button.GetComponent<Button>(), UiKit.HudTouchMin, UiKit.HudTouchMin);
                     }
                 }
                 // The dark gothic look, over what Build Match HUD made (nothing in the scene is rebuilt).
@@ -140,12 +141,14 @@ namespace SoulBind.UI
                     TutorialGuide.Create((RectTransform)transform, matchController);
                 if (opponentRow != null)
                     opponentRow.gameObject.SetActive(false);
-                _ascensionObjective = UiKit.Label(transform, "AscensionObjective", "", 23f,
+                _ascensionObjective = UiKit.Label(transform, "AscensionObjective", "", UiKit.HudReadable(26f),
                     UiKit.Display, UiKit.GoldBright, TextAlignmentOptions.Center);
+                // Plain gold text, as before. A dark plate and outline were tried (audit UI-06) but turned the pixel font
+                // into dark smudges and covered the board; the time-stop brightness cap keeps it readable instead.
                 RectTransform objective = _ascensionObjective.rectTransform;
                 objective.anchorMin = objective.anchorMax = objective.pivot = new Vector2(0.5f, 1f);
-                objective.anchoredPosition = new Vector2(0f, matchController.IsTutorial ? -280f : -230f);
-                objective.sizeDelta = new Vector2(650f, 76f);
+                objective.anchoredPosition = new Vector2(0f, matchController.IsTutorial ? -TutorialGuide.ObjectiveTop : -230f);
+                objective.sizeDelta = new Vector2(760f, 76f);
                 _ascensionObjective.raycastTarget = false;
                 // World labels stay below cards; screen controls stay above the hand and piles.
                 foreach (Transform child in transform)
@@ -185,7 +188,7 @@ namespace SoulBind.UI
             if (startDelay > 0f)
                 yield return new WaitForSeconds(MotionStyle.Seconds(startDelay));
             Color tint = type == SpecialTileType.Heal ? UiKit.Vessel
-                : type == SpecialTileType.Purify ? new Color(0.73f, 0.54f, 1f) : UiKit.GoldBright;
+                : type == SpecialTileType.Purify ? UiKit.PurifyPurple : UiKit.GoldBright;
             Sprite sprite = matchController.BoardView != null ? matchController.BoardView.SpecialArt(type) : null;
             var token = UiKit.CreateRect("StatPickup", _statFlights);
             token.sizeDelta = Vector2.one * 44f;
