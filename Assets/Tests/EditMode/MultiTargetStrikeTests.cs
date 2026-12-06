@@ -126,21 +126,30 @@ namespace SoulBind.Tests.EditMode
             Assert.AreEqual(49, other.Vessel);   // 1
         }
 
-        [Test]
-        public void Strike_StealsFromEachBrokenTarget_ButCorruptionOnlyOnce()
+        [TestCase(0, 2)]
+        [TestCase(GameConstants.CorruptionThreshold - 1, 2)]
+        [TestCase(GameConstants.CorruptionThreshold, 0)]
+        public void Strike_SoullockedAttackersStealNothing_AndCorruptionAppliesOnce(int startingCorruption, int stolen)
         {
             Match match = NewMatch();
             ApostleState player = match.CurrentApostle;
             BothAdjacent(match, out ApostleState primary, out ApostleState other);
-            int souls = player.Souls;
+            player.AddCorruption(startingCorruption);
+            int playerSouls = player.Souls;
+            int primarySouls = primary.Souls;
+            int otherSouls = other.Souls;
             Play(match, ArcanaId.Death, primary.Id);
             Play(match, ArcanaId.Magician);
 
             match.Strike(out AttackOutcome outcome);
 
-            Assert.AreEqual(souls + 2, player.Souls);
-            Assert.AreEqual(GameConstants.AttackCorruption, player.Corruption);
-            Assert.AreEqual(2, outcome.SoulsStolen);
+            Assert.AreEqual(playerSouls + stolen, player.Souls);
+            Assert.AreEqual(primarySouls - stolen / 2, primary.Souls);
+            Assert.AreEqual(otherSouls - stolen / 2, other.Souls);
+            Assert.AreEqual(startingCorruption + GameConstants.AttackCorruption, player.Corruption);
+            Assert.AreEqual(stolen, outcome.SoulsStolen);
+            Assert.AreEqual(stolen / 2, match.LastStrikeHits[0].SoulsStolen);
+            Assert.AreEqual(stolen / 2, match.LastStrikeHits[1].SoulsStolen);
             Assert.AreEqual(GameConstants.AttackCorruption, outcome.CorruptionGained);
         }
 

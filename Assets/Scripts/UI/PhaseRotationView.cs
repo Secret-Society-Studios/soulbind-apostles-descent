@@ -116,9 +116,10 @@ namespace SoulBind.UI
 
             var arrow = rect.gameObject.AddComponent<QueueGuideArrow>();
             arrow.color = Kit.GoldBright;
-            var outline = rect.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color32(43, 24, 20, 255);
-            outline.effectDistance = new Vector2(3f, -3f);
+            arrow.raycastTarget = true;
+            var glow = rect.gameObject.AddComponent<Outline>();
+            glow.effectColor = new Color32(235, 144, 41, 110);
+            glow.effectDistance = new Vector2(4f, -4f);
 
             Button button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = arrow;
@@ -127,7 +128,9 @@ namespace SoulBind.UI
             colors.highlightedColor = Color.white;
             colors.selectedColor = Color.white;
             colors.pressedColor = new Color(0.7f, 0.65f, 0.53f);
+            colors.fadeDuration = MotionStyle.ReduceMotion ? 0f : 0.1f;
             button.colors = colors;
+            UiSounds.ButtonSound.Attach(button);
             button.onClick.AddListener(() => _controller.BeginNextPhase(direction));
             return rect;
         }

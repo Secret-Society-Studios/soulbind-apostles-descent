@@ -34,6 +34,7 @@ namespace SoulBind.UI
         }
 
         private GameObject _lobbyScreen;
+        private TMP_Text _lobbyCodeLabel;
         private TMP_Text _lobbyCode;
         private TMP_Text _lobbyName;
         private TMP_Text _copyLabel;
@@ -61,6 +62,7 @@ namespace SoulBind.UI
         private string _shownLobby = string.Empty;
         private float _nextLobbyRead;
         private bool _savingLobbyColor;
+        private bool _lastRoomWasLan;
 
         // ---------- Actions ----------
 
@@ -106,6 +108,12 @@ namespace SoulBind.UI
         private void LeaveRoom()
         {
             OnlineSession.LeaveIfActive();
+            if (_lastRoomWasLan)
+            {
+                _lanStatus.text = string.Empty;
+                ShowScreen(Screen.Lan);
+                return;
+            }
             ShowOnlineStatus(string.Empty);
             ShowScreen(Screen.Online);
         }
@@ -143,6 +151,7 @@ namespace SoulBind.UI
         {
             if (session == null || !session.InSession)
                 return;
+            _lastRoomWasLan = session.IsLan;
             if (!force && Time.unscaledTime < _nextLobbyRead)
                 return;
             _nextLobbyRead = Time.unscaledTime + LobbyRefreshSeconds;
@@ -176,7 +185,7 @@ namespace SoulBind.UI
                 .Append('|').Append(_savingReady);
             for (int i = 0; i < _roomPlayers.Count; i++)
                 _lobbyKey.Append('|').Append(_roomPlayers[i].Name).Append(_roomPlayers[i].IsHost ? '*' : '-')
-                    .Append(_roomPlayers[i].Color).Append(_roomPlayers[i].IsReady);
+                    .Append(_roomPlayers[i].Color).Append(_roomPlayers[i].IsReady).Append(_roomPlayers[i].Portrait);
             if (!force && _lobbyKey.Length == _shownLobby.Length && KeyMatches())
                 return;
             _shownLobby = _lobbyKey.ToString();
@@ -201,6 +210,7 @@ namespace SoulBind.UI
             bool host = session.IsHost;
             bool connected = session.EveryoneConnected;
             int bots = Mathf.Max(0, seats - joined);
+            _lobbyCodeLabel.text = session.IsLan ? "HOST ADDRESS" : "ROOM CODE";
             _lobbyCode.text = session.Code;
             _lobbyName.text = session.Name;
             _copyLabel.text = "Copy";
@@ -235,7 +245,7 @@ namespace SoulBind.UI
             _readyButton.interactable = !_savingReady && !session.IsStarting && !session.MatchStarted;
             _readyLabel.text = _savingReady ? "Saving…" : session.LocalReady ? "Unready" : "Ready";
             _lobbyHint.text = host
-                ? "Share the code to invite players."
+                ? session.IsLan ? "Share the host address with players on your network." : "Share the code to invite players."
                 : "The host starts the match.";
         }
 
@@ -335,10 +345,10 @@ namespace SoulBind.UI
             _lobbyScreen = frame.gameObject;
             BuildBackButton(frame, LeaveRoom);
 
-            TMP_Text codeLabel = Kit.Label(frame, "CodeLabel", "ROOM CODE", Kit.Readable(13f), Kit.Inter, Kit.Muted,
+            _lobbyCodeLabel = Kit.Label(frame, "CodeLabel", "ROOM CODE", Kit.Readable(13f), Kit.Inter, Kit.Muted,
                 TextAlignmentOptions.Left);
-            Kit.At(codeLabel.rectTransform, 128f, 34f, 300f, 24f);
-            codeLabel.characterSpacing = 12f;
+            Kit.At(_lobbyCodeLabel.rectTransform, 128f, 34f, 300f, 24f);
+            _lobbyCodeLabel.characterSpacing = 12f;
             _lobbyCode = Kit.Label(frame, "Code", "", 44f, Kit.DisplayHeavy, Kit.Title, TextAlignmentOptions.Left);
             Kit.At(_lobbyCode.rectTransform, 128f, 56f, 270f, 54f);
             _lobbyCode.characterSpacing = 2f;
@@ -412,7 +422,7 @@ namespace SoulBind.UI
             // icon share. It is made bigger by sizing the button (96, the phone size of those buttons), not by
             // stretching the icon over the frame, which looked cramped.
             RectTransform avatarButton = (RectTransform)avatar.transform.parent;
-            Kit.At(avatarButton, 56f, 580f, icon != null ? 96f : 205f, icon != null ? 96f : 50f);
+            Kit.At(avatarButton, 56f, icon != null ? 614f : 622f, icon != null ? 96f : 205f, icon != null ? 96f : 50f);
             if (icon != null)
             {
                 Kit.AddButtonIcon(avatar, icon, true, framed: true);

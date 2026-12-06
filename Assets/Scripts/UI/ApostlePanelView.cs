@@ -48,6 +48,7 @@ namespace SoulBind.UI
 
         private bool _hasPortrait;
         private ApostleHudArt _hudArt;
+        private Image _targetOutline;
         public bool UsesHudArt => _hudArt != null;
         private bool _readableLayout;
         public static readonly Vector2 ReadableSize = new Vector2(420f, 207f);
@@ -284,6 +285,21 @@ namespace SoulBind.UI
                 portraitText.gameObject.SetActive(false);
         }
 
+        internal void SetTargetOutline(Color color)
+        {
+            if (_targetOutline == null && color.a > 0f)
+            {
+                RectTransform portrait = transform.Find("Portrait") as RectTransform;
+                _targetOutline = UiKit.AddBorder(portrait != null ? portrait : (RectTransform)transform, color, 5f, 7f);
+                _targetOutline.name = "TargetOutline";
+            }
+            if (_targetOutline != null)
+            {
+                _targetOutline.enabled = color.a > 0f;
+                _targetOutline.color = color;
+            }
+        }
+
         /// <summary>
         /// Shows the Apostle's current numbers. Called whenever the match state changes.
         /// isPickable highlights the portrait when the player is choosing a target for an effect.
@@ -305,7 +321,7 @@ namespace SoulBind.UI
             if (statusText != null)
             {
                 statusText.text = apostle.IsEliminated ? "OUT"
-                    : isPickable ? "CLICK TO PICK"
+                    : isPickable ? "PICK"
                     : isAwakened ? "AWAKENED"
                     : isCurrentTurn ? "TURN"
                     : string.Empty;
@@ -314,23 +330,25 @@ namespace SoulBind.UI
             int vessel = SoulBind.Managers.StrikeDisplay.ShownVessel(apostle);
             int souls = SoulBind.Managers.StrikeDisplay.ShownSouls(apostle);
             int defense = SoulBind.Managers.StrikeDisplay.ShownDefense(apostle);
+            int corruption = SoulBind.Managers.StrikeDisplay.ShownCorruption(apostle);
+            bool corrupted = corruption >= GameConstants.CorruptionThreshold;
             ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
             if (_vesselTrail != null)
                 _vesselTrail.Set(healthEnd, vessel);
             else
                 SetFill(vesselFill, _vesselImage, healthEnd);
             ApostleHealthDisplay.ShowShield(_shieldFill, vesselFill, healthEnd, shieldEnd, defense);
-            ApostleBarStatus.Show(_corruptionBadge, !apostle.IsEliminated && apostle.IsCorrupted);
-            ApostleBarStatus.Show(_soulLockBadge, !apostle.IsEliminated && apostle.IsSoullocked);
+            ApostleBarStatus.Show(_corruptionBadge, !apostle.IsEliminated && corrupted);
+            ApostleBarStatus.Show(_soulLockBadge, !apostle.IsEliminated && corrupted);
             if (vesselText != null)
                 vesselText.text = $"Vessel {vessel}/{GameConstants.MaxVessel}"; // the shield number is on the bar
 
-            SetFill(corruptionFill, _corruptionImage, (float)apostle.Corruption / GameConstants.MaxCorruption);
+            SetFill(corruptionFill, _corruptionImage, (float)corruption / GameConstants.MaxCorruption);
             if (corruptionFillImage != null && KeepsGameColours(corruptionFillImage))
-                corruptionFillImage.color = apostle.IsCorrupted ? corruptedColor : corruptionColor;
+                corruptionFillImage.color = corrupted ? corruptedColor : corruptionColor;
             if (corruptionText != null)
-                corruptionText.text = apostle.IsCorrupted ? $"Corruption {apostle.Corruption}  CORRUPTED"
-                                                          : $"Corruption {apostle.Corruption}";
+                corruptionText.text = corrupted ? $"Corruption {corruption}  CORRUPTED"
+                                                          : $"Corruption {corruption}";
 
             if (_soulsTrail != null)
                 _soulsTrail.Set((float)souls / GameConstants.SoulsToAwaken, souls);

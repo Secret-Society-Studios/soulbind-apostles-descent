@@ -21,7 +21,7 @@ namespace SoulBind.UI
         [SerializeField] private string gameSceneName = "SampleScene";
         [SerializeField, Range(2, 6)] private int defaultPlayers = 4;
 
-        private enum Screen { Main, Online, Lobby, Collections, Avatar, Settings }
+        private enum Screen { Main, Online, Lan, Lobby, Collections, Avatar, Settings }
 
         private Screen _screen;
         private int _players;
@@ -89,10 +89,13 @@ namespace SoulBind.UI
                 // The room ended: the host left, or the connection dropped.
                 if (OnlineSession.LastMessage != null)
                 {
-                    ShowOnlineStatus(OnlineSession.LastMessage);
+                    if (_lastRoomWasLan)
+                        _lanStatus.text = OnlineSession.LastMessage;
+                    else
+                        ShowOnlineStatus(OnlineSession.LastMessage);
                     OnlineSession.LastMessage = null;
                 }
-                ShowScreen(Screen.Online);
+                ShowScreen(_lastRoomWasLan ? Screen.Lan : Screen.Online);
             }
 
             if (_screen == Screen.Avatar)
@@ -171,6 +174,7 @@ namespace SoulBind.UI
             _avatarScreen.SetActive(screen == Screen.Avatar);
             _settingsScreen.SetActive(screen == Screen.Settings);
             _onlineScreen.SetActive(screen == Screen.Online);
+            _lanScreen.SetActive(screen == Screen.Lan);
             _lobbyScreen.SetActive(screen == Screen.Lobby);
             if (screen == Screen.Online)
                 OnOpenOnline();
@@ -252,6 +256,7 @@ namespace SoulBind.UI
             BuildAvatar();
             BuildSettings();
             BuildOnline();
+            BuildLan();
             BuildLobby();
             BuildProfilePopup();
             BuildPortraitPicker(); // after the profile page, so it draws over it

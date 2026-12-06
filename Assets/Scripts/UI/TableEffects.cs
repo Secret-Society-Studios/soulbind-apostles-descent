@@ -6,14 +6,14 @@ using UnityEngine.UI;
 namespace SoulBind.UI
 {
     /// <summary>
-    /// Effects on the table, all drawn with one soft glow sprite: smoke left behind by moving pieces,
+    /// Effects on the table, all drawn with one soft glow sprite: dust kicked up by moving pieces,
     /// the strike's crimson slash and impact flash, the slow aura under the Apostle whose turn it is,
     /// a dark pulse at the screen's edges, and a subtle camera shake.
     /// MatchController creates it at runtime. Everything is pooled, so nothing is allocated per frame.
     /// </summary>
     public sealed class TableEffects : MonoBehaviour
     {
-        private const int SmokeOrder = 8;   // over the board, under the pieces' shadows (10)
+        private const int DustOrder = 8;    // over the board, under the pieces' shadows (10)
         private const int AuraOrder = 9;
         private const int StrikeOrder = 40; // over the pieces (14), under the name plates' HP bars (50)
 
@@ -21,7 +21,7 @@ namespace SoulBind.UI
         {
             public SpriteRenderer Renderer;
             public Vector3 Position;
-            public Vector3 Direction;
+            public Vector3 Drift;
             public Color Color;
             public float Age;
             public float Duration;
@@ -135,12 +135,24 @@ namespace SoulBind.UI
                 _hitFx.Burst(contact, direction, tier);
         }
 
-        /// <summary>A puff of dark smoke that spreads and fades, left behind a moving piece.</summary>
-        public void Smoke(Vector3 position, float size)
+        /// <summary>A small fan of dust that drifts back from a piece as it leaves a tile.</summary>
+        public void MoveDust(Vector3 position, Vector3 direction, float size)
         {
-            Effect effect = Take(SmokeOrder);
-            Begin(effect, position, Vector3.zero, new Color(0.05f, 0.04f, 0.07f, 0.45f),
-                MotionStyle.Seconds(0.9f), size * 0.6f, size * 1.4f, false);
+            if (!GraphicsQuality.AnimateUi || MotionStyle.ReduceMotion)
+                return;
+
+            Vector3 back = -direction * size;
+            Vector3 side = new Vector3(-back.y, back.x, 0f);
+            Vector3 origin = position + back * 0.25f;
+            var color = new Color(0.66f, 0.46f, 0.31f, 0.52f);
+            float duration = MotionStyle.Seconds(0.38f);
+            Begin(Take(DustOrder), origin + side * 0.14f, Vector3.zero, color, duration,
+                size * 0.32f, size * 0.85f, false, back * 0.46f + side * 0.18f);
+            Begin(Take(DustOrder), origin - side * 0.17f, Vector3.zero, color, duration * 0.85f,
+                size * 0.24f, size * 0.63f, false, back * 0.35f - side * 0.25f);
+            if (GraphicsQuality.Current == GraphicsQuality.Tier.High)
+                Begin(Take(DustOrder), origin, Vector3.zero, color, duration * 0.73f,
+                    size * 0.18f, size * 0.46f, false, back * 0.65f);
         }
 
         /// <summary>The strike landing on a target: a crimson slash across it and a flash of light.</summary>
@@ -439,7 +451,10 @@ namespace SoulBind.UI
             }
             else
             {
-                float size = Mathf.Lerp(effect.StartSize, effect.EndSize, MotionStyle.Out(t));
+                float spread = MotionStyle.Out(t);
+                float size = Mathf.Lerp(effect.StartSize, effect.EndSize, spread);
+                if (effect.Drift != Vector3.zero)
+                    effectTransform.position = effect.Position + effect.Drift * spread;
                 effectTransform.localScale = new Vector3(size, size, 1f);
                 color.a *= 1f - MotionStyle.InOut(t);
             }
@@ -448,10 +463,10 @@ namespace SoulBind.UI
 
         // Starts an effect from the pool.
         private void Begin(Effect effect, Vector3 position, Vector3 direction, Color color, float duration,
-            float startSize, float endSize, bool isSlash)
+            float startSize, float endSize, bool isSlash, Vector3 drift = default)
         {
-            effect.Position = position;
-            effect.Direction = direction;
+            effect.Position = position + new Vector3(0f, 0f, effect.Renderer.sortingOrder >= StrikeOrder ? -0.6f : -0.02f);
+            effect.Drift = drift;
             effect.Color = color;
             effect.Age = 0f;
             effect.Duration = Mathf.Max(0.05f, duration);
@@ -461,7 +476,7 @@ namespace SoulBind.UI
             effect.Active = true;
 
             Transform effectTransform = effect.Renderer.transform;
-            effectTransform.position = position + new Vector3(0f, 0f, effect.Renderer.sortingOrder >= StrikeOrder ? -0.6f : -0.02f);
+            effectTransform.position = effect.Position;
             float angle = direction.sqrMagnitude > 0f ? Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg : 0f;
             effectTransform.rotation = Quaternion.Euler(0f, 0f, angle);
             effect.Renderer.gameObject.SetActive(true);

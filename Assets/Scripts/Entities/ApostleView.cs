@@ -30,6 +30,8 @@ namespace SoulBind.Entities
         private SpriteRenderer _renderer;
         private SpriteRenderer _halo;
         private SpriteRenderer _turnQueueGlow;
+        private Color _turnQueueTint;
+        private Color _attackTargetTint;
 
         // The soft aura shown behind the piece while a card is dragged over the play queue.
         private SpriteRenderer _previewAura;
@@ -310,6 +312,23 @@ namespace SoulBind.Entities
 
         internal void SetTurnQueueGlow(Color tint)
         {
+            if (_turnQueueTint == tint)
+                return;
+            _turnQueueTint = tint;
+            RefreshPieceGlow();
+        }
+
+        internal void SetAttackTargetGlow(Color tint)
+        {
+            if (_attackTargetTint == tint)
+                return;
+            _attackTargetTint = tint;
+            RefreshPieceGlow();
+        }
+
+        private void RefreshPieceGlow()
+        {
+            Color tint = _attackTargetTint.a > 0f ? _attackTargetTint : _turnQueueTint;
             if (tint.a <= 0f)
             {
                 if (_turnQueueGlow != null)

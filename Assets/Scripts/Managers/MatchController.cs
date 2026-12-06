@@ -269,7 +269,7 @@ namespace SoulBind.Managers
         /// <summary>The selected card. Only meaningful while HasSelectedCard is true.</summary>
         public ArcanaId SelectedCard { get; private set; }
 
-        /// <summary>True while a played card waits for the player to pick the Nocturne combo's target.</summary>
+        /// <summary>True while a played card waits for the player to pick an opponent.</summary>
         public bool IsChoosingComboTarget { get; private set; }
 
         /// <summary>The card waiting for its pick while IsChoosingComboTarget (Wheel of Fortune, or a Nocturne card).</summary>
@@ -277,6 +277,16 @@ namespace SoulBind.Managers
 
         /// <summary>True while the player must pick who the Nocturne combo hits.</summary>
         public bool IsChoosingNocturneTarget => IsChoosingComboTarget && _comboCard != ArcanaId.WheelOfFortune;
+
+        internal Color ComboTargetColor => IsChoosingNocturneTarget
+            ? BoardView.ComboRingColor(new Color(0.78f, 0.52f, 1f))
+            : new Color(1f, 0.82f, 0.4f);
+
+        internal bool CanChooseComboTarget(ApostleState apostle) =>
+            IsChoosingComboTarget && IsLocalTurn && IsComboOpponent(apostle);
+
+        private bool IsComboOpponent(ApostleState apostle) =>
+            apostle != null && apostle != CurrentMatch.CurrentApostle && !apostle.IsEliminated;
 
         /// <summary>A one-line instruction for the player (empty when there is nothing special to do).</summary>
         public string Hint { get; private set; } = string.Empty;
@@ -334,12 +344,11 @@ namespace SoulBind.Managers
         private bool _handsSearched;
         private readonly List<int> _impactViews = new List<int>(GameConstants.MaxPlayers); // each hit's piece
 
-        // Gliding pieces: each move eases in and out, leaving a little smoke behind.
+        // Gliding pieces: each move eases in and out.
         private readonly Vector3[] _moveFrom = new Vector3[GameConstants.MaxPlayers];
         private readonly Vector3[] _moveTo = new Vector3[GameConstants.MaxPlayers];
         private readonly float[] _moveElapsed = new float[GameConstants.MaxPlayers];
         private readonly float[] _moveDuration = new float[GameConstants.MaxPlayers];
-        private readonly float[] _smokeTimer = new float[GameConstants.MaxPlayers];
         private TableEffects _effects;
         private FrameFx _frameFx;
         private TimeStopEffect _timeStop;
@@ -960,10 +969,10 @@ namespace SoulBind.Managers
                 return;
             }
 
-            // Picking the Nocturne combo's target: clicking an opponent's disc works too.
+            // Clicking an opponent's disc works for either effect that needs a pick.
             if (IsChoosingComboTarget)
             {
-                if (clicked != null && clicked != CurrentMatch.CurrentApostle)
+                if (IsComboOpponent(clicked))
                     ChooseComboTarget(clicked.Id);
                 return;
             }
@@ -1118,6 +1127,11 @@ namespace SoulBind.Managers
 
         internal void SetDraggedAttackCard(ArcanaId? card) => _draggedAttackCard = card;
 
+        internal bool IsDraggingAttackCard =>
+            _draggedAttackCard.HasValue && CanDropCardOnEnemy(_draggedAttackCard.Value);
+
+        internal static Color AttackTargetColor => BoardView.AttackRingColor(new Color(1f, 0.32f, 0.24f));
+
         private bool CanDropCardOnEnemy(ArcanaId card) =>
             IsLocalTurn && !IsChoosingComboTarget && GetUnplayableReason(card) == null
             && (CurrentMatch.Engagement == EngagementState.Engaged || CardAttack.Of(card) > 0);
@@ -1171,11 +1185,18 @@ namespace SoulBind.Managers
                 AfterStateChange();
         }
 
-        /// <summary>Finishes playing the card that was waiting for its Nocturne combo target.</summary>
+        /// <summary>Finishes playing the card waiting for an opponent to be picked.</summary>
         public void ChooseComboTarget(int apostleId)
         {
-            if (IsChoosingComboTarget)
+            if (!IsChoosingComboTarget || !IsLocalTurn)
+                return;
+            foreach (ApostleState apostle in CurrentMatch.Battlefield.Apostles)
+            {
+                if (apostle.Id != apostleId || !IsComboOpponent(apostle))
+                    continue;
                 PlayFromHand(_comboCard, _comboAttackTarget, apostleId);
+                return;
+            }
         }
 
         // The tile a tap on the board means, forgiving for fingers (see FillPickableTiles).
@@ -1208,7 +1229,7 @@ namespace SoulBind.Managers
                 IReadOnlyList<ApostleState> apostles = CurrentMatch.Battlefield.Apostles;
                 for (int i = 0; i < apostles.Count; i++)
                 {
-                    if (apostles[i] != CurrentMatch.CurrentApostle && !apostles[i].IsEliminated)
+                    if (IsComboOpponent(apostles[i]))
                         _pickTiles.Add(apostles[i].Position);
                 }
             }
@@ -2007,7 +2028,7 @@ namespace SoulBind.Managers
             }
         }
 
-        // Glides each piece to its tile (easing in and out, trailing smoke), plays the attacker's Strike,
+        // Glides each piece to its tile, plays the attacker's Strike,
         // and keeps the aura under the Apostle whose turn it is.
         private void AnimateDiscs()
         {
@@ -2040,12 +2061,16 @@ namespace SoulBind.Managers
                     _moveTo[i] = _discTargets[i];
                     _moveFrom[i] = _discPositions[i];
                     _moveElapsed[i] = 0f;
-                    float distance = Vector3.Distance(_moveFrom[i], _moveTo[i]);
+                    Vector3 travel = _moveTo[i] - _moveFrom[i];
+                    float distance = travel.magnitude;
                     _moveDuration[i] = distance < 0.001f ? 0f
                         : MotionStyle.Seconds(Mathf.Clamp(distance / Mathf.Max(0.1f, discMoveSpeed) * 1.6f, 0.35f, 1.1f));
                     if (distance >= 0.001f)
+                    {
                         GameAudio.PlaySfx(Sounds != null ? Sounds.Move : null, 0.45f);
-                    _smokeTimer[i] = 0f;
+                        if (_effects != null && _views[i].gameObject.activeSelf)
+                            _effects.MoveDust(_moveFrom[i], travel / distance, apostleDiameter);
+                    }
                 }
 
                 if (_moveElapsed[i] < _moveDuration[i])
@@ -2053,12 +2078,6 @@ namespace SoulBind.Managers
                     _moveElapsed[i] += delta;
                     float u = Mathf.Clamp01(_moveElapsed[i] / _moveDuration[i]);
                     _discPositions[i] = Vector3.Lerp(_moveFrom[i], _moveTo[i], MotionStyle.InOut(u));
-                    _smokeTimer[i] -= delta;
-                    if (_effects != null && _smokeTimer[i] <= 0f && u > 0.05f && u < 0.95f)
-                    {
-                        _smokeTimer[i] = MotionStyle.Seconds(0.07f);
-                        _effects.Smoke(_discPositions[i], apostleDiameter);
-                    }
                 }
                 else
                 {
@@ -2073,27 +2092,25 @@ namespace SoulBind.Managers
 
             if (_effects != null)
             {
-                bool showDragTargets = _draggedAttackCard.HasValue && CanDropCardOnEnemy(_draggedAttackCard.Value);
+                IReadOnlyList<ApostleState> apostles = CurrentMatch != null ? CurrentMatch.Battlefield.Apostles : null;
+                bool showDragTargets = IsDraggingAttackCard;
                 bool showStrikeTargets = IsLocalTurn && CurrentMatch.Engagement == EngagementState.Engaged;
                 if (showDragTargets || showStrikeTargets)
                     CurrentMatch.GetAttackTargets(_attackTargets);
                 for (int i = 0; i < _views.Count; i++)
                 {
+                    ApostleState apostle = apostles != null && i < apostles.Count ? apostles[i] : null;
                     bool glow = _defended[i] && _views[i].gameObject.activeSelf;
                     _effects.SetDefenseGlow(i, glow, _views[i].transform.position, BoardView.DefenseRingColor(defenseGlowColor), apostleDiameter * 2.4f);
 
                     // While picking an opponent, everyone who can be picked gets a pulsing ring:
                     // violet for the Nocturne combo, gold for Wheel of Fortune.
-                    bool pickable = IsChoosingComboTarget && IsLocalTurn && _views[i].gameObject.activeSelf
-                                    && CurrentMatch.CurrentApostle != null && CurrentMatch.CurrentApostle.Id != i + 1;
-                    Color pickColor = _comboCard == ArcanaId.WheelOfFortune ? new Color(1f, 0.82f, 0.4f) : new Color(0.72f, 0.4f, 1f);
+                    bool pickable = _views[i].gameObject.activeSelf && CanChooseComboTarget(apostle);
+                    Color pickColor = pickable ? ComboTargetColor : AttackTargetColor;
                     bool attackTarget = (showDragTargets || showStrikeTargets) && _views[i].gameObject.activeSelf
-                        && _attackTargets.Contains(CurrentMatch.Battlefield.Apostles[i]);
-                    bool primaryTarget = showStrikeTargets && CurrentMatch.EngagedTargetId == CurrentMatch.Battlefield.Apostles[i].Id;
-                    if (attackTarget && !pickable)
-                        pickColor = BoardView.AttackRingColor(new Color(1f, 0.32f, 0.24f));
-                    else if (pickable && _comboCard != ArcanaId.WheelOfFortune)
-                        pickColor = BoardView.ComboRingColor(pickColor);
+                        && apostle != null && _attackTargets.Contains(apostle);
+                    _views[i].SetAttackTargetGlow(showDragTargets && attackTarget ? AttackTargetColor : Color.clear);
+                    bool primaryTarget = showStrikeTargets && apostle != null && CurrentMatch.EngagedTargetId == apostle.Id;
                     _effects.SetPickRing(i, pickable || attackTarget, _views[i].transform.position, pickColor,
                         apostleDiameter * (primaryTarget && !pickable ? 3.05f : attackTarget ? 2.65f : 2.2f));
                 }
@@ -2333,7 +2350,7 @@ namespace SoulBind.Managers
 
                 // No size pop for the Apostle whose turn it is: a slow aura under its piece instead.
                 view.SetActiveTurn(false);
-                view.SetCorruption(apostle.Corruption);
+                view.SetCorruption(StrikeDisplay.ShownCorruption(apostle));
                 view.SetFrozen(timeStopper != 0 && apostle.Id != timeStopper);
                 if (apostle.Id == timeStopper)
                     timeStopCenter = _discTargets[i];

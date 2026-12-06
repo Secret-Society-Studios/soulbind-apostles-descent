@@ -13,8 +13,8 @@ namespace SoulBind.UI
     /// <summary>
     /// A name plate floating above every Apostle's avatar, like a MOBA health bar, in the "gilded reliquary" look:
     /// a near-black panel with a chunky gold edge, a sunken HP well (with a shield segment and a tick every
-    /// 10 HP), and a row of Souls and Corruption pips. There is no name row and no seat number: the Apostle's
-    /// colour says who it is. Buffs in force or starting next round are chips along its bottom. They replace the opponents' portrait
+    /// 10 HP), a name, and a row of Souls and Corruption pips. Buffs in force or starting next round are chips along
+    /// its bottom. They replace the opponents' portrait
     /// row at the top. While a combo target is being picked, a plate can be tapped to pick that Apostle.
     /// MatchHud creates it at runtime, so it needs no setup. Every drawn piece has an optional UiSkin slot
     /// (plateFrame, platePip; plateSeatDiamond is no longer used) that art can replace later.
@@ -29,12 +29,14 @@ namespace SoulBind.UI
         private const float Pad = 4f;
         private const float InnerWidth = Width - 2f * Pad;   // 292
         private const float RimThickness = 2f;
-        private const float HpY = Pad;
+        private const float NameHeight = 32f;
+        private const float EffectWidth = 136f;
+        private const float HpY = Pad + NameHeight;
         private const float HpHeight = 34f;
         private const float StatsGap = 6f;        // between the HP well and the pips row
         private const float StatsY = HpY + HpHeight + StatsGap;
         private const float StatsHeight = 18f;
-        private const float Height = StatsY + StatsHeight + Pad;   // 66
+        private const float Height = StatsY + StatsHeight + Pad;
         private const float IconSize = 18f;
         private const float PipWidth = 5f;
         private const float PipHeight = 14f;
@@ -61,12 +63,12 @@ namespace SoulBind.UI
         private const int MaxBuffChips = 6;
         private const int MaxRoundDots = 3;
 
-        // The compact plate: a 90 x 10 HP bar in a 98 x 18 frame, the Souls number on its left.
-        private const float CompactBarWidth = 90f;
+        // The compact plate keeps the name above the thin HP bar and Souls on its left.
+        private const float CompactBarWidth = 196f;
         private const float CompactBarHeight = 10f;
         private const float CompactPad = 4f;
         private const float CompactWidth = CompactBarWidth + 2f * CompactPad;
-        private const float CompactHeight = CompactBarHeight + 2f * CompactPad;
+        private const float CompactHeight = NameHeight + CompactBarHeight + 2f * CompactPad;
         private const float CompactIconSize = StatusIconSize;
         private const float CompactSoulsWidth = 34f; // room for "20" at the plate's text size
         private const float CompactSoulsRoom = SeatBadgeGap + CompactSoulsWidth;
@@ -99,6 +101,10 @@ namespace SoulBind.UI
             public bool FrameArt;       // the skin's plateFrame replaces the drawn panel and border
             public Button Button;
             public bool Pickable;
+            public TMP_Text Name;
+            public TMP_Text CompactName;
+            public TMP_Text PickEffect;
+            public Image TargetOutline;
             public TMP_Text Souls;
             public TMP_Text Corruption;
             public TMP_Text Vessel;
@@ -164,6 +170,7 @@ namespace SoulBind.UI
 
         private readonly List<Plate> _plates = new List<Plate>(GameConstants.MaxPlayers);
         private readonly List<Plate> _shown = new List<Plate>(GameConstants.MaxPlayers);
+        private readonly List<ApostleState> _dragTargets = new List<ApostleState>(GameConstants.MaxPlayers);
         private readonly List<ActiveBuff> _buffs = new List<ActiveBuff>(8);
         private MatchController _controller;
         private RectTransform _root;
@@ -250,7 +257,7 @@ namespace SoulBind.UI
             {
                 if (plate.ApostleId != apostleId || !plate.Rect.gameObject.activeInHierarchy)
                     continue;
-                // A compact plate shows only the thin bar, so every effect lands there.
+                // The thin bar is the shared stat target on a compact plate.
                 if (plate.Blend > 0.5f)
                     return plate.CompactFill;
                 switch (type)
@@ -422,7 +429,8 @@ namespace SoulBind.UI
             // Ascension objective line under it (while it shows) and, in the tutorial, the coach card.
             float coach = TutorialGuide.CoveredHeight;
             float laneTop = Mathf.Max(area.height * topInset, TopLane,
-                ObjectiveLane > 0f ? ObjectiveLane + 8f : 0f, coach > 0f ? coach + 10f : 0f);
+                ObjectiveLane > 0f ? ObjectiveLane + 8f : 0f, coach > 0f ? coach + 10f : 0f,
+                _controller.IsChoosingComboTarget && _controller.IsLocalTurn ? MatchHud.TargetPortraitLane : 0f);
             float top = area.yMax - laneTop - EdgeMargin;
             float bottom = area.yMin + area.height * bottomInset + EdgeMargin;
             float pieceGap = Mathf.Max(GapAbovePiece, TurnQueueClearance);
@@ -441,9 +449,15 @@ namespace SoulBind.UI
             tileSize = Mathf.Max(0.01f, tileSize);
 
             _shown.Clear();
+            Match match = _controller.CurrentMatch;
+            if (_controller.IsDraggingAttackCard)
+                match.GetAttackTargets(_dragTargets);
+            else
+                _dragTargets.Clear();
             for (int i = 0; i < _plates.Count; i++)
             {
                 Plate plate = _plates[i];
+                bool attackTarget = _dragTargets.Count > 0 && _dragTargets.Contains(FindApostle(match, plate.ApostleId));
                 if (plate.Piece == null)
                     plate.Piece = _controller.GetPieceView(plate.ApostleId);
 
@@ -451,7 +465,7 @@ namespace SoulBind.UI
                 bool placed = plate.Piece != null && plate.Piece.gameObject.activeInHierarchy;
                 Vector3 viewport = placed ? cam.WorldToViewportPoint(plate.Piece.TopPoint) : Vector3.zero;
                 bool inView = viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f;
-                placed &= viewport.z > 0f && (inView || plate.Pickable);
+                placed &= viewport.z > 0f && (inView || plate.Pickable || attackTarget);
                 // Your own plate would sit on your Capacity bar; your panel already shows the same.
                 bool yours = plate.ApostleId == _controller.ViewerId;
                 bool visible = placed && !yours && IsAlive(plate.ApostleId);
@@ -473,13 +487,17 @@ namespace SoulBind.UI
                     proximity = Mathf.InverseLerp(5f, 1.25f, distance);
                 }
                 // A plate that carries the turn, a target or a pick must stay readable wherever it stands.
-                bool strong = plate.Pickable || plate.WantFull
+                bool strong = plate.Pickable || attackTarget || plate.WantFull
                     || (plate.ApostleId != 0 && (plate.ApostleId == _pinnedId || plate.ApostleId == _heldId));
-                plate.Group.alpha = (strong ? 1f : Mathf.SmoothStep(FarOpacity, 1f, proximity)) * opacity;
+                plate.Group.alpha = plate.Pickable || attackTarget ? 1f
+                    : (strong ? 1f : Mathf.SmoothStep(FarOpacity, 1f, proximity)) * opacity;
+                plate.TargetOutline.enabled = plate.Pickable || attackTarget;
+                if (plate.TargetOutline.enabled)
+                    plate.TargetOutline.color = plate.Pickable ? _controller.ComboTargetColor : MatchController.AttackTargetColor;
 
                 // Full or compact, eased so the switch is a short scale and fade, never a jump.
                 float blendTarget = strong ? 0f : 1f;
-                if (still || !plate.HasPos)
+                if (still || !plate.HasPos || plate.Pickable || attackTarget)
                     plate.Blend = blendTarget;
                 else
                     plate.Blend = Mathf.MoveTowards(plate.Blend, blendTarget, dt / MotionStyle.Seconds(BlendSeconds));
@@ -657,17 +675,31 @@ namespace SoulBind.UI
 
                 bool isCurrent = apostle == match.CurrentApostle;
                 bool isAwakened = ascension.HasAwakened && ascension.AwakenedId == apostle.Id;
-                bool isPickable = _controller.IsChoosingComboTarget && !isCurrent && !apostle.IsEliminated;
+                bool isPickable = _controller.CanChooseComboTarget(apostle);
                 bool isPrimaryTarget = _controller.IsLocalTurn && match.Engagement == EngagementState.Engaged
                     && match.EngagedTargetId == apostle.Id;
-                bool corrupted = !apostle.IsEliminated && apostle.IsCorrupted;
+                int corruption = StrikeDisplay.ShownCorruption(apostle);
+                bool corrupted = !apostle.IsEliminated && corruption >= GameConstants.CorruptionThreshold;
+
+                string displayName = PlayerNames.Get(apostle.Id);
+                plate.Name.text = displayName;
+                plate.CompactName.text = displayName;
+                Place(plate.Name.rectTransform, Pad + 4f, Pad, InnerWidth - 8f - (isPickable ? EffectWidth : 0f), NameHeight);
+                plate.PickEffect.gameObject.SetActive(isPickable);
+                if (isPickable)
+                {
+                    plate.PickEffect.text = _controller.IsChoosingNocturneTarget
+                        ? $"+{ElementCombo.NocturneCorruption} Corruption"
+                        : "Swap cards";
+                    plate.PickEffect.color = _controller.ComboTargetColor;
+                }
 
                 int souls = StrikeDisplay.ShownSouls(apostle);
                 plate.Souls.text = souls.ToString();
                 plate.CompactSouls.text = plate.Souls.text;
-                plate.Corruption.text = apostle.Corruption.ToString();
+                plate.Corruption.text = corruption.ToString();
                 SetPips(plate.SoulPips, souls, UiKit.Gold, UiKit.GoldBright);
-                SetPips(plate.CorruptionPips, apostle.Corruption, UiKit.PipCorruption, UiKit.PipCorruptionTop);
+                SetPips(plate.CorruptionPips, corruption, UiKit.PipCorruption, UiKit.PipCorruptionTop);
 
                 int vessel = SoulBind.Managers.StrikeDisplay.ShownVessel(apostle);
                 int defense = StrikeDisplay.ShownDefense(apostle);
@@ -690,7 +722,7 @@ namespace SoulBind.UI
                 ApostleHealthDisplay.ShowShield(plate.CompactShield, plate.CompactFill, healthEnd, shieldEnd, defense);
                 plate.CompactFillImage.color = plate.VesselFillImage.color;
 
-                bool locked = !apostle.IsEliminated && apostle.IsSoullocked;
+                bool locked = corrupted;
                 LayoutChips(plate, apostle, locked, isAwakened);
                 // Compact plates show one icon: the star wins over the padlock.
                 plate.CompactIconOn = isAwakened || locked;
@@ -701,13 +733,11 @@ namespace SoulBind.UI
 
                 plate.Pickable = isPickable;
                 // Drawn: panel colour, with the gold edge going bright on the current turn. Skin art is tinted instead.
-                plate.Background.color = isPickable ? UiKit.Pickable
-                    : plate.FrameArt ? (isCurrent ? UiKit.GoldBright : Color.white)
+                plate.Background.color = plate.FrameArt ? (isCurrent ? UiKit.GoldBright : Color.white)
                     : UiKit.Panel;
                 if (!plate.FrameArt)
                 {
-                    // The gold edge goes bright on the turn, on a primary target and while the plate can be picked.
-                    Color edge = isCurrent || isPrimaryTarget || isPickable ? UiKit.GoldBright : UiKit.GoldLine;
+                    Color edge = isCurrent || isPrimaryTarget ? UiKit.GoldBright : UiKit.GoldLine;
                     for (int e = 0; e < plate.Border.Length; e++)
                         plate.Border[e].color = edge;
                     for (int e = 0; e < plate.CompactBorder.Length; e++)
@@ -833,11 +863,7 @@ namespace SoulBind.UI
         // A tap on a pickable plate picks that Apostle for the combo.
         private void OnPlateClicked(int apostleId)
         {
-            if (!_controller.IsChoosingComboTarget)
-                return;
-            ApostleState current = _controller.CurrentMatch.CurrentApostle;
-            if (current != null && current.Id != apostleId)
-                _controller.ChooseComboTarget(apostleId);
+            _controller.ChooseComboTarget(apostleId);
         }
 
         // ---------- Building ----------
@@ -922,9 +948,19 @@ namespace SoulBind.UI
             int id = plate.ApostleId;
             plate.Button.onClick.AddListener(() => OnPlateClicked(id));
 
+            plate.Name = BuildName(plate.Full, readable);
+            plate.PickEffect = NewText("PickEffect", plate.Full, "", readable, FontStyles.Bold);
+            plate.PickEffect.alignment = TextAlignmentOptions.Right;
+            plate.PickEffect.textWrappingMode = TextWrappingModes.NoWrap;
+            plate.PickEffect.enableAutoSizing = true;
+            plate.PickEffect.fontSizeMin = 11f;
+            plate.PickEffect.fontSizeMax = readable;
+            Place(plate.PickEffect.rectTransform, Width - Pad - 4f - EffectWidth, Pad, EffectWidth, NameHeight);
             BuildHpWell(plate, skin, readable);
             BuildStatsRow(plate, skin, readable);
             BuildChipRow(plate, readable);
+            plate.TargetOutline = UiKit.AddBorder(plate.Full, Color.clear, 3f, 6f);
+            plate.TargetOutline.enabled = false;
             // No seat diamond beside the HP row any more: the user found the seat number unnecessary (2026-12-01).
         }
 
@@ -1006,8 +1042,12 @@ namespace SoulBind.UI
             AddRim(plate.Compact, "PlateOutline", -RimThickness, RimThickness, UiKit.PlateOutline);
             plate.CompactBorder = AddRim(plate.Compact, "PlateBorder", 0f, RimThickness, UiKit.GoldLine);
 
+            plate.CompactName = BuildName(plate.Compact, readable);
+            plate.CompactName.alignment = TextAlignmentOptions.Center;
+            Place(plate.CompactName.rectTransform, CompactPad, CompactPad, CompactBarWidth, NameHeight);
+
             RectTransform track = NewRect("Bar", plate.Compact);
-            Place(track, CompactPad, CompactPad, CompactBarWidth, CompactBarHeight);
+            Place(track, CompactPad, CompactPad + NameHeight, CompactBarWidth, CompactBarHeight);
             AddImage(track.gameObject).color = UiKit.HpTrack;
             RectTransform fill = NewRect("Fill", track);
             fill.anchorMin = Vector2.zero;
@@ -1284,6 +1324,17 @@ namespace SoulBind.UI
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(x, -y);
             rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static TMP_Text BuildName(RectTransform parent, float readable)
+        {
+            TMP_Text text = NewText("Name", parent, "", readable, FontStyles.Bold);
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 16f;
+            text.fontSizeMax = readable;
+            return text;
         }
 
         // Creates a TextMeshPro label.

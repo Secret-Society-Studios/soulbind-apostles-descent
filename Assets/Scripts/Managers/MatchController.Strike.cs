@@ -27,9 +27,9 @@ namespace SoulBind.Managers
         private static readonly float[] TierNumberScale = { 1f, 1.25f, 1.8f };
         private static readonly float[] TierNumberPop = { 0.25f, 0.4f, 0.7f };
         private const float LargeFlashStrength = 1f;
-        // Crunch layer: the pitch climbs a semitone per damaging hit in a row (capped), so a combo rises.
+        // Impact pitch starts one semitone higher and climbs with each damaging card.
         private const float CrunchChainSeconds = 1.5f; // a new Strike within this of the last hit continues the chain
-        private const int CrunchMaxSemitones = 7;
+        private const int HitMaxSemitones = 7;
         private static readonly float[] TierCrunchVolume = { 0.6f, 0.85f, 1f };
         private int _hitChain;          // damaging hits in a row so far
         private float _lastHitTime = -100f; // real time of the last damaging hit
@@ -142,7 +142,12 @@ namespace SoulBind.Managers
                 int souls = i == _lungeIndex
                     ? (_statsTaken ? _lastSouls[i] : Mathf.Max(0, apostle.Souls - totalStolen))
                     : apostle.Souls;
-                StrikeDisplay.Hold(apostle, _statsTaken ? _lastVessel[i] : apostle.Vessel, souls);
+                int corruption = _statsTaken ? _lastCorruption[i] : apostle.Corruption;
+                // A queued cleanse can unlock the attacker in time to steal. Show that unlocked
+                // state during the transfer, before revealing the Strike's final Corruption.
+                if (i == _lungeIndex && totalStolen > 0)
+                    corruption = Mathf.Min(corruption, GameConstants.CorruptionThreshold - 1);
+                StrikeDisplay.Hold(apostle, _statsTaken ? _lastVessel[i] : apostle.Vessel, souls, corruption);
             }
             for (int h = 0; h < _strikeHits.Count; h++)
                 StrikeDisplay.HoldHit(_strikeHits[h]);
@@ -494,17 +499,18 @@ namespace SoulBind.Managers
             if (sounds != null)
             {
                 AudioClip impact = brokeDefense && sounds.ShieldBreak != null ? sounds.ShieldBreak : sounds.AttackHit;
-                GameAudio.PlaySfx(impact, dealtDamage ? 1f : 0.55f);
                 if (dealtDamage)
                 {
-                    // One crunch per card, however many targets it hit. First hit of a chain is unpitched.
-                    GameAudio.PlaySfxSemitones(sounds.HitCrunch, Mathf.Min(_hitChain, CrunchMaxSemitones),
-                        TierCrunchVolume[cardTier]);
-                    _hitChain++;
+                    int semitones = Mathf.Min(++_hitChain, HitMaxSemitones);
+                    GameAudio.PlaySfxSemitones(impact, semitones);
+                    GameAudio.PlaySfxSemitones(sounds.HitCrunch, semitones, TierCrunchVolume[cardTier]);
                     _lastHitTime = Time.unscaledTime;
                 }
                 else
+                {
+                    GameAudio.PlaySfx(impact, 0.55f);
                     _hitChain = 0; // a blocked hit breaks the chain
+                }
             }
             if (stolenSouls > 0)
             {

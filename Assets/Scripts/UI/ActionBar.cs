@@ -39,6 +39,7 @@ namespace SoulBind.UI
         private Color? _endTurnNormalColor;
         private Outline _endTurnRing;
         private RectTransform _endTurnElapsed;
+        private TMP_Text _targetPrompt;
 
         // Ink dissolve on the elapsed part of the timer (see Shaders/InkDissolveUI).
         private static readonly int ProgressId = Shader.PropertyToID("_Progress");
@@ -129,8 +130,7 @@ namespace SoulBind.UI
                     elapsedImage.color = UiKit.ShadeBlack;
                 }
             }
-            // The on-screen hint line (and its dark strip) was removed on request (2026-11-30). The scene's
-            // hint text is hidden for good; the tutorial coach card and the play queue carry the guidance.
+            // The tutorial coach and play queue carry the general guidance. This bar only prompts for a target pick.
             if (hintText != null)
                 hintText.gameObject.SetActive(false);
 
@@ -154,6 +154,17 @@ namespace SoulBind.UI
             }
             Place(noAttackButton, context, 0f, middle, half, height, textSize);
             Place(cancelButton, context, half + gap, middle, half, height, textSize);
+            RectTransform prompt = UiKit.Box(context, "TargetPrompt", UiKit.ShadeBlack, Color.clear, 8f);
+            prompt.anchorMin = prompt.anchorMax = prompt.pivot = new Vector2(1f, 0f);
+            prompt.anchoredPosition = new Vector2(0f, upper + 8f);
+            prompt.sizeDelta = new Vector2(width, 96f);
+            prompt.GetComponent<Image>().raycastTarget = false;
+            _targetPrompt = UiKit.Label(prompt, "Effect", "", textSize, UiKit.Inter, UiKit.Text);
+            UiKit.Stretch(_targetPrompt.rectTransform, 8f);
+            _targetPrompt.enableAutoSizing = true;
+            _targetPrompt.fontSizeMin = 18f;
+            _targetPrompt.fontSizeMax = textSize;
+            prompt.gameObject.SetActive(false);
             // The art stays as drawn; an invisible area brings each tap target up to 44 dp (111 units on this canvas).
             // Neighbouring areas split the gaps between them, so Strike, ATK/DEF and End Turn never steal taps.
             UiKit.EnsureHitArea(endTurnButton, UiKit.HudTouchMin, UiKit.HudTouchMin);
@@ -339,7 +350,18 @@ namespace SoulBind.UI
                 endTurnButton.interactable = canAct;
             SetVisible(noAttackButton, canAct && matchController.HasSelectedCard);
             SetVisible(cancelButton, canAct && (matchController.HasSelectedCard || matchController.IsChoosingComboTarget));
-
+            if (_targetPrompt != null)
+            {
+                bool choosing = canAct && matchController.IsChoosingComboTarget;
+                _targetPrompt.transform.parent.gameObject.SetActive(choosing);
+                if (choosing)
+                {
+                    _targetPrompt.color = matchController.ComboTargetColor;
+                    _targetPrompt.text = matchController.IsChoosingNocturneTarget
+                        ? $"Nocturne Combo\nChoose an opponent to give +{ElementCombo.NocturneCorruption} Corruption."
+                        : "Wheel of Fortune\nChoose an opponent to swap a random card with.";
+                }
+            }
         }
 
         // Toggles a button only when its state changes, to avoid rebuilding the layout.

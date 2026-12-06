@@ -12,7 +12,7 @@ namespace SoulBind.UI
     public sealed class StudioIntro : MonoBehaviour
     {
         private const int SortOrder = 1000;     // above every menu canvas
-        private const float UnityHold = 0.9f;
+        private const float UnityHold = 1.5f;
 
         private static bool _played;
 

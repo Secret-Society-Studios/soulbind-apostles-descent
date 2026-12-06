@@ -51,6 +51,9 @@ namespace SoulBind.UI
         private ActionBar _actionBar;
         private RectTransform _statFlights;
         private NamePlates _namePlates;
+        private const float TargetPortraitRowTop = 206f;
+        private const float TargetPortraitScale = 0.72f;
+        internal const float TargetPortraitLane = 304f;
         internal PlayQueue CardQueue { get; private set; }
         private TMP_Text _ascensionObjective;
         // Just under the turn-queue buttons (they end at y 116 on phones), above the 150 px plate lane.
@@ -125,7 +128,7 @@ namespace SoulBind.UI
                 // line with the discard pile on the other side of the screen.
                 CardQueue.AlignTo(playerSlot, FindAnyObjectByType<DiscardPileView>());
                 // A plate above every piece: name, Souls, Vessel, Corruption and DEF.
-                // They take over from the opponents' portrait row, which is hidden.
+                // They take over from the opponents' portrait row outside a target pick.
                 _namePlates = NamePlates.Create((RectTransform)transform, matchController);
                 // A red pulse around the screen while your Vessel is low.
                 LowHealthIndicator.Create(_canvas.rootCanvas, matchController);
@@ -144,7 +147,12 @@ namespace SoulBind.UI
                 if (matchController.IsTutorial)
                     TutorialGuide.Create((RectTransform)transform, matchController);
                 if (opponentRow != null)
+                {
+                    UiKit.At(opponentRow, 530f, TargetPortraitRowTop, 1440f, 96f);
+                    opponentRow.localScale = Vector3.one * TargetPortraitScale;
+                    UiKit.OnTop(opponentRow.gameObject, 100);
                     opponentRow.gameObject.SetActive(false);
+                }
                 _ascensionObjective = UiKit.Label(transform, "AscensionObjective", "", UiKit.HudReadable(26f),
                     UiKit.Display, UiKit.GoldBright, TextAlignmentOptions.Center);
                 // Plain gold text, as before. A dark plate and outline were tried (audit UI-06) but turned the pixel font
@@ -273,6 +281,10 @@ namespace SoulBind.UI
             if (_panels.Count == 0)
                 CreatePanels(match);
 
+            bool choosingTarget = matchController.IsChoosingComboTarget && matchController.IsLocalTurn;
+            if (opponentRow != null && opponentRow.gameObject.activeSelf != choosingTarget)
+                opponentRow.gameObject.SetActive(choosingTarget);
+
             AscensionTracker ascension = match.Ascension;
             if (_ascensionObjective != null && !StrikeDisplay.Active)
             {
@@ -306,8 +318,10 @@ namespace SoulBind.UI
                 if (!isViewer)
                     panel.transform.SetSiblingIndex(i);
 
-                bool isPickable = matchController.IsChoosingComboTarget && !isCurrent && !apostle.IsEliminated;
+                bool isPickable = matchController.CanChooseComboTarget(apostle);
+                panel.gameObject.SetActive(isViewer || !choosingTarget || isPickable);
                 panel.Show(apostle, isCurrent, ascension.HasAwakened && ascension.AwakenedId == apostle.Id, isPickable);
+                panel.SetTargetOutline(isPickable ? matchController.ComboTargetColor : Color.clear);
                 if (!panel.UsesHudArt)
                     GothicTheme.SetPortraitHighlight(panel, isCurrent);
             }
@@ -399,18 +413,24 @@ namespace SoulBind.UI
                 {
                     GothicTheme.AddThemeFrame(portrait, ApostleColors.Get(apostle.Id));
                 }
+                if (apostle.Id != matchController.ViewerId)
+                {
+                    // The scaled row needs taller hit areas than its visible portrait cards.
+                    RectTransform hitArea = UiKit.Stretch(UiKit.CreateRect("TargetHitArea", panel.transform));
+                    hitArea.anchorMin = new Vector2(0f, 0.5f);
+                    hitArea.anchorMax = new Vector2(1f, 0.5f);
+                    hitArea.sizeDelta = new Vector2(0f, UiKit.HudTouchMin / TargetPortraitScale);
+                    hitArea.gameObject.AddComponent<Image>().color = Color.clear;
+                }
                 panel.Clicked += OnPortraitClicked;
                 _panels.Add(panel);
             }
         }
 
-        // A portrait click picks the Nocturne combo's target while the player is choosing one.
+        // A portrait click picks an opponent for the pending effect.
         private void OnPortraitClicked(int apostleId)
         {
-            if (matchController == null || !matchController.IsChoosingComboTarget)
-                return;
-            ApostleState current = matchController.CurrentMatch.CurrentApostle;
-            if (current != null && current.Id != apostleId)
+            if (matchController != null)
                 matchController.ChooseComboTarget(apostleId);
         }
 

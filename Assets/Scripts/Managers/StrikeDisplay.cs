@@ -5,8 +5,8 @@ namespace SoulBind.Managers
 {
     /// <summary>
     /// While a Strike plays out card by card, what the screen shows. The rules resolved the whole Strike
-    /// at once, so anything that would give the result away asks here first: the Vessel bars read
-    /// the staged Vessel, DEF and Souls, while eliminations, banners and the end screen wait.
+    /// at once, so the HUD reads staged Vessel, DEF, Souls and Corruption while eliminations,
+    /// banners and the end screen wait.
     /// </summary>
     public static class StrikeDisplay
     {
@@ -14,6 +14,7 @@ namespace SoulBind.Managers
 
         private static readonly int[] Shown = new int[IdSlots];
         private static readonly int[] Souls = new int[IdSlots];
+        private static readonly int[] Corruption = new int[IdSlots];
         private static readonly int[] Defense = new int[IdSlots];
 
         /// <summary>True while a Strike is playing out on screen.</summary>
@@ -24,10 +25,11 @@ namespace SoulBind.Managers
         private static void ResetOnPlay() => Active = false;
 
         /// <summary>Seeds the HUD before the first card lands.</summary>
-        public static void Hold(ApostleState apostle, int vessel, int souls)
+        public static void Hold(ApostleState apostle, int vessel, int souls, int corruption)
         {
             Shown[apostle.Id] = vessel;
             Souls[apostle.Id] = souls;
+            Corruption[apostle.Id] = corruption;
             Defense[apostle.Id] = apostle.Defense;
             Active = true;
         }
@@ -60,6 +62,7 @@ namespace SoulBind.Managers
             Active ? Mathf.Max(apostle.Vessel, Shown[apostle.Id]) : apostle.Vessel;
 
         public static int ShownSouls(ApostleState apostle) => Active ? Souls[apostle.Id] : apostle.Souls;
+        public static int ShownCorruption(ApostleState apostle) => Active ? Corruption[apostle.Id] : apostle.Corruption;
         public static int ShownDefense(ApostleState apostle) => Active ? Defense[apostle.Id] : apostle.Defense;
     }
 }

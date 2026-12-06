@@ -26,7 +26,7 @@ namespace SoulBind.Online
     /// first time it is needed, so no scene needs one placed by hand.
     /// The main menu scene must be the first scene in the Build Settings.
     /// </summary>
-    public sealed class OnlineSession : MonoBehaviour
+    public sealed partial class OnlineSession : MonoBehaviour
     {
         /// <summary>The room, or null when there is none.</summary>
         public static OnlineSession Instance { get; private set; }
@@ -40,10 +40,10 @@ namespace SoulBind.Online
         private int _seatSaves;
         private readonly HashSet<ulong> _lobbyConnections = new HashSet<ulong>();
 
-        public bool InSession => _session != null;
-        public bool IsHost => _session != null && _session.IsHost;
-        public string Code => _session != null ? _session.Code : string.Empty;
-        public string Name => _session != null ? _session.Name : string.Empty;
+        public bool InSession => _session != null || (IsLan && !_lanJoining);
+        public bool IsHost => IsLan ? NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost : _session != null && _session.IsHost;
+        public string Code => IsLan ? _lanAddress : _session != null ? _session.Code : string.Empty;
+        public string Name => IsLan ? "LAN room" : _session != null ? _session.Name : string.Empty;
         public bool IsStarting { get; private set; }
         public const int RoomNameLimit = 32;
 
@@ -53,7 +53,7 @@ namespace SoulBind.Online
             {
                 NetworkManager network = NetworkManager.Singleton;
                 return IsHost && network != null && network.IsHost && network.IsListening
-                    && _lobbyConnections.Count + 1 == _session.Players.Count
+                    && _lobbyConnections.Count + 1 == (IsLan ? _lanPlayers.Count : _session.Players.Count)
                     && _lobbyConnections.Count + 1 == network.ConnectedClientsIds.Count;
             }
         }
@@ -196,6 +196,8 @@ namespace SoulBind.Online
         /// <summary>A player can keep their own colour, but cannot request another player's reservation.</summary>
         public bool CanPickAvatarColor(int color)
         {
+            if (IsLan)
+                return !MatchStarted && !IsStarting && LanColorAvailable(NetworkManager.Singleton.LocalClientId, color);
             if (_session == null || MatchStarted || color < 0 || color >= SeatColors.Count)
                 return false;
             foreach (IReadOnlyPlayer player in _session.Players)
@@ -208,8 +210,9 @@ namespace SoulBind.Online
             return true;
         }
 
-        public int LocalAvatarColor => _session != null && _session.CurrentPlayer != null
-            && TryAssignedColor(_session, _session.CurrentPlayer.Id, out int color, out _) ? color : ApostleColors.LocalChoice;
+        public int LocalAvatarColor => IsLan && LanLocalPlayer(out RoomPlayer player) ? player.Color
+            : _session != null && _session.CurrentPlayer != null
+                && TryAssignedColor(_session, _session.CurrentPlayer.Id, out int color, out _) ? color : ApostleColors.LocalChoice;
 
         // This device's name, packed as a property for the room.
         private static Dictionary<string, PlayerProperty> NameProperty()
@@ -252,6 +255,8 @@ namespace SoulBind.Online
         {
             get
             {
+                if (IsLan)
+                    return _lanPlayers.Count;
                 if (_session == null)
                     return 0;
                 int count = _session.Players != null ? _session.Players.Count : 1;
@@ -488,6 +493,11 @@ namespace SoulBind.Online
         public void GetRoomPlayers(List<RoomPlayer> players)
         {
             players.Clear();
+            if (IsLan)
+            {
+                players.AddRange(_lanPlayers.Values);
+                return;
+            }
             if (_session == null || _session.Players == null)
                 return;
             string me = _session.CurrentPlayer != null ? _session.CurrentPlayer.Id : null;
@@ -527,6 +537,8 @@ namespace SoulBind.Online
         {
             get
             {
+                if (IsLan)
+                    return _lanPlayers.Values.All(player => player.IsReady);
                 if (_session == null)
                     return false;
                 foreach (IReadOnlyPlayer player in _session.Players)
@@ -536,8 +548,8 @@ namespace SoulBind.Online
             }
         }
 
-        public bool LocalReady => _session != null && _session.CurrentPlayer != null
-            && PlayerIsReady(_session.CurrentPlayer);
+        public bool LocalReady => IsLan ? LanLocalPlayer(out RoomPlayer player) && player.IsReady
+            : _session != null && _session.CurrentPlayer != null && PlayerIsReady(_session.CurrentPlayer);
 
         /// <summary>
         /// Shares this player's profile portrait with the room after it changes (it is also sent when joining or
@@ -545,6 +557,12 @@ namespace SoulBind.Online
         /// </summary>
         public async void SharePortrait()
         {
+            if (IsLan)
+            {
+                if (!MatchStarted && !IsStarting && LanLocalPlayer(out RoomPlayer local))
+                    SendLanProfile(local.Color, local.IsReady);
+                return;
+            }
             ISession session = _session;
             if (session == null || session.CurrentPlayer == null || MatchStarted || IsStarting)
                 return;
@@ -562,6 +580,19 @@ namespace SoulBind.Online
 
         public async Task<string> SetReadyAsync(bool ready)
         {
+            if (IsLan)
+            {
+                if (MatchStarted || IsStarting || IsHost || !LanLocalPlayer(out RoomPlayer local))
+                    return "Readiness can only be changed before the match begins.";
+                SendLanProfile(local.Color, ready);
+                for (int attempt = 0; attempt < 10 && IsLan && !MatchStarted; attempt++)
+                {
+                    if (LocalReady == ready)
+                        return null;
+                    await Task.Delay(100);
+                }
+                return MatchStarted ? null : "Couldn't update readiness. Try again.";
+            }
             ISession session = _session;
             if (session == null || session.CurrentPlayer == null || MatchStarted || IsStarting || session.IsHost)
                 return "Readiness can only be changed before the match begins.";
@@ -585,6 +616,22 @@ namespace SoulBind.Online
         /// <summary>Shares this player's chosen colour with the room, for hosts and guests alike.</summary>
         public async Task<string> SetAvatarColorAsync(int color)
         {
+            if (IsLan)
+            {
+                if (!CanPickAvatarColor(color) || !LanLocalPlayer(out RoomPlayer local))
+                    return "That colour is unavailable.";
+                SendLanProfile(color, local.IsReady);
+                for (int attempt = 0; attempt < 10 && IsLan && !MatchStarted; attempt++)
+                {
+                    if (LocalAvatarColor == color)
+                    {
+                        ApostleColors.LocalChoice = color;
+                        return null;
+                    }
+                    await Task.Delay(100);
+                }
+                return "Couldn't reserve that colour. Check your seat and try again.";
+            }
             ISession session = _session;
             if (session == null || session.CurrentPlayer == null || MatchStarted || IsStarting)
                 return "Choose a colour before the match starts.";
@@ -664,6 +711,8 @@ namespace SoulBind.Online
         {
             get
             {
+                if (IsLan)
+                    return _lanSeats;
                 if (_session == null || _session.Properties == null)
                     return 0;
                 if (!_session.Properties.TryGetValue(SeatsKey, out SessionProperty property) || property == null)
@@ -675,6 +724,15 @@ namespace SoulBind.Online
         /// <summary>Host only: shares the number of Apostles with everyone in the room.</summary>
         public async void SetSeatCount(int seats)
         {
+            if (IsLan)
+            {
+                if (IsHost && !IsStarting && !MatchStarted)
+                {
+                    _lanSeats = Mathf.Clamp(seats, Mathf.Max(2, PlayerCount), GameConstants.MaxPlayers);
+                    BroadcastLanLobby();
+                }
+                return;
+            }
             if (!IsHost || IsStarting || seats == _savedSeats)
                 return;
             _savedSeats = seats;
@@ -721,6 +779,8 @@ namespace SoulBind.Online
                 return "Wait for all players to mark themselves ready.";
             if (IsStarting || MatchStarted)
                 return "The match is starting.";
+            if (IsLan)
+                return StartLanMatch(gameSceneName, seats, turnSeconds);
             if (_seatSaves > 0)
                 return "Wait for the seat count to finish saving.";
             if (_savingColors || _colorsDirty)
@@ -789,7 +849,9 @@ namespace SoulBind.Online
             try
             {
                 NetworkManager network = NetworkManager.Singleton;
-                if (network != null && network.IsListening)
+                if (IsLan)
+                    ClearLan(network);
+                if (network != null && network.IsListening && !network.ShutdownInProgress)
                     network.Shutdown();
                 if (session != null)
                     await session.LeaveAsync();
@@ -886,10 +948,22 @@ namespace SoulBind.Online
         private void OnLobbyClientConnected(ulong clientId)
         {
             if (clientId != NetworkManager.ServerClientId && NetworkManager.Singleton.IsServer)
+            {
                 _lobbyConnections.Add(clientId);
+                if (IsLan)
+                    BroadcastLanLobby();
+            }
         }
 
-        private void OnLobbyClientDisconnected(ulong clientId) => _lobbyConnections.Remove(clientId);
+        private void OnLobbyClientDisconnected(ulong clientId)
+        {
+            _lobbyConnections.Remove(clientId);
+            if (IsLan && IsHost && clientId != NetworkManager.ServerClientId && _lanPlayers.Remove(clientId))
+            {
+                _lanNextEdit.Remove(clientId);
+                BroadcastLanLobby();
+            }
+        }
 
         // Resets the session state after hosting or joining, ready for the match scene.
         private void AfterEntering()
@@ -910,7 +984,7 @@ namespace SoulBind.Online
         // The menu is scene 0; any other scene is the match.
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (_session != null && scene.buildIndex != 0)
+            if (InSession && scene.buildIndex != 0)
             {
                 MatchStarted = true;
                 IsStarting = false;
@@ -920,12 +994,19 @@ namespace SoulBind.Online
         // The connection ended without this player leaving: the host left, or the network dropped.
         private void OnNetworkStopped(bool wasHost)
         {
-            if (_leaving || _session == null)
+            if (_leaving || (!InSession && !_lanJoining))
                 return;
 
             // The host may have said why (a different game version, too many messages).
             string reason = NetworkManager.Singleton != null ? NetworkManager.Singleton.DisconnectReason : null;
-            LastMessage = !string.IsNullOrEmpty(reason) ? reason : StoppedMessage(wasHost);
+            if (_lanJoining)
+            {
+                _lanJoinError = !string.IsNullOrEmpty(reason) ? reason
+                    : "Couldn't reach the host. Check the address and connect both devices to the same network.";
+                return;
+            }
+            LastMessage = !string.IsNullOrEmpty(reason) ? reason : IsLan
+                ? "The LAN room closed or the connection was lost." : StoppedMessage(wasHost);
             Debug.LogWarning("OnlineSession: " + LastMessage);
             Leave();
             if (SceneManager.GetActiveScene().buildIndex != 0)

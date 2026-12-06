@@ -205,6 +205,7 @@ namespace SoulBind.UI
         {
             int vessel = SoulBind.Managers.StrikeDisplay.ShownVessel(apostle);
             int souls = StrikeDisplay.ShownSouls(apostle);
+            int corruption = StrikeDisplay.ShownCorruption(apostle);
             int defense = StrikeDisplay.ShownDefense(apostle);
             // The shield number sits on the blue shield segment of the bar (ShowShield), not as "+ N" after the HP.
             // The expanded view has no bar, so its shield gets its own badge on the heart; the heart shows only HP.
@@ -212,14 +213,14 @@ namespace SoulBind.UI
             ShowShieldBadge(defense);
             _compactHp.text = $"{vessel}/{GameConstants.MaxVessel}";
             _compactSouls.text = $"{souls}/{GameConstants.SoulsToAwaken}";
-            _compactCorruption.text = apostle.Corruption.ToString();
+            _compactCorruption.text = corruption.ToString();
             float soulFraction = Mathf.Clamp01((float)souls / GameConstants.SoulsToAwaken);
             if (_soulTrail != null)
                 _soulTrail.Set(soulFraction, souls);
             else
                 _compactSoulFill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, StatBarWidth * soulFraction);
             _compactCorruptionFill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                StatBarWidth * Mathf.Clamp01((float)apostle.Corruption / GameConstants.MaxCorruption));
+                StatBarWidth * Mathf.Clamp01((float)corruption / GameConstants.MaxCorruption));
             ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
             // The trail owns the colour fill so a heal can grow into its white lead; a hit snaps it down at once.
             if (_healthTrail != null)
@@ -227,27 +228,26 @@ namespace SoulBind.UI
             else
                 _healthFill.anchorMax = new Vector2(healthEnd, 1f);
             ApostleHealthDisplay.ShowShield(_shieldFill, _healthFill, healthEnd, shieldEnd, defense);
-            bool corrupted = !apostle.IsEliminated && apostle.IsCorrupted;
-            bool soullocked = !apostle.IsEliminated && apostle.IsSoullocked;
+            bool corrupted = !apostle.IsEliminated && corruption >= GameConstants.CorruptionThreshold;
             // Pushed left while locked so the LOCK badge or padlock has the right side of the bar to itself.
-            _compactSouls.alignment = soullocked ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
-            _souls.alignment = soullocked ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
+            _compactSouls.alignment = corrupted ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
+            _souls.alignment = corrupted ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
             _ring.SetSegments(healthEnd, shieldEnd, corrupted);
             _compactHealthImage.color = corrupted ? ApostleBarStatus.CorruptedTint : ApostleHealthRing.HealthColor;
             ApostleBarStatus.Show(_fullCorruptionMark, corrupted);
             ApostleBarStatus.Show(_compactCorruptionMark, corrupted);
-            ApostleBarStatus.Show(_fullSoulLock, soullocked);
-            ApostleBarStatus.Show(_compactSoulLock, soullocked);
-            _details.text = apostle.Corruption >= GameConstants.SevereCorruptionThreshold
+            ApostleBarStatus.Show(_fullSoulLock, corrupted);
+            ApostleBarStatus.Show(_compactSoulLock, corrupted);
+            _details.text = corruption >= GameConstants.SevereCorruptionThreshold
                 ? $"Souls locked · −{GameConstants.SevereCorruptionDamage} HP per turn"
-                : apostle.IsSoullocked ? "Cannot gain Souls"
+                : corruption >= GameConstants.CorruptionThreshold ? "Cannot gain Souls"
                 : defense > 0 ? "DEF absorbs incoming damage" : string.Empty;
             _details.transform.parent.gameObject.SetActive(_showDetails && _details.text.Length > 0);
             _souls.text = $"{souls}/{GameConstants.SoulsToAwaken}";
-            _corruption.text = $"{apostle.Corruption}/{GameConstants.MaxCorruption}";
+            _corruption.text = $"{corruption}/{GameConstants.MaxCorruption}";
             _soulsClip.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 110 * Mathf.Clamp01((float)souls / GameConstants.SoulsToAwaken));
             _corruptionClip.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                110 * Mathf.Clamp01((float)apostle.Corruption / GameConstants.MaxCorruption));
+                110 * Mathf.Clamp01((float)corruption / GameConstants.MaxCorruption));
         }
 
         // The seat number (1-6) in the panel's top-left corner, the same badge as on the opponents' name plates

@@ -384,6 +384,9 @@ namespace SoulBind.UI
                 case Screen.Lobby:
                     LeaveRoom();
                     break;
+                case Screen.Lan:
+                    BackFromLan();
+                    break;
                 case Screen.Avatar:
                     if (!_savingLobbyColor)
                         ShowScreen(_avatarFromLobby ? Screen.Lobby : Screen.Main);

@@ -242,7 +242,10 @@ namespace SoulBind.UI
                 TextAlignmentOptions.Left);
             Kit.At(title.rectTransform, 128f, 44f, 500f, 52f);
             _playingAs = Kit.Label(frame, "PlayingAs", "", Kit.Readable(14f), Kit.Inter, Kit.Muted, TextAlignmentOptions.Right);
-            Kit.At(_playingAs.rectTransform, 724f, 44f, 500f, 52f);
+            Kit.At(_playingAs.rectTransform, 636f, 44f, 386f, 52f);
+            TMP_Text lan = Kit.Button(frame, "Lan", "Local Network", Kit.ButtonStyle.Secondary, OpenLan, 18f,
+                distinguishMenuStyles: true);
+            Kit.At((RectTransform)lan.transform.parent, 1038f, 44f, 186f, 52f);
 
             BuildRoomsCard(frame);
             BuildHostCard(frame);
