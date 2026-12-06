@@ -38,7 +38,7 @@ namespace SoulBind.Core
             new CardDefinition(ArcanaId.HangedMan, "The Hanged Man", Element.Nocturne, 0, 5, 3, 4,
                 "If you have the lowest Vessel, +5 ATK for 2 rounds."),
             new CardDefinition(ArcanaId.Death, "Death", Element.Nocturne, 7, 4, 5, 2,
-                "Execute an opponent with less than 10 Vessel."),
+                "Execute an opponent your attack leaves below 10 Vessel."),
             new CardDefinition(ArcanaId.Temperance, "Temperance", Element.Celeste, 0, 5, 4, 2,
                 "Skip your current round; +5 ATK and DEF in the next round."),
             new CardDefinition(ArcanaId.Devil, "The Devil", Element.Nocturne, 8, 3, 6, 2,

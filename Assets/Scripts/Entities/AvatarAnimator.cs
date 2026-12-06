@@ -32,8 +32,11 @@ namespace SoulBind.Entities
         private Vector3 _facing;    // the last movement, attack or hit, in world space
         private bool _corrupted;    // shows the Corrupted frames
         private bool _severe;
+        private bool _awakened;     // Awakened (20 Souls): its own frames win over every Corruption look
         private bool _mirrorSevereDamage;
         private bool _mirrorSevereIdle; // severe idle-left frames shown mirrored for facing right
+        private bool _mirrorAwakenedDamage; // awakened damaged-left frames shown mirrored for a hit from the right
+        private bool _mirrorAwakenedIdle;   // awakened idle-left frames shown mirrored for facing right
         private bool? _verticalArtFacesRight;
         private bool _frozen;       // caught in The World's stopped time
         private Color _color;       // the renderer's colour outside stopped time
@@ -45,6 +48,106 @@ namespace SoulBind.Entities
         private const float BlinkHoldSeconds = 0.05f;  // pure white for about two frames
         private const float BlinkFadeSeconds = 0.10f;  // then eases back
         private static readonly int FlashAmountId = Shader.PropertyToID("_FlashAmount");
+
+        // ---------- Awakened glow ----------
+        // The glow around the Awakened avatar is drawn here, not painted into the frames: a soft copy of the
+        // current frame's shape, a little larger, behind the avatar, pulsing. Colour and size are on AvatarSkin.
+        private SpriteRenderer _glow;
+        private SpriteRenderer _glowPool; // a soft round pool of light behind it, so it reads as a light source
+        private static Material _glowMaterial; // shared by every avatar; rebuilt after a Play (see ResetGlowMaterial)
+        private static Material _poolMaterial;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetGlowMaterial()
+        {
+            _glowMaterial = null;
+            _poolMaterial = null;
+        }
+
+        private void UpdateGlow()
+        {
+            bool show = _awakened && _skin != null && _renderer != null && _renderer.sprite != null
+                && _renderer.enabled && _skin.AwakenedGlowColor.a > 0f;
+            if (!show)
+            {
+                if (_glow != null && _glow.enabled)
+                    _glow.enabled = false;
+                if (_glowPool != null && _glowPool.enabled)
+                    _glowPool.enabled = false;
+                return;
+            }
+            if (_glow == null && !BuildGlow())
+                return;
+
+            Sprite sprite = _renderer.sprite;
+            if (_glow.sprite != sprite)
+                _glow.sprite = sprite;
+            _glow.flipX = _renderer.flipX;
+            _glow.sortingOrder = _renderer.sortingOrder - 1;
+            // Grow from the middle of the frame, not from its feet (the pivot), so the ring is even all round.
+            float size = _skin.AwakenedGlowSize;
+            Vector3 middle = sprite.bounds.center;
+            if (_renderer.flipX)
+                middle.x = -middle.x;
+            _glow.transform.localScale = new Vector3(size, size, 1f);
+            _glow.transform.localPosition = new Vector3(-middle.x * (size - 1f), -middle.y * (size - 1f), 0.01f);
+            // A slow breath on real time, still when UI animation is off.
+            float breath = GraphicsQuality.AnimateUi
+                ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * _skin.AwakenedGlowSpeed * Mathf.PI * 2f) : 1f;
+            Color color = _skin.AwakenedGlowColor;
+            color.a *= 1f - _skin.AwakenedGlowPulse * (1f - breath);
+            if (_frozen)
+                color *= FrozenTint; // greyed with everyone else in The World's stopped time
+            _glow.color = color;
+            _glow.enabled = true;
+
+            // The pool: centred on the frame's middle, a fixed size (it doesn't follow the frame's outline).
+            if (_glowPool != null)
+            {
+                Color pool = color;
+                pool.a *= _skin.AwakenedGlowPool;
+                _glowPool.enabled = pool.a > 0f;
+                _glowPool.color = pool;
+                float poolSize = _skin.AwakenedGlowPoolSize * _frameHeight / Mathf.Max(0.0001f, _glowPool.sprite.bounds.size.y);
+                _glowPool.transform.localScale = new Vector3(poolSize, poolSize, 1f);
+                _glowPool.transform.localPosition = new Vector3(middle.x, middle.y, 0.02f);
+                _glowPool.sortingOrder = _renderer.sortingOrder - 2;
+            }
+        }
+
+        private bool BuildGlow()
+        {
+            if (_glowMaterial == null)
+            {
+                Shader shader = Resources.Load<Shader>("Shaders/SpriteGlowSilhouette");
+                if (shader == null || !shader.isSupported)
+                    return false; // no glow rather than a wrong-looking one
+                _glowMaterial = new Material(shader) { name = "AwakenedGlow" };
+            }
+            var go = new GameObject("AwakenedGlow");
+            go.transform.SetParent(transform, false);
+            _glow = go.AddComponent<SpriteRenderer>();
+            _glow.sharedMaterial = _glowMaterial;
+            _glow.enabled = false;
+
+            // The pool uses the soft round glow sprite with additive blending, so it brightens what's behind.
+            if (_poolMaterial == null)
+            {
+                Shader additive = Resources.Load<Shader>("Shaders/SpriteAdditive");
+                if (additive != null && additive.isSupported)
+                    _poolMaterial = new Material(additive) { name = "AwakenedGlowPool" };
+            }
+            if (_poolMaterial != null && MotionStyle.Glow != null)
+            {
+                var pool = new GameObject("AwakenedGlowPool");
+                pool.transform.SetParent(transform, false);
+                _glowPool = pool.AddComponent<SpriteRenderer>();
+                _glowPool.sprite = MotionStyle.Glow;
+                _glowPool.sharedMaterial = _poolMaterial;
+                _glowPool.enabled = false;
+            }
+            return true;
+        }
         private const float RecoilSeconds = 0.22f;
         private const float FlashStrength = 0.75f; // share of the way to the hit colour at the first instant
         private Vector3 _baseScale = Vector3.one; // skin height over frame height, set in Build
@@ -82,6 +185,7 @@ namespace SoulBind.Entities
         public Color CurrentColor => _renderer != null ? _renderer.color : Color.white;
         public bool IsCorrupted => _corrupted;
         public bool IsSevere => _severe;
+        public bool IsAwakened => _awakened;
         public bool IsFrozen => _frozen;
         // Counters instead of events: a mirror compares them with the last value it saw.
         public int HitCount { get; private set; }
@@ -140,8 +244,8 @@ namespace SoulBind.Entities
             _looksRight = IsToTheRight(direction);
             LastAttackRight = _looksRight;
             Sprite[] frames = _looksRight
-                ? Look(_skin.AttackRight, _skin.CorruptedWalkRight, _skin.SevereAttackRight)
-                : Look(_skin.AttackLeft, _skin.CorruptedWalkLeft, _skin.SevereAttackLeft);
+                ? Form(_skin.AwakenedAttackRight, Look(_skin.AttackRight, _skin.CorruptedWalkRight, _skin.SevereAttackRight))
+                : Form(_skin.AwakenedAttackLeft, Look(_skin.AttackLeft, _skin.CorruptedWalkLeft, _skin.SevereAttackLeft));
             Play(Clip.Attack, frames, _skin.AttackFps, false);
             return frames != null && _fps > 0f ? frames.Length / _fps : 0f;
         }
@@ -154,12 +258,23 @@ namespace SoulBind.Entities
             bool right = IsToTheRight(towardAttacker);
             LastHitFromRight = right;
             _looksRight = right;
-            _mirrorSevereDamage = _severe && right && _skin.SevereDamagedRight.Length == 0
-                && _skin.SevereDamagedLeft.Length > 0;
+            // Awakened art wins per clip. A hit from the right with no awakened-right frames reuses
+            // awakened-left mirrored, the same trick the severe form uses.
+            bool awakenedMirrored = _awakened && right && !Has(_skin.AwakenedDamagedRight)
+                && Has(_skin.AwakenedDamagedLeft);
+            Sprite[] awakened = right
+                ? (awakenedMirrored ? _skin.AwakenedDamagedLeft : _skin.AwakenedDamagedRight)
+                : _skin.AwakenedDamagedLeft;
+            bool useAwakened = _awakened && Has(awakened);
+            _mirrorAwakenedDamage = useAwakened && awakenedMirrored;
+            // Severe mirroring only applies when the severe frames are what is actually shown, or the
+            // awakened frames would be flipped by mistake.
+            _mirrorSevereDamage = !useAwakened && _severe && right && !Has(_skin.SevereDamagedRight)
+                && Has(_skin.SevereDamagedLeft);
             Sprite[] severeRight = _mirrorSevereDamage ? _skin.SevereDamagedLeft : _skin.SevereDamagedRight;
             Sprite[] frames = right
-                ? Look(_skin.DamagedRight, _skin.CorruptedDamagedRight, severeRight)
-                : Look(_skin.DamagedLeft, _skin.CorruptedDamagedLeft, _skin.SevereDamagedLeft);
+                ? Form(awakened, Look(_skin.DamagedRight, _skin.CorruptedDamagedRight, severeRight))
+                : Form(awakened, Look(_skin.DamagedLeft, _skin.CorruptedDamagedLeft, _skin.SevereDamagedLeft));
             Play(Clip.Damaged, frames, _skin.DamagedFps, false);
         }
 
@@ -206,8 +321,12 @@ namespace SoulBind.Entities
         private void UpdateTint()
         {
             // Every form uses the same colour; the shader lightens it on painted pixels by itself.
-            _renderer.color = _frozen ? _color * FrozenTint : _color;
+            _renderer.color = _frozen ? ShownColor * FrozenTint : ShownColor;
         }
+
+        // The Awakened art is shown in its own colours (white, as drawn), not the seat tint: the new look
+        // and its glow already say who it is. Without Awakened art the normal look keeps the seat tint.
+        private Color ShownColor => _awakened && _skin != null && Has(_skin.AwakenedIdleLeft) ? Color.white : _color;
 
         /// <summary>Shows the normal, Corrupted or severe look from the rules' current Corruption.</summary>
         public void SetCorruption(int corruption)
@@ -221,6 +340,23 @@ namespace SoulBind.Entities
             UpdateTint();
 
             // An attack or a hit finishes first; idle then picks up the new look.
+            if (_clip == Clip.Attack || _clip == Clip.Damaged)
+                return;
+            if (_clip == Clip.Idle)
+                PlayIdle();
+            else
+                PlayWalkClip(_clip);
+        }
+
+        /// <summary>Switches to the Awakened frames, and back when Awakening ends.</summary>
+        public void SetAwakened(bool awakened)
+        {
+            if (_awakened == awakened)
+                return;
+            _awakened = awakened;
+            UpdateTint();
+
+            // Same as SetCorruption: an attack or a hit finishes first; idle then picks up the new look.
             if (_clip == Clip.Attack || _clip == Clip.Damaged)
                 return;
             if (_clip == Clip.Idle)
@@ -264,7 +400,7 @@ namespace SoulBind.Entities
                 if (_stillTime >= StopDelay)
                     PlayIdle();
             }
-            else if (_corrupted && _facing != Vector3.zero)
+            else if ((_corrupted || _awakened) && _facing != Vector3.zero)
             {
                 Camera cam = Camera.main;
                 float facing = Vector3.Dot(_facing.normalized, cam != null ? cam.transform.right : Vector3.right);
@@ -287,6 +423,7 @@ namespace SoulBind.Entities
             ApplySquash();
             ApplyRecoil();
             ApplyFlash();
+            UpdateGlow();
         }
 
         // Multiplies the base scale by the squash pop. The frames stand on their bottom edge, so the
@@ -373,7 +510,7 @@ namespace SoulBind.Entities
                 UpdateTint();
                 return;
             }
-            Color baseColor = _frozen ? _color * FrozenTint : _color;
+            Color baseColor = _frozen ? ShownColor * FrozenTint : ShownColor;
             float mix = (1f - k) * (1f - k) * FlashStrength * Mathf.Lerp(0.5f, 1f, _flashAmount);
             _renderer.color = Color.Lerp(baseColor, UiKit.HitFlash, mix);
         }
@@ -418,18 +555,21 @@ namespace SoulBind.Entities
         {
             Sprite[] frames = clip switch
             {
-                Clip.WalkUp => Look(_skin.WalkUp, _skin.CorruptedWalkUp, _skin.SevereWalkUp),
-                Clip.WalkDown => Look(_skin.WalkDown, _skin.CorruptedWalkDown, _skin.SevereWalkDown),
-                Clip.WalkLeft => Look(_skin.WalkLeft, _skin.CorruptedWalkLeft, _skin.SevereWalkLeft),
-                _ => Look(_skin.WalkRight, _skin.CorruptedWalkRight, _skin.SevereWalkRight)
+                Clip.WalkUp => Form(_skin.AwakenedWalkUp, Look(_skin.WalkUp, _skin.CorruptedWalkUp, _skin.SevereWalkUp)),
+                Clip.WalkDown => Form(_skin.AwakenedWalkDown, Look(_skin.WalkDown, _skin.CorruptedWalkDown, _skin.SevereWalkDown)),
+                Clip.WalkLeft => Form(_skin.AwakenedWalkLeft, Look(_skin.WalkLeft, _skin.CorruptedWalkLeft, _skin.SevereWalkLeft)),
+                _ => Form(_skin.AwakenedWalkRight, Look(_skin.WalkRight, _skin.CorruptedWalkRight, _skin.SevereWalkRight))
             };
             Play(clip, frames, _skin.WalkFps, true);
             // The severe vertical clips are drawn facing right; the earlier form faces left.
+            // Awakened vertical clips are shown as drawn (no flip), so the artist controls their facing.
             if (clip == Clip.WalkUp || clip == Clip.WalkDown)
             {
                 Sprite[] severe = clip == Clip.WalkUp ? _skin.SevereWalkUp : _skin.SevereWalkDown;
                 Sprite[] corrupted = clip == Clip.WalkUp ? _skin.CorruptedWalkUp : _skin.CorruptedWalkDown;
-                _verticalArtFacesRight = ReferenceEquals(frames, severe) ? true
+                Sprite[] awakened = clip == Clip.WalkUp ? _skin.AwakenedWalkUp : _skin.AwakenedWalkDown;
+                _verticalArtFacesRight = _awakened && ReferenceEquals(frames, awakened) ? null
+                    : ReferenceEquals(frames, severe) ? true
                     : ReferenceEquals(frames, corrupted) ? false : null;
                 ShowFrame();
             }
@@ -442,12 +582,26 @@ namespace SoulBind.Entities
             // The severe idle-right art still has the normal form's grey hood, so facing right shows
             // idle-left mirrored instead (AvatarSkin.MirrorSevereIdleLeft). Set before Play, which draws
             // the first frame.
-            _mirrorSevereIdle = _severe && _looksRight && _skin.MirrorSevereIdleLeft
-                && _skin.SevereIdleLeft != null && _skin.SevereIdleLeft.Length > 0;
+            // Awakened idle first: with no idle-right art it mirrors idle-left, like the severe form.
+            bool awakenedMirrored = _awakened && _looksRight && !Has(_skin.AwakenedIdleRight)
+                && Has(_skin.AwakenedIdleLeft);
+            Sprite[] awakened = awakenedMirrored ? _skin.AwakenedIdleLeft
+                : _looksRight ? _skin.AwakenedIdleRight : _skin.AwakenedIdleLeft;
+            bool useAwakened = _awakened && Has(awakened);
+            _mirrorAwakenedIdle = useAwakened && awakenedMirrored;
+            // Severe mirroring must be off whenever awakened art is shown, or it would flip those frames.
+            _mirrorSevereIdle = !useAwakened && _severe && _looksRight && _skin.MirrorSevereIdleLeft
+                && Has(_skin.SevereIdleLeft);
             Sprite[] severe = _mirrorSevereIdle ? _skin.SevereIdleLeft
                 : _looksRight ? _skin.SevereIdleRight : _skin.SevereIdleLeft;
-            Play(Clip.Idle, Look(_skin.Idle, corrupted, severe), _skin.IdleFps, true);
+            Play(Clip.Idle, Form(awakened, Look(_skin.Idle, corrupted, severe)), _skin.IdleFps, true);
         }
+
+        private static bool Has(Sprite[] frames) => frames != null && frames.Length > 0;
+
+        // While Awakened, that form's clip wins over every Corruption look; an empty one keeps the current look.
+        private Sprite[] Form(Sprite[] awakened, Sprite[] current) =>
+            _awakened && Has(awakened) ? awakened : current;
 
         // Missing art falls back through the lower Corruption forms.
         private Sprite[] Look(Sprite[] normal, Sprite[] corrupted, Sprite[] severe) =>
@@ -482,8 +636,8 @@ namespace SoulBind.Entities
             if (_renderer.sprite != sprite)
                 _renderer.sprite = sprite;
 
-            bool flip = (_mirrorSevereDamage && _clip == Clip.Damaged)
-                || (_mirrorSevereIdle && _clip == Clip.Idle)
+            bool flip = ((_mirrorSevereDamage || _mirrorAwakenedDamage) && _clip == Clip.Damaged)
+                || ((_mirrorSevereIdle || _mirrorAwakenedIdle) && _clip == Clip.Idle)
                 || (_verticalArtFacesRight.HasValue && _verticalArtFacesRight.Value != _looksRight);
             if (_renderer.flipX != flip)
                 _renderer.flipX = flip;

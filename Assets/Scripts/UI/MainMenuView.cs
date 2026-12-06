@@ -279,9 +279,8 @@ namespace SoulBind.UI
             // A practice match against one bot, with a coach, before playing for real.
             AddMenuButton(column, 1, "Tutorial", Kit.ButtonStyle.Secondary, PlayTutorial, rowsTop);
             // No How to Play here: the Tutorial teaches the rules, and the match's "?" opens the help popup.
-            // Phones have the system Back button, which already asks to quit; Quit is the last row, so skipping it leaves no gap.
-            if (!Application.isMobilePlatform)
-                AddMenuButton(column, 2, "Quit", Kit.ButtonStyle.Ghost, AskToQuit, rowsTop);
+            // Shown on phones too: Back also asks to quit, but players on gesture navigation may not know that.
+            AddMenuButton(column, 2, "Quit", Kit.ButtonStyle.Ghost, AskToQuit, rowsTop);
             UiSkin skin = UiSkin.Current;
             _mainUtilities = Kit.At(Kit.CreateRect("Utilities", frame), 944f, 506f, 280f, 172f); // 72 card + 12 + 88 tiles
             PinToScreenCorner(_mainUtilities, PinCorner.BottomRight, 56f, 42f);
@@ -412,6 +411,7 @@ namespace SoulBind.UI
         private void OpenProfile()
         {
             _nameField.text = PlayerNames.LocalName;
+            ProfilePortraits.DiscardDraft(); // an upload nobody saved (for instance after a crash) must not come back
             _portraitDraft = ProfilePortraits.Selected;
             ShowPortraitPreview();
             ShowProfileStats();
@@ -424,6 +424,9 @@ namespace SoulBind.UI
         {
             PlayerNames.LocalName = _nameField.text;
             bool portraitChanged = ProfilePortraits.Selected != _portraitDraft;
+            // A new upload becomes the saved photo only now, even if a built-in tile was picked after it (the photo
+            // tile then keeps showing it). This must come before Selected, which needs the file to exist.
+            ProfilePortraits.CommitCustom();
             ProfilePortraits.Selected = _portraitDraft;
             // In a room, the other players see the new picture on your seat card.
             if (portraitChanged && SoulBind.Online.OnlineSession.Instance != null)
@@ -436,6 +439,7 @@ namespace SoulBind.UI
         {
             _profilePopup.SetActive(false);
             _portraitPicker.SetActive(false); // an unsaved pick is dropped with the page
+            ProfilePortraits.DiscardDraft();  // Save already moved the draft over the saved photo, so this is a no-op then
             ShowProfileName();
         }
 

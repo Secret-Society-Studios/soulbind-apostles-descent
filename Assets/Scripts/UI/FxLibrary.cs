@@ -75,6 +75,20 @@ namespace SoulBind.UI
         [SerializeField] private AudioClip moonSound;
         [SerializeField] private AudioClip emperorSound;
 
+        [Header("Legendary card animations (Animations/Sun, Animations/Moon, Animations/Emperror)")]
+        [Tooltip("The Sun, played once on the Apostle as its rays start (like The World's clock).")]
+        [SerializeField] private FrameClip sunAnimation = new FrameClip { Fps = 12f };
+        [Tooltip("How tall a frame of the Sun is, in world units (the avatar is about 1.1).")]
+        [SerializeField, Min(0.1f)] private float sunAnimationHeight = 3f;
+        [Tooltip("The Moon, played once on the Apostle as its darkness falls (like The World's clock).")]
+        [SerializeField] private FrameClip moonAnimation = new FrameClip { Fps = 12f };
+        [Tooltip("How tall a frame of the Moon is, in world units (the avatar is about 1.1).")]
+        [SerializeField, Min(0.1f)] private float moonAnimationHeight = 3f;
+        [Tooltip("The Emperor, played once in front of the Apostle during its cutscene, like the Sun and the Moon.")]
+        [SerializeField] private FrameClip emperorAnimation = new FrameClip { Fps = 8f };
+        [Tooltip("How tall a frame of the Emperor is, in world units (the avatar is about 1.1).")]
+        [SerializeField, Min(0.1f)] private float emperorAnimationHeight = 3f;
+
         [Header("The World's time stop (Animations/World)")]
         [Tooltip("The clock, played once on the Apostle as the wave starts.")]
         [SerializeField] private FrameClip worldClock = new FrameClip { Fps = 12f };
@@ -111,6 +125,12 @@ namespace SoulBind.UI
         public FrameClip BuffEffect => buffEffect;
         public FrameClip DebuffEffect => debuffEffect;
         public FrameClip SoulPick => soulPick;
+        public FrameClip SunAnimation => sunAnimation;
+        public float SunAnimationHeight => sunAnimationHeight;
+        public FrameClip MoonAnimation => moonAnimation;
+        public float MoonAnimationHeight => moonAnimationHeight;
+        public FrameClip EmperorAnimation => emperorAnimation;
+        public float EmperorAnimationHeight => emperorAnimationHeight;
         public FrameClip WorldClock => worldClock;
         public float WorldClockHeight => worldClockHeight;
         public Color TimeStopColor => timeStopColor;

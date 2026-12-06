@@ -10,8 +10,8 @@ using Kit = SoulBind.UI.UiKit;
 namespace SoulBind.UI
 {
     /// <summary>
-    /// A small connection label in the top-left corner of an online match (the right side is full of
-    /// buttons). A player who joined sees the round trip to the host and the last action's round trip; the
+    /// A small connection label in the bottom-left corner of an online match (the top-left holds your HUD
+    /// art and the right side is full of buttons). A player who joined sees the round trip to the host and the last action's round trip; the
     /// host sees its worst player's ping and its own frame rate. Tap it for a short list. It exists to
     /// measure the "latency is huge" reports, so it can be switched off in Settings (Accessibility).
     /// MatchHud creates it for online matches only.
@@ -41,11 +41,21 @@ namespace SoulBind.UI
             Canvas canvas = hudRoot.GetComponentInParent<Canvas>();
             // Stay right of a camera notch, and off the rounded corners on a phone.
             float inset = canvas != null ? Screen.safeArea.xMin / Mathf.Max(0.01f, canvas.rootCanvas.scaleFactor) : 0f;
-            float fontSize = phone ? 26f : 20f;
-            float width = phone ? 440f : 340f;
+            // Smaller than the usual phone minimum on purpose: it is a debug readout, not game text, and the
+            // user asked for it to take less room beside the hand.
+            float fontSize = phone ? 18f : 14f;
+            float width = phone ? 300f : 240f;
+
+            // Off the bottom gesture bar too.
+            float bottomInset = canvas != null ? Screen.safeArea.yMin / Mathf.Max(0.01f, canvas.rootCanvas.scaleFactor) : 0f;
 
             NetLag.ResetSession();
-            RectTransform root = Kit.At(Kit.CreateRect("NetStats", hudRoot), 14f + inset + (phone ? 24f : 0f), 8f, width, fontSize * 2.6f);
+            // Bottom-left, out of the way of your HUD art at the top-left. Pinned by its bottom edge, so the
+            // tapped-open list grows upward instead of off the screen.
+            RectTransform root = Kit.CreateRect("NetStats", hudRoot);
+            root.anchorMin = root.anchorMax = root.pivot = Vector2.zero;
+            root.anchoredPosition = new Vector2(14f + inset + (phone ? 24f : 0f), 8f + bottomInset);
+            root.sizeDelta = new Vector2(width, fontSize * 2.6f);
             NetStatsView view = root.gameObject.AddComponent<NetStatsView>();
             view._root = root;
             view._fontSize = fontSize;
@@ -70,7 +80,8 @@ namespace SoulBind.UI
             _text.overflowMode = TextOverflowModes.Overflow;
             _text.richText = true;
             Kit.Stretch(_text.rectTransform, 8f);
-            Kit.OnTop(_root.gameObject, 100);
+            // Above the HUD controls (100): on an equal order Unity may draw either one first.
+            Kit.OnTop(_root.gameObject, 125);
         }
 
         private void Toggle()

@@ -131,9 +131,8 @@ namespace SoulBind.UI
             view._hp.enableAutoSizing = true;
             view._hp.fontSizeMin = fit;
             view._hp.fontSizeMax = Mathf.Max(14f, fit);
-            var hpOutline = view._hp.gameObject.AddComponent<Outline>();
-            hpOutline.effectColor = new Color(.18f, .015f, .025f, 1);
-            hpOutline.effectDistance = new Vector2(1, -1);
+            // TextOutline, not a uGUI Outline: that does nothing on TMP text, so this number had no outline at all.
+            TextOutline.Add(view._hp, new Color(.18f, .015f, .025f, 1), 1.5f);
             // No status line under the art ("CORRUPTED • SOULS LOCKED" / "OUT"): the LOCK badge on the Souls bar
             // and the "!" on the HP ring already say it.
             // 16 tall (was 14) so the larger digits are not clipped; the bars sit 17 apart, so the rows still do not touch.
@@ -169,9 +168,7 @@ namespace SoulBind.UI
             for (int i = 1; i < 5; i++)
                 Picture("Tick", view._compact, null, 3 + 222f * i / 5, 3, 2, 16).color = new Color(0, 0, 0, .65f);
             view._compactHp = Label(view._compact, "HP", "", 0, 0, 228, 22, fit);
-            var compactOutline = view._compactHp.gameObject.AddComponent<Outline>();
-            compactOutline.effectColor = new Color(0.04f, 0.06f, 0.1f, 1f);
-            compactOutline.effectDistance = new Vector2(1f, -1f);
+            TextOutline.Add(view._compactHp, ApostleHealthDisplay.BarTextOutline, 1.5f);
             Picture("StatsBackground", view._compact, null, 0, 22, 228, 24).color = UiKit.Inset;
             // The stat rows line up with the HP track above (inner edges 3 and 225): Souls starts at its left edge
             // and Corruption ends at its right edge, both bars StatBarWidth wide.
@@ -642,6 +639,9 @@ namespace SoulBind.UI
             return Mathf.Max(GameConstants.MaxVessel, protectedHealth);
         }
 
+        /// <summary>The dark outline colour for the Vessel and shield numbers on HP bars.</summary>
+        internal static readonly Color BarTextOutline = new Color(0.04f, 0.06f, 0.1f, 1f);
+
         // fontSize 0 keeps the shared default; the name plates ask for a larger, readable number.
         internal static RectTransform CreateShield(RectTransform health, float fontSize = 0f)
         {
@@ -661,8 +661,9 @@ namespace SoulBind.UI
             amount.fontSizeMin = 8f;
             amount.fontSizeMax = size;
             amount.margin = Vector4.zero;
-            // No outline on the bar's number: the user preferred it plain (2026-11-30). The shield badge on the
-            // HUD heart keeps its outline (CreateShieldBadge).
+            // A dark outline so the white number reads on the light blue (asked for 2026-12-01; it was plain before).
+            // TextOutline copies, since a uGUI Outline does nothing on TMP text.
+            TextOutline.Add(amount, BarTextOutline, 1.5f);
             shield.gameObject.SetActive(false);
             return shield;
         }

@@ -26,6 +26,13 @@ namespace SoulBind.Core
         public virtual int GetAttackPreview(int phase, int sameBefore) => 0;
 
         /// <summary>
+        /// The same, for effects that depend on the match (The Hanged Man checks the lowest Vessel).
+        /// By default it is the phase-only preview above.
+        /// </summary>
+        public virtual int GetAttackPreview(CardPlayContext context, int sameBefore) =>
+            GetAttackPreview(context.Phase, sameBefore);
+
+        /// <summary>
         /// Called right after the card is played: its CAP is paid, it is in the discard pile,
         /// its DEF is on the shield, and engaging (if any) has happened.
         /// </summary>

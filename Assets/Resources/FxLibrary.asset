@@ -146,6 +146,60 @@ MonoBehaviour:
   sunSound: {fileID: 8300000, guid: 33f60ace15d24c3f8d283144c56d84b1, type: 3}
   moonSound: {fileID: 8300000, guid: e87f63be9b5544f8b1eb7d80fb5ec353, type: 3}
   emperorSound: {fileID: 8300000, guid: 1de89560121b42e7a6809a45f7826399, type: 3}
+  sunAnimation:
+    Frames:
+    - {fileID: -2673744564715221206, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    - {fileID: 245286282105203210, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    - {fileID: -2373836653507171185, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    - {fileID: -1524379359889390413, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    - {fileID: -915541340073938837, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    - {fileID: -2017515053672795595, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    - {fileID: 3311670590602931930, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    - {fileID: -11288166783422238, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    - {fileID: 887730084469975215, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    - {fileID: 4596231977882927639, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    - {fileID: 3992609061703308056, guid: a90ebdf13680a4943b00b9c8c11ba199, type: 3}
+    Fps: 5
+    Loop: 0
+  sunAnimationHeight: 3
+  moonAnimation:
+    Frames:
+    - {fileID: -2610880920374476943, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    - {fileID: -4389607827267955997, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    - {fileID: 2340636716419911899, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    - {fileID: 252014152329290647, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    - {fileID: 434138296427621580, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    - {fileID: 622844793238539283, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    - {fileID: 1783194287298259959, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    - {fileID: -1334583857496842369, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    - {fileID: -2766148298689852374, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    - {fileID: -2783484778812516453, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    - {fileID: 1300787551939678549, guid: 78dc20c94fff20c42990432928da9a5a, type: 3}
+    Fps: 5
+    Loop: 0
+  moonAnimationHeight: 3
+  emperorAnimation:
+    Frames:
+    - {fileID: -3993578748977551991, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: 4562470572309755155, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: -415192074895246796, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: 2056565950141556565, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: -3443803307288258781, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: -3596457753996672722, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: 3977829435302598620, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: 1266576238240568387, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: 1817820484795889940, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: -713464515047343872, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: 580396776029877204, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: -919782211160165550, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: 419957211080781587, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: 155857339855465045, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: 2862751618156134128, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: -1500127153820725098, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    - {fileID: 1009475159860581805, guid: fddd2c2107a34c042bef42bfbf57f6e6, type: 3}
+    Fps: 10
+    Loop: 0
+  emperorAnimationHeight: 2.1
   timeStopSound: {fileID: 8300000, guid: 846d407621bf49028cc2166b6fde3495, type: 3}
   timeResumeSound: {fileID: 8300000, guid: 08a989f3040f43bca3ec6a1d726f9ed8, type: 3}
   purifyAura:

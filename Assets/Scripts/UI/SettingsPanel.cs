@@ -153,7 +153,10 @@ namespace SoulBind.UI
                 () => MatchCamera.InvertY = !MatchCamera.InvertY);
             Range(general, "Camera sensitivity", 3, width, () => MatchCamera.Sensitivity, v => MatchCamera.Sensitivity = v, 0.5f, 1.5f);
             Range(general, "Acceleration", 4, width, () => MatchCamera.Acceleration, v => MatchCamera.Acceleration = v);
-            Note(general, 5, width, () => Application.isMobilePlatform
+            // While a card is hovered or grabbed, the camera brings your Apostle into view if the hand hides it.
+            Toggle(general, "Show me on cards", 5, width, () => MatchCamera.ShowSelfOnCards,
+                () => MatchCamera.ShowSelfOnCards = !MatchCamera.ShowSelfOnCards);
+            Note(general, 6, width, () => Application.isMobilePlatform
                 ? "Swipe the upper half to pan. In the lower half, swipe up or down to pan and sideways to turn. Pinch to zoom."
                 : "Drag the upper half to pan or the lower half to turn. Scroll to zoom. Open Camera keys to view or change shortcuts.");
         }

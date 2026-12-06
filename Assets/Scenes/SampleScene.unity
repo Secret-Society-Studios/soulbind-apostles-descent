@@ -1968,7 +1968,7 @@ MonoBehaviour:
   highlightColor: {r: 0.45, g: 0.85, b: 0.5, a: 0.5882353}
   healTileColor: {r: 0.9, g: 0.4, b: 0.45, a: 0.3529412}
   purifyTileColor: {r: 0.5, g: 0.75, b: 0.95, a: 0.3529412}
-  soulTileColor: {r: 0.68, g: 0.45, b: 0.9, a: 0.3529412}
+  soulTileColor: {r: 1, g: 0.55, b: 0.15, a: 0.3529412}
   ascensionTileColor: {r: 1, g: 0.8, b: 0.2, a: 1}
   ascensionHighlightColor: {r: 1, g: 0.95, b: 0.6, a: 1}
   ascensionFrozenColor: {r: 0.1, g: 0.85, b: 1, a: 1}

@@ -53,6 +53,9 @@ namespace SoulBind.UI
         [SerializeField, Range(0.3f, 1f)] private float mobilePreviewScale = 0.85f;
         [Tooltip("Tick to see the phone preview size while testing in the Editor.")]
         [SerializeField] private bool previewMobileInEditor;
+        [Tooltip("Show the big card preview at the far left, beside the play queue: each hovered card flies there from " +
+                 "its spot above the card, so skimming keeps the middle of the board clear. Off = it stays above the card.")]
+        [SerializeField] private bool previewBesideQueue = true;
         [Tooltip("Gap between the hovered card and its preview, in canvas pixels.")]
         [SerializeField] private float previewRaise = 40f;
 
@@ -301,14 +304,52 @@ namespace SoulBind.UI
 
             const float edgeGap = 12f;
             const float reasonGap = 10f;
-            Vector2 half = Vector2.Scale(rect.rect.size, rect.localScale) * 0.5f;
+            // Measured at its resting size: the fly-in below scales the preview up from smaller.
+            if (_previewBaseScale == Vector3.zero)
+                _previewBaseScale = rect.localScale;
+            Vector2 half = Vector2.Scale(rect.rect.size, _previewBaseScale) * 0.5f;
             RectTransform reason = previewReason != null ? previewReason.rectTransform : null;
             bool showReason = reason != null && reason.gameObject.activeSelf;
             float below = showReason ? reason.rect.height * reason.localScale.y + reasonGap : 0f;
             float halfWidth = showReason ? Mathf.Max(half.x, reason.rect.width * reason.localScale.x * 0.5f) : half.x;
+            // Normally above the hovered card; in the trial, fixed beside the play queue so skimming the hand
+            // doesn't drag it (and the camera that keeps you clear of it) across the board.
+            Vector2 wanted = new Vector2(anchor.x, anchor.y + previewRaise + below + half.y);
+            if (previewBesideQueue)
+            {
+                PreviewBesideQueue(parent, half, out wanted);
+                wanted.x = Mathf.Max(wanted.x, min.x + halfWidth + edgeGap); // a wide reason line stays on screen
+            }
             Vector2 position = new Vector2(
-                Mathf.Clamp(anchor.x, min.x + halfWidth + edgeGap, max.x - halfWidth - edgeGap),
-                Mathf.Clamp(anchor.y + previewRaise + below + half.y, min.y + below + half.y + edgeGap, max.y - half.y - edgeGap));
+                Mathf.Clamp(wanted.x, min.x + halfWidth + edgeGap, max.x - halfWidth - edgeGap),
+                Mathf.Clamp(wanted.y, min.y + below + half.y + edgeGap, max.y - half.y - edgeGap));
+            if (previewBesideQueue)
+            {
+                // The peek starts exactly where the hovered card is, at its size: the card itself seems to lift
+                // out of the hand and fly, growing, into the slot by the queue.
+                if (Time.frameCount - _previewLastFrame > 1)
+                    _previewFlySource = null; // it was hidden: the next card flies in fresh
+                if (source != _previewFlySource)
+                {
+                    _previewFlySource = source;
+                    _previewFlyStart = Time.unscaledTime;
+                    CardInParent(card, parent, out _previewFlyFrom, out float cardHeight);
+                    float restHeight = rect.rect.height * _previewBaseScale.y;
+                    _previewFlyScale = restHeight > 0f && cardHeight > 0f ? cardHeight / restHeight : PreviewFlyStartScale;
+                }
+                float seconds = MotionStyle.Seconds(PreviewFlySeconds);
+                float k = seconds > 0f ? MotionStyle.Out(Mathf.Clamp01((Time.unscaledTime - _previewFlyStart) / seconds)) : 1f;
+                position = Vector2.LerpUnclamped(_previewFlyFrom, position, k);
+                _previewFlying = k < 1f;
+                rect.localScale = _previewBaseScale * Mathf.LerpUnclamped(_previewFlyScale, 1f, k);
+            }
+            else
+            {
+                _previewFlying = false;
+                if (rect.localScale != _previewBaseScale)
+                    rect.localScale = _previewBaseScale;
+            }
+            _previewLastFrame = Time.frameCount;
             rect.anchoredPosition = position;
             if (showReason)
                 reason.anchoredPosition = position - Vector2.up * (half.y + reasonGap);
@@ -381,6 +422,54 @@ namespace SoulBind.UI
                 Owner == null || !Owner.IsOverYourCard(screenPoint);
         }
 
+        private const float PreviewFlySeconds = 0.22f;  // the fly from the card to the slot by the queue
+        private const float PreviewFlyStartScale = 0.6f; // about a hand card's size, growing to the full preview
+        private Vector3 _previewBaseScale;
+        private CardView _previewFlySource;
+        private Vector2 _previewFlyFrom;
+        private float _previewFlyStart;
+        private int _previewLastFrame = -10;
+        private bool _previewFlying; // on its way to the slot: the camera ignores it until it lands
+        private float _previewFlyScale = PreviewFlyStartScale; // the hovered card's size, as a share of the preview's
+        private readonly Vector3[] _flyCorners = new Vector3[4];
+
+        // The hovered card's middle and height in the preview's parent space (anchored at its middle, like the
+        // preview), from its corners on screen: the hand and the preview live on different canvases.
+        private void CardInParent(RectTransform card, RectTransform parent, out Vector2 centre, out float height)
+        {
+            card.GetWorldCorners(_flyCorners);
+            Vector2 low = Vector2.zero, high = Vector2.zero;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 screen = RectTransformUtility.WorldToScreenPoint(_camera, _flyCorners[i]);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, _previewCamera, out Vector2 local);
+                low = i == 0 ? local : Vector2.Min(low, local);
+                high = i == 0 ? local : Vector2.Max(high, local);
+            }
+            centre = (low + high) * 0.5f - parent.rect.center;
+            height = high.y - low.y;
+        }
+        private const float PreviewQueueGap = 12f;   // canvas units between the play queue and the preview
+        private const float PreviewLeftMargin = 30f; // when no queue is showing: the queue's own left edge
+        private readonly Vector3[] _queueCorners = new Vector3[4];
+
+        // Trial: the preview's centre, in its parent's space (anchored at the middle, like PositionPreview uses):
+        // just right of the play queue and level with it. False when the queue can't be measured; then the
+        // preview sits PreviewLeftMargin from the left edge at the queue's usual height.
+        private bool PreviewBesideQueue(RectTransform parent, Vector2 half, out Vector2 centre)
+        {
+            Rect area = parent.rect;
+            centre = new Vector2(area.xMin + PreviewLeftMargin + half.x - area.center.x, 0f);
+            PlayQueue queue = CardQueue;
+            if (queue == null || !queue.isActiveAndEnabled)
+                return false;
+            ((RectTransform)queue.transform).GetWorldCorners(_queueCorners);
+            // Corners 2 and 3 are top-right and bottom-right; their middle is the queue's right edge.
+            Vector3 edge = parent.InverseTransformPoint((_queueCorners[2] + _queueCorners[3]) * 0.5f);
+            centre = new Vector2(edge.x + PreviewQueueGap + half.x - area.center.x, edge.y - area.center.y);
+            return true;
+        }
+
         // On a phone the big PC preview covers too much of the board, so it is drawn smaller there.
         private void ShrinkPreviewOnPhones()
         {
@@ -406,6 +495,7 @@ namespace SoulBind.UI
         private void OnDisable()
         {
             EndDrag();
+            ClearTrialAura();
             if (matchController != null)
                 matchController.StateChanged -= Refresh;
             if (_openingDeal != null)
@@ -547,6 +637,7 @@ namespace SoulBind.UI
             Unpin();
             EndHover();
             EndDrag();
+            ClearTrialAura();
             for (int i = 0; i < _seats.Count; i++)
                 Destroy(_seats[i].Root.gameObject);
             _seats.Clear();
@@ -1289,14 +1380,18 @@ namespace SoulBind.UI
             // No "· COST n" text while dragging: the pulsing pips (PulseCapacityCost) already show what the card uses.
             _capacityText.text = $"CAPACITY {remaining}/{maximum}";
             _capacityText.color = yourTurn ? CapacityLit : UiKit.Gold;
-            if (_dragCapacityCost > 0)
+            if (PreviewCapacityCost > 0)
                 PulseCapacityCost(remaining);
         }
+
+        // What the pips pulse: the card being dragged, else the walk to a tile marked by a first tap.
+        private int PreviewCapacityCost => _dragCapacityCost > 0 ? _dragCapacityCost
+            : matchController != null ? matchController.MoveTargetCost : 0;
 
         private void PulseCapacityCost(int remaining)
         {
             int end = Mathf.Min(remaining, _capacityPips.Count);
-            int start = Mathf.Clamp(remaining - _dragCapacityCost, 0, end);
+            int start = Mathf.Clamp(remaining - PreviewCapacityCost, 0, end);
             float amount = GraphicsQuality.AnimateUi
                 ? 0.5f + 0.5f * Mathf.Cos(Time.unscaledTime * 10f)
                 : 1f;
@@ -1314,7 +1409,7 @@ namespace SoulBind.UI
             if (matchController != null && matchController.IsPaused) return;
             // Pulse from what the bar shows: off your turn that is your own next-turn Capacity minus staged
             // pre-moves, not the Capacity of the Apostle who is playing now.
-            if (_dragCapacityCost > 0 && matchController.CurrentMatch != null)
+            if (PreviewCapacityCost > 0 && matchController.CurrentMatch != null)
                 PulseCapacityCost(_shownCapacityRemaining);
             if (!_playingCard && _playOrder.Count > 0)
                 PlayNextCard();
@@ -1336,7 +1431,13 @@ namespace SoulBind.UI
 
             int total = seat.SlotCount(maxCardsShown);
             UpdateHover(seat, total);
-            float t = 1f - Mathf.Exp(-moveSpeed * Time.unscaledDeltaTime);
+            // "Show me on cards": the camera keeps your Apostle in view while you look at or carry a card.
+            if (_hovered != null || _dragged != null)
+                MatchCamera.NoteCardFocus(PreviewScreenRect());
+            TickCardPreview(_dragged != null ? _dragged : _hovered);
+            if (Trials.SmokeLook)
+                SyncTrialAura(_dragged != null ? _dragged : _hovered);
+            float t =1f - Mathf.Exp(-moveSpeed * Time.unscaledDeltaTime);
             // The gentle float is skipped on Low graphics: a still hand is not redrawn every frame.
             bool bob = IsFanned(seat) && idleBob > 0f && _dragged == null && GraphicsQuality.AnimateUi;
             float time = Time.unscaledTime;
@@ -1406,8 +1507,86 @@ namespace SoulBind.UI
                 return;
             _hovered = card;
             card.transform.SetAsLastSibling(); // in front of its neighbours
+            PlayHoverSound();
             if (showPreview)
                 ShowPreview(card.CardId);
+        }
+
+        // The big card preview's area on screen, in pixels, or a zero rect when it isn't showing. The camera keeps
+        // your Apostle out from behind it ("Show me on cards").
+        private readonly Vector3[] _previewCorners = new Vector3[4];
+        private Rect PreviewScreenRect()
+        {
+            // Mid-flight it only passes over the board; judging the camera by it then would nudge the view
+            // for a card that is about to sit by the queue.
+            if (preview == null || !preview.gameObject.activeInHierarchy || _previewFlying)
+                return default;
+            ((RectTransform)preview.transform).GetWorldCorners(_previewCorners);
+            Canvas canvas = preview.GetComponentInParent<Canvas>();
+            Camera eye = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            Vector2 min = RectTransformUtility.WorldToScreenPoint(eye, _previewCorners[0]);
+            Vector2 max = RectTransformUtility.WorldToScreenPoint(eye, _previewCorners[2]);
+            // A little margin, so an Apostle peeking out from the edge still counts as covered.
+            float margin = Screen.height * 0.02f;
+            return Rect.MinMaxRect(min.x - margin, min.y - margin, max.x + margin, max.y + margin);
+        }
+
+        // ---------- Preview animation ----------
+
+        // The hovered or dragged card's effect plays on your piece in its preview form: at once when a new card
+        // is picked up, then again every PreviewRepeat seconds while it stays held, so a long look keeps showing it.
+        private const float PreviewRepeat = 1.1f;
+        private CardView _previewing;
+        private float _nextPreview;
+
+        private void TickCardPreview(CardView card)
+        {
+            if (card == null || matchController == null)
+            {
+                _previewing = null;
+                return;
+            }
+            float now = Time.unscaledTime;
+            if (card == _previewing && now < _nextPreview)
+                return;
+            _previewing = card;
+            _nextPreview = now + PreviewRepeat;
+            matchController.PlayCardPreviewOnAvatar(card.CardId);
+        }
+
+        // Trial (Trials.SmokeLook): hover, hold and drag all show the same aura as the repeating animation, from
+        // the moment the card is picked up until it is let go. Asks the controller only when the card changes.
+        private void SyncTrialAura(CardView card)
+        {
+            ArcanaId? wanted = card != null ? card.CardId : (ArcanaId?)null;
+            if (wanted == _shownAura || matchController == null)
+                return;
+            _shownAura = wanted;
+            matchController.ShowCardAuraOnAvatar(wanted);
+        }
+
+        // Trial only: takes the aura off your piece when the hand goes away or is rebuilt.
+        private void ClearTrialAura()
+        {
+            if (!Trials.SmokeLook || !_shownAura.HasValue)
+                return;
+            _shownAura = null;
+            if (matchController != null)
+                matchController.ShowCardAuraOnAvatar(null);
+        }
+
+        // Sweeping the pointer across the hand lifts a new card every few frames; the gap stops that
+        // from turning into a buzz while still answering each deliberate move.
+        private const float HoverSoundGap = 0.06f;
+        private float _lastHoverSound = -1f;
+
+        private void PlayHoverSound()
+        {
+            SoundLibrary sounds = SoundLibrary.Current;
+            if (sounds == null || Time.unscaledTime - _lastHoverSound < HoverSoundGap)
+                return;
+            _lastHoverSound = Time.unscaledTime;
+            GameAudio.PlaySfx(sounds.CardHover);
         }
 
         // ---------- Hover ----------
@@ -1744,9 +1923,11 @@ namespace SoulBind.UI
             bool overQueue = queue != null && queue.ContainsDrop(eventData.position);
             if (queue != null)
                 queue.ShowDropGuide(playable, overQueue);
-            // Only an aura while dragging (no animation); ask the controller only when it changes.
+            // The aura shows over the queue; the preview animation itself runs from TickCardPreview.
+            // Ask the controller only when it changes.
             ArcanaId? wanted = playable && overQueue ? card.CardId : (ArcanaId?)null;
-            if (wanted != _shownAura)
+            // In the trial SyncTrialAura owns the aura, so it does not flicker with the queue.
+            if (!Trials.SmokeLook && wanted != _shownAura)
             {
                 _shownAura = wanted;
                 matchController.ShowCardAuraOnAvatar(wanted);

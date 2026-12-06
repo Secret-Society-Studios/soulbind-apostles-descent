@@ -68,3 +68,65 @@ avatar).
 - **Protocol:** session properties go through Unity's session service, not the match's network messages, so
   `BuildInfo.ProtocolVersion` is unchanged.
 - **Swapping in the official portraits:** keep the same file names (ids) and the room picks them up.
+
+## Custom photo (2026-12-01)
+
+The player can use their own picture. In **Choose your portrait**, a **YOUR PHOTO** row sits above the Apostles. Its first
+tile is a **+** that opens the device's picture picker. The picked image is cut to a centred square, scaled to 256x256 and
+becomes the draft portrait (id `custom`). Once a photo exists, the row also shows it as a normal selectable tile, so the
+player can switch back to it after trying a built-in one.
+
+**Not yet seen in game; check on an Android phone** (the picker, the permission prompt, photo orientation, and that
+Cancel really keeps the old photo).
+
+### Files
+
+| File | Role |
+|---|---|
+| `Assets/Scripts/Utility/ImagePicker.cs` | `IsSupported`, `Pick(Action<string>)` (null = cancelled), `LoadSquare(path, size)`. One place for the platform switch |
+| `Assets/Scripts/Utility/ProfilePortraits.cs` | `CustomId`, `LoadCustom(draft)`, `StageCustom`, `CommitCustom`, `DiscardDraft`; `Load("custom")` and `Selected` know the photo |
+| `Assets/Scripts/UI/MainMenuView.Portrait.cs` | The photo row (`BuildPhotoSection`), `UploadPhoto`, `RefreshCustomTile`, draft-aware preview |
+| `Assets/Scripts/UI/MainMenuView.cs` | `OpenProfile` discards a stale draft, `SaveProfile` commits, `CloseProfile` discards |
+| `Assets/Scripts/UI/MainMenuView.Lobby.cs` | `ShowSeat`: only your own seat shows your photo |
+| `Assets/Plugins/NativeGallery/` | NativeGallery v1.9.5 (Android part only, plus its LICENSE.txt) |
+
+### Decisions and why
+
+- **Draft file scheme.** An upload is written to `persistentDataPath/profile_custom_draft.png`. Save copies it over
+  `profile_custom.png` (`CommitCustom`); Cancel, tapping outside the page, and opening the profile page delete the draft
+  (`DiscardDraft`). So Cancel is honest: the saved photo is never touched before Save. If the player uploads, then picks a
+  built-in tile and saves, the new upload is still kept as the saved photo (the photo tile shows it) but the built-in tile is
+  the selection.
+- **256x256 PNG in `persistentDataPath`.** Small and lossless, and the same size as the built-in portraits. The crop is done
+  by bilinear blits that halve the image step by step (a single jump from a big photo to 256 px would look jagged), then
+  `ReadPixels` into a new texture.
+- **Memory.** Replaced sprites and their textures are destroyed (`Release`), as are the temporary decode textures.
+  On Android the plugin decodes at `maxSize` 512, so a 12 MP photo is never held at full size.
+- **Missing or unreadable file** falls back to the "apostle" portrait, like an unknown id. `Selected` also falls back to
+  "apostle" if `custom` was saved but the file is gone.
+- **Local-only display.** No image data is sent online (out of scope). The `portrait` session property carries the id
+  `custom`; `ProfilePortraits.IsKnown("custom")` is false on purpose, so another player's `custom` seat shows the seat
+  colour's picture. `ShowSeat` shows the photo only on the seat where `IsYou` is true. This avoids a remote `custom` ever
+  loading the local file, and needs no change to `OnlineSession`'s logic.
+- **Protocol:** unchanged. Session properties go through Unity's session service, not match network messages, so
+  `BuildInfo.ProtocolVersion` stays 13. The match HUD does not use the photo.
+- **Errors.** An unreadable image puts "That picture could not be read" in the picker's caption and leaves the draft as it was.
+  A cancelled picker does nothing.
+- **Upload tile is a button, not a choice**, so it never gets the chosen border. It is hidden where `ImagePicker.IsSupported`
+  is false.
+- **Text:** the row heading uses the same 20 px / 26 px rule as the other headings.
+
+### Platforms
+
+- **Android:** NativeGallery v1.9.5 by yasirkula (MIT, licence copied next to it) from
+  https://github.com/yasirkula/UnityNativeGallery. `NativeGallery.GetImageFromGallery` opens the system picker. The plugin's
+  own AAR manifest adds `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` (with `requestLegacyExternalStorage`) which the Android
+  build merges in; no Player Settings change was made. On newer Android the system photo picker needs no permission.
+  `NativeGallery.LoadImageAtPath` decodes at a capped size and its Android code rotates the image upright from its EXIF
+  orientation, so phone photos should not come in sideways (to be confirmed on a phone).
+- **Windows:** `GetOpenFileNameW` from comdlg32 via P/Invoke (filter png/jpg/jpeg), inside
+  `#if UNITY_STANDALONE_WIN && !UNITY_EDITOR`. Windows and Editor images are read with `Texture2D.LoadImage`, which does
+  **not** apply EXIF rotation: a sideways phone photo copied to a PC can come in rotated.
+- **Editor:** `EditorUtility.OpenFilePanel`.
+- The plugin's iOS and Editor (iOS post-build) folders were left out, since the game does not ship on iOS.
+  `NativeGallery.Runtime.asmdef` is auto-referenced, so the game's scripts (Assembly-CSharp) see it. `Soulbind.core` does not reference it.

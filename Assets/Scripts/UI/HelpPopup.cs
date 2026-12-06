@@ -40,7 +40,7 @@ namespace SoulBind.UI
         // The board's own tile colours (BoardView's defaults), so the Tiles picture matches the map.
         private static readonly Color HealColor = new Color(0.90f, 0.40f, 0.45f);
         private static readonly Color PurifyColor = new Color(0.50f, 0.75f, 0.95f);
-        private static readonly Color SoulColor = new Color(0.68f, 0.45f, 0.90f);
+        private static readonly Color SoulColor = new Color(1f, 0.55f, 0.15f); // matches BoardView.soulTileColor
 
         private static readonly Color StoneColor = new Color(0.42f, 0.40f, 0.38f);
         private static readonly Color StoneSide = new Color(0.22f, 0.20f, 0.19f);
@@ -77,7 +77,10 @@ namespace SoulBind.UI
         {
             RectTransform rect = UiKit.CreateRect("HelpPopup", canvasRoot);
             UiKit.Stretch(rect);
-            UiKit.OnTop(rect.gameObject); // over the play queue, name plates and hand, which have their own canvases
+            // Over the play queue, name plates and hand, which have their own canvases. 505, not the default 500:
+            // the match Menu it opens from is also 500, and on a tie the Menu drew on top of the help pages.
+            // Settings (510) and the leave confirmation (520) still go over it.
+            UiKit.OnTop(rect.gameObject, 505);
             HelpPopup popup = rect.gameObject.AddComponent<HelpPopup>();
             popup.Build(rect);
             return popup;

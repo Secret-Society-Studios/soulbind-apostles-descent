@@ -167,7 +167,7 @@ namespace SoulBind.Managers
         private bool _hostTimerAdvancing;
         internal PhaseRotationView PhaseRotation { get; set; }
         private bool IsShowingPhaseRotation => PhaseRotation != null && PhaseRotation.IsRevealing;
-        internal bool IsTimerAdvancing => !IsPaused && !StrikeDisplay.Active && !IsShowingPhaseRotation
+        internal bool IsTimerAdvancing => !IsPaused && !StrikeDisplay.Active && !IsShowingPhaseRotation && !MatchCutscene.Active
             && !MatchCamera.IsIntroPlaying && !OpeningHandsDealing;
         internal bool CanPlayTimerCues => IsTimerAdvancing && (_online != OnlineRole.Client || _hostTimerAdvancing);
 
@@ -244,6 +244,14 @@ namespace SoulBind.Managers
 
         private const float WalkStepTimeout = 3f; // online: give up if the host has not shown a step by then
         private readonly List<HexCoord> _walkPath = new List<HexCoord>(16);
+        private readonly List<HexCoord> _costPath = new List<HexCoord>(16); // measures a marked tile's cost
+        private int _moveTargetCost;
+
+        /// <summary>
+        /// The Capacity a walk to the tile marked by a first tap would spend, or 0 with nothing marked. The hand's
+        /// Capacity bar pulses that many pips, the same way it does for a card being dragged.
+        /// </summary>
+        internal int MoveTargetCost => _hasMoveTarget ? _moveTargetCost : 0;
         private int _walkIndex;      // the next step to send
         private int _walkTurnKey;    // the turn the walk belongs to
         private float _walkWait;
@@ -336,6 +344,7 @@ namespace SoulBind.Managers
         private FrameFx _frameFx;
         private TimeStopEffect _timeStop;
         private CardCinematic _cinematic;
+        private MatchCutscene _cutscene;
         private int _seenLegendaryPlays;
         private int _seenEffects;
         private MatchHud _matchHud;
@@ -418,6 +427,10 @@ namespace SoulBind.Managers
 
         private void OnDisable()
         {
+            if (_cutscene != null)
+                _cutscene.ForceOff(); // never leave the screen letterboxed
+            _legendaryStage = LegendaryStage.None;
+            _legendaryWorldHeld = false; // the time-stop wave must not stay held
             SetMenuPaused(false);
             CancelBoardPress();
             EnhancedTouchSupport.Disable();
@@ -501,7 +514,13 @@ namespace SoulBind.Managers
             StrikeDisplay.End(); // in case a match was left mid-Strike
             _frameFx = FrameFx.Create(transform);
             _timeStop = TimeStopEffect.Create(transform, _frameFx);
-            _cinematic = CardCinematic.Create(transform, _effects);
+            _cinematic = CardCinematic.Create(transform, _effects, _frameFx);
+            _cutscene = MatchCutscene.Create(transform);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // The debug panel lives only in the cloned DebugScene, never in the real match.
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "DebugScene")
+                gameObject.AddComponent<DebugToolsView>().Init(this);
+#endif
             if (showStatPopups)
                 _numbers = FloatingNumbers.Create(transform, 1.3f, 0.9f, popupFontSize);
 
@@ -866,11 +885,12 @@ namespace SoulBind.Managers
             if (IsPaused) return;
             AnimateDiscs();
             if (_timeStop != null)
-                _timeStop.Hold = CardsPlaying && !(StrikeDisplay.Active && _strikeWorldLanded);
+                _timeStop.Hold = (CardsPlaying && !(StrikeDisplay.Active && _strikeWorldLanded)) || IsWorldWaveHeld;
             if (_cinematic != null)
                 _cinematic.Hold = CardsPlaying && !StrikeDisplay.Active;
-            if (!CardsPlaying && !StrikeDisplay.Active)
-                PlayNewEffects(); // the card lands first, then its effect shows
+            if (!CardsPlaying && !StrikeDisplay.Active && !HoldEffectsForCutscene)
+                PlayNewEffects(); // the card lands first, then its effect shows (after any special card's cutscene)
+            UpdateLegendaryCutscene();
             if (MatchCamera.IsIntroPlaying || OpeningHandsDealing)
             {
                 CancelBoardPress();
@@ -881,8 +901,9 @@ namespace SoulBind.Managers
                 UpdateSpawnDraft();
                 return;
             }
-            if (IsShowingPhaseRotation)
+            if (IsShowingPhaseRotation || MatchCutscene.Active)
             {
+                // Nobody acts, and no timer or bot runs, while a special card's cutscene plays.
                 CancelBoardPress();
                 return;
             }
@@ -974,10 +995,14 @@ namespace SoulBind.Managers
 
             _moveTarget = tile;
             _hasMoveTarget = true;
+            // Each step is its own Move; the rules' own shortest path gives the steps.
+            _moveTargetCost = CurrentMatch.TryGetPath(tile, _costPath)
+                ? _costPath.Count * GameConstants.MoveCapacityCost : 0;
             RedrawMoveMarks();
+            StateChanged?.Invoke(); // the Capacity bar shows the cost
             if (_numbers != null)
-                _numbers.Show(boardView.GetWorldPosition(tile) + Vector3.up * 0.3f, "Tap again to move",
-                    new Color(1f, 1f, 1f, 0.6f), fontScale: 0.72f);
+                _numbers.Show(boardView.GetWorldPosition(tile) + Vector3.up * 0.3f,
+                    "Tap again to move", new Color(1f, 1f, 1f, 0.6f), fontScale: 0.72f);
         }
 
         // Forgets the first tap of a two-tap move.
@@ -986,7 +1011,9 @@ namespace SoulBind.Managers
             if (!_hasMoveTarget)
                 return;
             _hasMoveTarget = false;
+            _moveTargetCost = 0;
             RedrawMoveMarks();
+            StateChanged?.Invoke(); // the Capacity bar stops showing the cost
         }
 
         // The same order as AfterStateChange, so no board layer paints over another.
@@ -1901,7 +1928,7 @@ namespace SoulBind.Managers
                 return;
 
             // A bot lets its queued cards finish playing before it does anything else.
-            if (CardsPlaying || StrikeDisplay.Active)
+            if (CardsPlaying || StrikeDisplay.Active || MatchCutscene.Active)
                 return;
 
             _botWait -= Time.deltaTime;
@@ -2438,7 +2465,21 @@ namespace SoulBind.Managers
         private static readonly Color AuraBuff = UiKit.GoldBright;                 // boosts: gold
         private static readonly Color AuraDebuff = new Color(0.7f, 0.35f, 0.95f);  // curses: purple
 
-        // Tints your piece with the card's colour while it is dragged; null clears it. Only an aura, no animation.
+        /// <summary>
+        /// Plays the card's effect animation once on your piece in its preview form (shorter, see-through), so
+        /// hovering or dragging a card shows what it will do. TableHandsView repeats it while the card is held.
+        /// </summary>
+        internal void PlayCardPreviewOnAvatar(ArcanaId card)
+        {
+            if (StrikeDisplay.Active)
+                return; // a Strike is playing on the board; a preview would muddle its hits
+            ApostleView piece = GetPieceView(ViewerId);
+            if (piece == null || !piece.gameObject.activeInHierarchy)
+                return;
+            PlayArcanaOnPiece(EffectOf(card), piece, preview: true);
+        }
+
+        // Tints your piece with the card's colour while it is dragged over the queue; null clears it.
         internal void ShowCardAuraOnAvatar(ArcanaId? card)
         {
             ApostleView piece = GetPieceView(ViewerId);
@@ -2538,7 +2579,10 @@ namespace SoulBind.Managers
             {
                 for (int i = 0; i < apostles.Count; i++)
                 {
-                    if (apostles[i].Id == CurrentMatch.LastLegendaryPlayerId)
+                    if (apostles[i].Id != CurrentMatch.LastLegendaryPlayerId)
+                        continue;
+                    // Sun, Moon and Emperor get the cutscene; anything else (or a busy screen) plays plain.
+                    if (!BeginLegendaryCutscene(CurrentMatch.LastLegendaryCard, apostles[i].Id, _discTargets[i]))
                         _cinematic.Play(CurrentMatch.LastLegendaryCard, _discTargets[i]);
                 }
             }

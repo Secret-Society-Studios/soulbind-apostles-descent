@@ -266,26 +266,38 @@ namespace SoulBind.Tests.EditMode
         }
 
         [Test]
-        public void Death_TargetAtTenVessel_IsNotExecuted()
+        public void Death_HitLeavesTenVessel_IsNotExecuted()
         {
             Match match = MatchSideBySide(out _, out ApostleState opponent);
-            opponent.TakeDamage(40); // 10 Vessel: not "less than 10"
+            opponent.TakeDamage(38); // 12 Vessel
             opponent.AddShield(5);
 
-            match.PlayCard(ArcanaId.Death, opponent.Id); // 7 ATK - 5 DEF = 2 damage
+            match.PlayCard(ArcanaId.Death, opponent.Id); // 7 ATK - 5 DEF = 2 damage: 10 left, not "below 10"
             match.Strike(out _);
 
-            Assert.AreEqual(8, opponent.Vessel);
+            Assert.AreEqual(10, opponent.Vessel);
         }
 
         [Test]
-        public void Death_TargetAtNineVessel_IsExecuted()
+        public void Death_HitLeavesNineVessel_IsExecuted()
         {
             Match match = MatchSideBySide(out _, out ApostleState opponent);
-            opponent.TakeDamage(41); // 9 Vessel: less than 10
+            opponent.TakeDamage(39); // 11 Vessel
             opponent.AddShield(5);
 
-            match.PlayCard(ArcanaId.Death, opponent.Id); // breaks DEF for 2
+            match.PlayCard(ArcanaId.Death, opponent.Id); // breaks DEF for 2: 9 left
+            match.Strike(out _);
+
+            Assert.IsTrue(opponent.IsEliminated);
+        }
+
+        [Test]
+        public void Death_HitThatBringsTargetUnderTen_Executes()
+        {
+            Match match = MatchSideBySide(out _, out ApostleState opponent);
+            opponent.TakeDamage(35); // 15 Vessel: out of range before the hit
+
+            match.PlayCard(ArcanaId.Death, opponent.Id); // 7 damage: 8 left
             match.Strike(out _);
 
             Assert.IsTrue(opponent.IsEliminated);

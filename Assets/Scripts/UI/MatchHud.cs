@@ -53,6 +53,10 @@ namespace SoulBind.UI
         private NamePlates _namePlates;
         internal PlayQueue CardQueue { get; private set; }
         private TMP_Text _ascensionObjective;
+        // Just under the turn-queue buttons (they end at y 116 on phones), above the 150 px plate lane.
+        private const float ObjectiveTopY = 118f;
+        private const float ObjectiveHeight = 34f;
+        private float _objectiveTop = ObjectiveTopY;
         private float _appliedTop = -1f;
         private float _appliedBottom = -1f;
         private int _lastScreenWidth;
@@ -133,7 +137,7 @@ namespace SoulBind.UI
                 // Quick chat: the Chat button left of Menu, and bubbles above each speaker's cards.
                 ChatView.Create((RectTransform)transform, matchController);
                 TurnQueueView.Create((RectTransform)transform, matchController, _namePlates, phone);
-                // Ping and frame rate, top-left (the right side is full of buttons). Online matches only.
+                // Ping and frame rate, bottom-left (your HUD art is top-left, buttons are on the right). Online only.
                 if (MatchSettings.IsSet && MatchSettings.IsOnline)
                     NetStatsView.Create((RectTransform)transform, phone);
                 // The practice match's step-by-step coach.
@@ -145,10 +149,15 @@ namespace SoulBind.UI
                     UiKit.Display, UiKit.GoldBright, TextAlignmentOptions.Center);
                 // Plain gold text, as before. A dark plate and outline were tried (audit UI-06) but turned the pixel font
                 // into dark smudges and covered the board; the time-stop brightness cap keeps it readable instead.
+                // One line in the top strip, just under the turn-queue buttons, so it is off the board; the name
+                // plates reserve the same band (ObjectiveLane). In the tutorial it goes under the coach card and banners.
                 RectTransform objective = _ascensionObjective.rectTransform;
                 objective.anchorMin = objective.anchorMax = objective.pivot = new Vector2(0.5f, 1f);
-                objective.anchoredPosition = new Vector2(0f, matchController.IsTutorial ? -TutorialGuide.ObjectiveTop : -230f);
-                objective.sizeDelta = new Vector2(760f, 76f);
+                _objectiveTop = matchController.IsTutorial ? TutorialGuide.ObjectiveTop : ObjectiveTopY;
+                objective.anchoredPosition = new Vector2(0f, -_objectiveTop);
+                objective.sizeDelta = new Vector2(1400f, ObjectiveHeight);
+                _ascensionObjective.fontSize = UiKit.HudReadable(22f);
+                _ascensionObjective.textWrappingMode = TextWrappingModes.NoWrap;
                 _ascensionObjective.raycastTarget = false;
                 // World labels stay below cards; screen controls stay above the hand and piles.
                 foreach (Transform child in transform)
@@ -267,10 +276,13 @@ namespace SoulBind.UI
             AscensionTracker ascension = match.Ascension;
             if (_ascensionObjective != null && !StrikeDisplay.Active)
             {
-                _ascensionObjective.gameObject.SetActive(ascension.HasAwakened && !match.IsOver);
+                bool showObjective = ascension.HasAwakened && !match.IsOver;
+                _ascensionObjective.gameObject.SetActive(showObjective);
                 _ascensionObjective.text = ascension.AwakenedId == matchController.ViewerId
-                    ? "YOU ARE AWAKENED\nReach the gold Ascension tile to win!"
-                    : PlayerNames.Get(ascension.AwakenedId) + " IS AWAKENED\nStop their Ascension!";
+                    ? "You are Awakened. Reach the gold tile!"
+                    : PlayerNames.Get(ascension.AwakenedId) + " is Awakened. Stop their Ascension!";
+                if (_namePlates != null)
+                    _namePlates.ObjectiveLane = showObjective ? _objectiveTop + ObjectiveHeight : 0f;
             }
             IReadOnlyList<ApostleState> apostles = match.Battlefield.Apostles;
             int viewerId = matchController.ViewerId;

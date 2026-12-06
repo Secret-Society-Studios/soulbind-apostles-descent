@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using SoulBind.Core;
+using UnityEngine;
 
 namespace SoulBind.UI
 {
@@ -23,6 +24,26 @@ namespace SoulBind.UI
                     .Append(ActiveBuffs.Describe(Buffs[i])).Append("</color>");
             }
             return Text.ToString();
+        }
+
+        /// <summary>The same kind colours as a Color, for the chips on the name plates.</summary>
+        public static Color KindColor(TimedEffectKind kind)
+        {
+            return ColorUtility.TryParseHtmlString(ColorOf(kind), out Color color) ? color : Color.white;
+        }
+
+        /// <summary>A short chip label such as "DEF 3" or "CAP -4". The rounds left show as dots, not text.</summary>
+        public static string ChipLabel(ActiveBuff buff)
+        {
+            switch (buff.Kind)
+            {
+                case TimedEffectKind.Defense: return "DEF " + buff.Amount;
+                case TimedEffectKind.Attack: return "ATK " + buff.Amount;
+                case TimedEffectKind.MaxCapacity: return "CAP +" + buff.Amount;
+                case TimedEffectKind.CapacityPenalty: return "CAP -" + buff.Amount;
+                case TimedEffectKind.FailedAttackCorruption: return "COR " + buff.Amount;
+                default: return buff.Kind.ToString();
+            }
         }
 
         private static string ColorOf(TimedEffectKind kind)

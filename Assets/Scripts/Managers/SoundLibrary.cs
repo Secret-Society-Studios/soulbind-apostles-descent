@@ -42,7 +42,13 @@ namespace SoulBind.Managers
         [SerializeField] private AudioClip soulGained;
         [SerializeField] private AudioClip awaken;
         [SerializeField] private AudioClip death;
+        [Tooltip("A card is dealt or drawn. Used when Card Draw Variants is empty.")]
         [SerializeField] private AudioClip cardDraw;
+        [Tooltip("Picked at random for each dealt or drawn card, so a full deal doesn't repeat one sound. " +
+                 "Leave empty to always use Card Draw.")]
+        [SerializeField] private AudioClip[] cardDrawVariants = new AudioClip[0];
+        [Tooltip("The pointer lifts a card in your hand (on a phone: a finger lands on it).")]
+        [SerializeField] private AudioClip cardHover;
         [Tooltip("A card is played and has no sound of its own in Cards below.")]
         [SerializeField] private AudioClip cardPlay;
         [Tooltip("A card strengthens the Apostle who played it.")]
@@ -90,7 +96,8 @@ namespace SoulBind.Managers
         public AudioClip SoulGained => soulGained;
         public AudioClip Awaken => awaken;
         public AudioClip Death => death;
-        public AudioClip CardDraw => cardDraw;
+        public AudioClip CardDraw => PickCardDraw();
+        public AudioClip CardHover => cardHover;
         public AudioClip CardPlay => cardPlay;
         public AudioClip Buff => buff;
         public AudioClip Debuff => debuff;
@@ -112,6 +119,30 @@ namespace SoulBind.Managers
         // The sound for a card, or null to stay silent.
         public AudioClip GetCard(ArcanaId card) =>
             cards != null && (int)card < cards.Length ? cards[(int)card] : null;
+
+        // A random variant that differs from the last one picked, so the deal never plays the same
+        // sound twice in a row. Falls back to the single Card Draw slot when no variants are set.
+        private AudioClip PickCardDraw()
+        {
+            int count = 0;
+            if (cardDrawVariants != null)
+                foreach (AudioClip clip in cardDrawVariants)
+                    if (clip != null)
+                        count++;
+            if (count == 0)
+                return cardDraw;
+            int pick = count > 1 ? UnityEngine.Random.Range(0, count - 1) : 0;
+            // Skip over the last pick so two in a row are always different.
+            if (count > 1 && pick >= _lastDrawPick)
+                pick++;
+            _lastDrawPick = pick;
+            foreach (AudioClip clip in cardDrawVariants)
+                if (clip != null && pick-- == 0)
+                    return clip;
+            return cardDraw;
+        }
+
+        [System.NonSerialized] private int _lastDrawPick = -1;
 
         // ---------- Finding it ----------
 

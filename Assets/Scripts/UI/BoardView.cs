@@ -26,7 +26,7 @@ namespace SoulBind.UI
         [SerializeField] private Color highlightColor = new Color(0.45f, 0.85f, 0.50f);
         [SerializeField] private Color healTileColor = new Color(0.90f, 0.40f, 0.45f);
         [SerializeField] private Color purifyTileColor = new Color(0.50f, 0.75f, 0.95f);
-        [SerializeField] private Color soulTileColor = new Color(0.68f, 0.45f, 0.90f);
+        [SerializeField] private Color soulTileColor = new Color(1f, 0.55f, 0.15f); // orange (was purple, too close to Purify and Corruption)
         [SerializeField] private Color ascensionTileColor = new Color(1.00f, 0.80f, 0.20f);
         [SerializeField] private Color ascensionHighlightColor = new Color(1.00f, 0.95f, 0.60f);
         [Tooltip("The Ascension tile pulses between this and white while The World stops time, " +
@@ -39,6 +39,8 @@ namespace SoulBind.UI
         [SerializeField] private Color moveTargetColor = new Color(1.00f, 0.85f, 0.35f);
         [Tooltip("How strongly the reach tint covers a tile's own colour: 0 = not at all, 1 = fully.")]
         [SerializeField, Range(0f, 1f)] private float reachStrength = 0.45f;
+        private const float ReachMinStrength = 0.7f; // floor for reachStrength: tiles in reach must stand out
+        private const float ReachMinAlpha = 0.85f;
 
         [Header("Tile art (optional: an empty slot keeps the placeholder hex and color)")]
         [Tooltip("A normal tile. Also used for edge tiles if Edge Tile Sprite is empty.")]
@@ -361,8 +363,12 @@ namespace SoulBind.UI
                 if (!_tiles.TryGetValue(tiles[i], out SpriteRenderer spriteRenderer))
                     continue;
                 ApplyBase(tiles[i]);
-                Color tint = Color.Lerp(spriteRenderer.color, AccessibleColor(reachColor, BoardMark.Reach), reachStrength);
-                tint.a *= gridOpacity;
+                // Made easy to see (user request): at least ReachMinStrength of the reach colour, and nearly opaque,
+                // whatever the scene's softer reachStrength and gridOpacity say.
+                Color mark = AccessibleColor(reachColor, BoardMark.Reach);
+                mark.a = 1f;
+                Color tint = Color.Lerp(spriteRenderer.color, mark, Mathf.Max(reachStrength, ReachMinStrength));
+                tint.a = Mathf.Max(tint.a * gridOpacity, ReachMinAlpha);
                 spriteRenderer.color = tint;
                 _reach.Add(tiles[i]);
             }

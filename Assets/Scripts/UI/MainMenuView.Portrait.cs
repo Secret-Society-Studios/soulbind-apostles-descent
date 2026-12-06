@@ -35,6 +35,7 @@ namespace SoulBind.UI
             public string Id;
             public RectTransform Rect;
             public Image Border;
+            public Image Picture;
         }
 
         private string _portraitDraft = ProfilePortraits.DefaultId;
@@ -48,6 +49,7 @@ namespace SoulBind.UI
         private TMP_Text _pickerCaption;
         private readonly List<PickerTile> _pickerTiles = new List<PickerTile>();
         private float _pickerContentHeight;
+        private PickerTile _customTile;               // the player's own photo, hidden until one exists
 
         // A square picture with a border and the sprite inset 2 px, so the frame never covers the art.
         private static Image BuildPortraitBox(Transform parent, string name, float size, Color border, float radius,
@@ -105,7 +107,19 @@ namespace SoulBind.UI
         private void ShowPortraitPreview()
         {
             if (_previewImage != null)
-                _previewImage.sprite = ProfilePortraits.Load(_portraitDraft);
+                _previewImage.sprite = DraftSprite();
+        }
+
+        // The picture for the draft choice. For the photo it prefers an upload that is not saved yet, so the
+        // preview shows what Save will keep; the saved photo is only replaced on Save.
+        private Sprite DraftSprite()
+        {
+            if (_portraitDraft == ProfilePortraits.CustomId)
+            {
+                Sprite photo = ProfilePortraits.LoadCustom(true);
+                return photo != null ? photo : ProfilePortraits.Load(ProfilePortraits.DefaultId);
+            }
+            return ProfilePortraits.Load(_portraitDraft);
         }
 
         // ---------- Picker ----------
@@ -154,6 +168,12 @@ namespace SoulBind.UI
             _pickerScroll.content = _pickerContent;
 
             float y = PickerEdge;
+            // Only where a picture can be chosen from the device (not on other platforms).
+            if (ImagePicker.IsSupported)
+            {
+                y = BuildPhotoSection(y);
+                y += 16f;
+            }
             y = BuildPickerSection("Apostles", ProfilePortraits.Apostles, y);
             y += 16f;
             y = BuildPickerSection("Arcana", ProfilePortraits.Arcana, y);
@@ -167,6 +187,66 @@ namespace SoulBind.UI
             UiSounds.Mute(backRect.GetComponent<Button>()); // closing plays the popup sound
 
             _portraitPicker.SetActive(false);
+        }
+
+        // "Your photo": a + tile that opens the device's picture picker, then the player's own photo once there is
+        // one. Returns the y below it.
+        private float BuildPhotoSection(float y)
+        {
+            TMP_Text label = Kit.Label(_pickerContent, "PhotoLabel", "YOUR PHOTO  (TAP + TO UPLOAD)",
+                PortraitTextSize, Kit.InterBold, Kit.Muted, TextAlignmentOptions.Left);
+            Kit.At(label.rectTransform, PickerEdge, y, 700f, 32f);
+            y += 40f;
+
+            float gridWidth = PickerColumns * PickerTileSize + (PickerColumns - 1) * PickerGap;
+            float left = (PickerViewW - gridWidth) * 0.5f;
+
+            // The upload tile is a button, not a choice, so it is not in _pickerTiles and never gets the chosen look.
+            Image uploadPicture = BuildPortraitBox(_pickerContent, "Tile Upload", PickerTileSize, Kit.GoldLine, 6f,
+                out RectTransform upload);
+            Kit.At(upload, left, y, PickerTileSize, PickerTileSize);
+            uploadPicture.color = Kit.Inset;
+            TMP_Text plus = Kit.Label(upload, "Plus", "+", 56f, Kit.InterBold, Kit.GoldBright);
+            Kit.Stretch(plus.rectTransform);
+            plus.raycastTarget = false;
+            Button uploadButton = upload.gameObject.AddComponent<Button>();
+            uploadButton.transition = Selectable.Transition.None;
+            uploadButton.onClick.AddListener(UploadPhoto);
+
+            BuildPickerTile(new ProfilePortraits.Entry(ProfilePortraits.CustomId, "Your photo"),
+                left + PickerTileSize + PickerGap, y);
+            _customTile = _pickerTiles[_pickerTiles.Count - 1];
+            return y + PickerTileSize;
+        }
+
+        // Opens the device's picker. A good picture becomes the draft (saved with the profile, dropped by Cancel).
+        private void UploadPhoto()
+        {
+            UiSounds.Click();
+            ImagePicker.Pick(path =>
+            {
+                // The picture comes back later on Android; ignore it if the picker was closed in the meantime.
+                if (path == null || _portraitPicker == null || !_portraitPicker.activeSelf)
+                    return;
+                if (!ProfilePortraits.StageCustom(path))
+                {
+                    _pickerCaption.text = "That picture could not be read";
+                    return;
+                }
+                _portraitDraft = ProfilePortraits.CustomId;
+                ShowPortraitPreview();
+                _portraitPicker.SetActive(false);
+            });
+        }
+
+        // The photo tile shows the upload waiting for Save, else the saved photo, and is hidden when there is none.
+        private void RefreshCustomTile()
+        {
+            if (_customTile == null)
+                return;
+            Sprite photo = ProfilePortraits.LoadCustom(true);
+            _customTile.Rect.gameObject.SetActive(photo != null);
+            _customTile.Picture.sprite = photo;
         }
 
         // One labelled block of tiles at y inside the scroll content. Returns the y below it.
@@ -208,7 +288,8 @@ namespace SoulBind.UI
             {
                 Id = id,
                 Rect = box,
-                Border = box.Find("Border").GetComponent<Image>()
+                Border = box.Find("Border").GetComponent<Image>(),
+                Picture = picture
             });
         }
 
@@ -232,6 +313,7 @@ namespace SoulBind.UI
 
         private void OpenPortraitPicker()
         {
+            RefreshCustomTile();
             float chosenY = MarkChosenTile();
             _pickerCaption.text = ProfilePortraits.NameOf(_portraitDraft);
             _portraitPicker.transform.SetAsLastSibling();

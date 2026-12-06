@@ -8,6 +8,18 @@ Art briefs for assets still to be drawn are in [../ArtBriefs/](../ArtBriefs/) (m
 
 | Feature | File | Status |
 |---|---|---|
+| Tile move cost: first tap on a tile pulses the Capacity it will spend; tiles in reach are easier to see | [tile-move-cost.md](tile-move-cost.md) | Built 2026-12-01; not seen in game |
+| Trial (DebugScene only): smoke under the Apostle instead of the disc, one preview for hover/hold/drag, smoke preview auras in the effect's tint | [debug-smoke-trial.md](debug-smoke-trial.md) | Built 2026-12-01; not seen in game |
+| Special-card cutscene: letterbox, title card, camera close-up and hidden HUD around the Sun, Moon, Emperor and World moments, before the attack | [sun-moon-animations.md](sun-moon-animations.md) | Built 2026-12-01; not seen in game |
+| Debug scene: a copy of the match scene with an F1 debug panel (give cards, stats, every animation, sounds) | [debug-scene.md](debug-scene.md) | Built 2026-12-01; not run yet |
+| Card preview animation: the card's effect plays on your Apostle (preview form) while it is hovered or dragged | [card-preview-animation.md](card-preview-animation.md) | Built 2026-12-01; not seen in game |
+| Show me on cards: a camera setting that brings your Apostle into view while you hover or grab a card | [show-me-on-cards.md](show-me-on-cards.md) | Built 2026-12-01; not seen in game |
+| Sun and Moon animations: frame clips on FxLibrary, played on the Apostle like the World clock, over the drawn effect | [sun-moon-animations.md](sun-moon-animations.md) | Built 2026-12-01; art assigned; not seen in game |
+| Awakened avatar form: a new frame set shown while an Apostle is Awakened (falls back per clip) | [awakened-avatar.md](awakened-avatar.md) | Built 2026-12-01; art assigned; not seen in game |
+| Card handling sounds: real deal/draw/hover/play sounds, random draw variants (no repeats), no shuffle sound yet | [card-handling-sounds.md](card-handling-sounds.md) | Built 2026-12-01; not heard in game |
+| Custom profile photo: upload tile in the portrait picker (NativeGallery on Android, Windows dialog), draft until Save, local-only in online rooms | [profile-portraits.md](profile-portraits.md) | Built 2026-12-01; compiles outside Unity; not seen in game |
+| Playtest fixes: orange Soul tiles, End Turn shows the opponent's name, seat number removed and Souls on compact plates, outlines on bar numbers, Quit back on phones, ping label bottom-left and smaller | [playtest-fixes-2026-12-01.md](playtest-fixes-2026-12-01.md) | Built 2026-12-01; compiles outside Unity; not seen in game |
+| Smarter floating plates: status icon chips, full/compact plates, overlap separation with leader lines, one-line Awakening objective (docked roster tried and reverted) | [smart-plates.md](smart-plates.md) | Built 2026-11-30; compiles outside Unity; not seen in game |
 | Audit 3 Low fixes: Setup captions and 1-bot default, version-tagged online rooms, Game speed setting, switch toggles, touch hover/disabled look, gold End Turn hint (Core `TurnAdvice`), result-card columns, narrator folder merge and validator, severe-frame renames, asset docs refreshed | [audit-3-low-fixes.md](audit-3-low-fixes.md) | Built 2026-11-30; 599 tests pass; compiles outside Unity; not seen in game |
 | HUD trims: starting-tile panel, hint line and setup line removed; 97 unused files deleted | [hud-trims.md](hud-trims.md) | Done 2026-11-30; compiles outside Unity; not seen in game |
 | Audit 3 Medium fixes: tutorial-first offer, How to Play in menus, long-press inspect, timer pulse, idle online seat to bot, PopupKit, Reduce motion, contrast, safe-area helper, fallback font, tile/icon rebuilds, reference validator | [audit-3-medium-fixes.md](audit-3-medium-fixes.md) | Built 2026-11-30; compiles outside Unity; Editor steps pending; not tested in game |
@@ -61,3 +73,4 @@ Art briefs for assets still to be drawn are in [../ArtBriefs/](../ArtBriefs/) (m
 | Health/Souls bar trail and damage pop | [bar-trail.md](bar-trail.md) | Built, needs a check in Play mode |
 | Online latency (ping and frame-rate overlay, action timing, host 60 fps) | [online-latency.md](online-latency.md) | Measuring tools built (2026-11-29), not compiled or tested yet |
 | Effect layering (rings under figures, hits under HP bars) | [effect-layering.md](effect-layering.md) | Built, needs a check in Play mode |
+| Death executes after the hit (under 10 left), Hanged Man +5 shows in the attack | [death-and-hanged-man.md](death-and-hanged-man.md) | Built 2026-12-01, not compiled or tested yet |

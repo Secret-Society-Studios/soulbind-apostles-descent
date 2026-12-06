@@ -264,6 +264,10 @@ namespace SoulBind.UI
             // The player's own profile portrait when they shared a known one; otherwise the colour's picture.
             string shared = !open ? _roomPlayers[index].Portrait : string.Empty;
             Sprite portrait = !open && ProfilePortraits.IsKnown(shared) ? ProfilePortraits.Load(shared) : null;
+            // "custom" is shared as-is, but the photo file only exists on its owner's device. IsKnown is false for it,
+            // so other players' "custom" seats use the seat colour's picture; only your own seat shows your photo.
+            if (!open && shared == ProfilePortraits.CustomId && _roomPlayers[index].IsYou)
+                portrait = ProfilePortraits.Load(ProfilePortraits.CustomId);
             if (portrait == null && !open && skin != null)
                 portrait = skin.GetApostlePortrait(_seatColors[index]);
             card.Portrait.sprite = portrait;

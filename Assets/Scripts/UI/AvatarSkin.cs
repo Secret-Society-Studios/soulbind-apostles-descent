@@ -9,6 +9,7 @@ namespace SoulBind.UI
     /// The animated avatar every Apostle uses on the board: frame lists for idle, walking four ways,
     /// attacking and getting hit. It lives at Assets/Resources/AvatarSkin.asset.
     /// The base frames take the Apostle's seat colour. Severe frames have their own painted colours.
+    /// The Awakened form (20 Souls) is a whole extra set that wins over the Corruption looks.
     /// Empty Idle frames turn the avatar off and the 3D pieces in ApostleArtLibrary come back.
     /// </summary>
     [CreateAssetMenu(menuName = "SoulBind/Avatar Skin", fileName = "AvatarSkin")]
@@ -50,6 +51,33 @@ namespace SoulBind.UI
                  "a severe Apostle at rest facing right shows the idle-left frames mirrored instead. " +
                  "Turn it off once idle-right is redrawn.")]
         [SerializeField] private bool mirrorSevereIdleLeft = true;
+
+        [Header("Awakened frames (20 Souls; empty clips use the current Corruption look)")]
+        [SerializeField] private Sprite[] awakenedIdleLeft = new Sprite[0];
+        [SerializeField] private Sprite[] awakenedIdleRight = new Sprite[0];
+        [SerializeField] private Sprite[] awakenedWalkUp = new Sprite[0];
+        [SerializeField] private Sprite[] awakenedWalkDown = new Sprite[0];
+        [SerializeField] private Sprite[] awakenedWalkLeft = new Sprite[0];
+        [SerializeField] private Sprite[] awakenedWalkRight = new Sprite[0];
+        [SerializeField] private Sprite[] awakenedAttackLeft = new Sprite[0];
+        [SerializeField] private Sprite[] awakenedAttackRight = new Sprite[0];
+        [SerializeField] private Sprite[] awakenedDamagedLeft = new Sprite[0];
+        [SerializeField] private Sprite[] awakenedDamagedRight = new Sprite[0];
+
+        [Header("Awakened glow (drawn in code, not in the frames)")]
+        [Tooltip("The glow's colour; alpha is its strength at the brightest point of the pulse.")]
+        [SerializeField] private Color awakenedGlowColor = new Color(0.95f, 1f, 0.72f, 0.85f);
+        [Tooltip("How much bigger than the avatar the glow is drawn (1.18 = 18% larger all round).")]
+        [SerializeField, Range(1f, 1.5f)] private float awakenedGlowSize = 1.18f;
+        [Tooltip("The soft round pool of light behind the Awakened Apostle, as a share of the glow's strength. " +
+                 "0 = only the light around its outline.")]
+        [SerializeField, Range(0f, 1f)] private float awakenedGlowPool = 0.45f;
+        [Tooltip("How wide the pool of light is, in avatar heights.")]
+        [SerializeField, Min(0.1f)] private float awakenedGlowPoolSize = 1.7f;
+        [Tooltip("How far the glow's strength dips on each pulse: 0 = steady, 0.5 = down to half.")]
+        [SerializeField, Range(0f, 1f)] private float awakenedGlowPulse = 0.35f;
+        [Tooltip("Pulses per second.")]
+        [SerializeField, Min(0f)] private float awakenedGlowSpeed = 0.6f;
 
         [Header("Speed (frames per second)")]
         [SerializeField, Min(1f)] private float idleFps = 10f;
@@ -95,6 +123,22 @@ namespace SoulBind.UI
         public Sprite[] SevereAttackRight => severeAttackRight;
         public Sprite[] SevereDamagedLeft => severeDamagedLeft;
         public Sprite[] SevereDamagedRight => severeDamagedRight;
+        public Sprite[] AwakenedIdleLeft => awakenedIdleLeft;
+        public Sprite[] AwakenedIdleRight => awakenedIdleRight;
+        public Sprite[] AwakenedWalkUp => awakenedWalkUp;
+        public Sprite[] AwakenedWalkDown => awakenedWalkDown;
+        public Sprite[] AwakenedWalkLeft => awakenedWalkLeft;
+        public Sprite[] AwakenedWalkRight => awakenedWalkRight;
+        public Sprite[] AwakenedAttackLeft => awakenedAttackLeft;
+        public Sprite[] AwakenedAttackRight => awakenedAttackRight;
+        public Sprite[] AwakenedDamagedLeft => awakenedDamagedLeft;
+        public Sprite[] AwakenedDamagedRight => awakenedDamagedRight;
+        public Color AwakenedGlowColor => awakenedGlowColor;
+        public float AwakenedGlowSize => awakenedGlowSize;
+        public float AwakenedGlowPool => awakenedGlowPool;
+        public float AwakenedGlowPoolSize => awakenedGlowPoolSize;
+        public float AwakenedGlowPulse => awakenedGlowPulse;
+        public float AwakenedGlowSpeed => awakenedGlowSpeed;
         public bool MirrorSevereIdleLeft => mirrorSevereIdleLeft;
         public float IdleFps => idleFps;
         public float WalkFps => walkFps;
@@ -206,6 +250,16 @@ namespace SoulBind.UI
             yield return new KeyValuePair<string, Sprite[]>("severeAttackRight", severeAttackRight);
             yield return new KeyValuePair<string, Sprite[]>("severeDamagedLeft", severeDamagedLeft);
             yield return new KeyValuePair<string, Sprite[]>("severeDamagedRight", severeDamagedRight);
+            yield return new KeyValuePair<string, Sprite[]>("awakenedIdleLeft", awakenedIdleLeft);
+            yield return new KeyValuePair<string, Sprite[]>("awakenedIdleRight", awakenedIdleRight);
+            yield return new KeyValuePair<string, Sprite[]>("awakenedWalkUp", awakenedWalkUp);
+            yield return new KeyValuePair<string, Sprite[]>("awakenedWalkDown", awakenedWalkDown);
+            yield return new KeyValuePair<string, Sprite[]>("awakenedWalkLeft", awakenedWalkLeft);
+            yield return new KeyValuePair<string, Sprite[]>("awakenedWalkRight", awakenedWalkRight);
+            yield return new KeyValuePair<string, Sprite[]>("awakenedAttackLeft", awakenedAttackLeft);
+            yield return new KeyValuePair<string, Sprite[]>("awakenedAttackRight", awakenedAttackRight);
+            yield return new KeyValuePair<string, Sprite[]>("awakenedDamagedLeft", awakenedDamagedLeft);
+            yield return new KeyValuePair<string, Sprite[]>("awakenedDamagedRight", awakenedDamagedRight);
         }
 
 #if UNITY_EDITOR

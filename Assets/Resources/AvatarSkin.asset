@@ -231,12 +231,111 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 6e5aefdbd45340d4c9e0c64ae81f62e6, type: 3}
   severeDamagedRight: []
   mirrorSevereIdleLeft: 1
+  awakenedIdleLeft:
+  - {fileID: 21300000, guid: 2d8ed74de84c545458f6895b9f4dfed4, type: 3}
+  - {fileID: 21300000, guid: 3326208d673b0c84cbde9badf60a0c9e, type: 3}
+  - {fileID: 21300000, guid: 734a3b3a004ee3a4a8371ef6e96a8713, type: 3}
+  - {fileID: 21300000, guid: 4b489d0c85f32fb4aba4da9403e4b533, type: 3}
+  - {fileID: 21300000, guid: 2014e9216e07c85419de9aa00ee045e9, type: 3}
+  - {fileID: 21300000, guid: 0d28c1513fd958843b682a1a8f668bf0, type: 3}
+  - {fileID: 21300000, guid: ffa6630ff3ebef04494b798e8c681c46, type: 3}
+  - {fileID: 21300000, guid: 6ec62380c881cca4d9c2853d69e8ee51, type: 3}
+  - {fileID: 21300000, guid: 1d2a881c6e9da444286d9ba38345c84c, type: 3}
+  - {fileID: 21300000, guid: df4b7b8f9212f5b4ab65f28d036f7683, type: 3}
+  - {fileID: 21300000, guid: 51d8039dd2352cf42a98dac2d084891a, type: 3}
+  - {fileID: 21300000, guid: a5822ae05ba15814f891cb98020686ab, type: 3}
+  - {fileID: 21300000, guid: 82c943051e1358d4a8f8f0c5dae36cf1, type: 3}
+  - {fileID: 21300000, guid: 4173fa72a44f0094b8fa97d6235c704d, type: 3}
+  - {fileID: 21300000, guid: ab83ddcab41813c45aa3d68fffeccf85, type: 3}
+  - {fileID: 21300000, guid: 9f95b42b23152e1438efa713cc69dee5, type: 3}
+  - {fileID: 21300000, guid: c20c67bffa1dfad4889686e7f4d32845, type: 3}
+  - {fileID: 21300000, guid: 0c656f2938bdead45a9460db5a99a17d, type: 3}
+  awakenedIdleRight:
+  - {fileID: 21300000, guid: 517a5d8c381db6342aec7bd2bdd1bac8, type: 3}
+  - {fileID: 21300000, guid: 19ef9bdd567337549975716e7138f02f, type: 3}
+  - {fileID: 21300000, guid: 0f43978914f579248912e4990349b01f, type: 3}
+  - {fileID: 21300000, guid: c8deb8c710c6e07449b016b4a6f4f71b, type: 3}
+  - {fileID: 21300000, guid: e35c003388cdea3428a307b6e48804ae, type: 3}
+  - {fileID: 21300000, guid: dcfc83b668ec7cd4dacd0f018ac8df2f, type: 3}
+  - {fileID: 21300000, guid: c093b5147797df54ebe4ff4e6375016c, type: 3}
+  - {fileID: 21300000, guid: 0957ab249de4f26468198b36f79ccc29, type: 3}
+  - {fileID: 21300000, guid: ba757a908754da64babf883abef27452, type: 3}
+  - {fileID: 21300000, guid: 83184851b12a29b44825d78db2920396, type: 3}
+  - {fileID: 21300000, guid: a1450be0ae982c04eb338145e1f82b29, type: 3}
+  - {fileID: 21300000, guid: adb56da27d832cf4e807f46929f47a47, type: 3}
+  - {fileID: 21300000, guid: 3c76be9bbb95d90439d77a155ee61d3c, type: 3}
+  - {fileID: 21300000, guid: afb151a859d80df4fb3e3bee088980f9, type: 3}
+  - {fileID: 21300000, guid: a6db2bc2c6335e44fa96eefc46e63738, type: 3}
+  - {fileID: 21300000, guid: ad16209ef172bb048b0b2be7b6e6e0d7, type: 3}
+  - {fileID: 21300000, guid: 73ca553e275eef046be756e8778b7f11, type: 3}
+  - {fileID: 21300000, guid: 1d0887c7f32aec24f8351e07388d6f54, type: 3}
+  awakenedWalkUp:
+  - {fileID: 21300000, guid: a917fd043a66294479a2373518812a57, type: 3}
+  - {fileID: 21300000, guid: 9866b57c88505ea46b8fac6387b9d426, type: 3}
+  - {fileID: 21300000, guid: 2a33eaf0795435942995e66c6135ab44, type: 3}
+  - {fileID: 21300000, guid: e7b71ca9e6160644a8f8894e29bbc810, type: 3}
+  - {fileID: 21300000, guid: 2cb9b1315869cee49b6097cc70c0fc35, type: 3}
+  - {fileID: 21300000, guid: 80447b1c9e2449048844edb6da3a3fb0, type: 3}
+  awakenedWalkDown:
+  - {fileID: 21300000, guid: a7e1bcd9c77f2ad42890c5549742c712, type: 3}
+  - {fileID: 21300000, guid: 3e6f8f1e0446fb2409ea901100967200, type: 3}
+  - {fileID: 21300000, guid: ab90cdb5e2bc3de4896bba2fd00c1cdb, type: 3}
+  - {fileID: 21300000, guid: 43f98e2558d521d49b7788ccd9b34550, type: 3}
+  - {fileID: 21300000, guid: b4067d737c14a4646b623e085238a937, type: 3}
+  - {fileID: 21300000, guid: d3c3b705c86c0d1468cb1ebe3bae2988, type: 3}
+  awakenedWalkLeft:
+  - {fileID: 21300000, guid: 847de1f915488704dbf717b672b20611, type: 3}
+  - {fileID: 21300000, guid: a1947cd6318c21a499043582c5f507de, type: 3}
+  - {fileID: 21300000, guid: 84ae5a46d191a874aa2f7179af9d63cb, type: 3}
+  - {fileID: 21300000, guid: df44371cda876f84bac05b422deefa3c, type: 3}
+  - {fileID: 21300000, guid: a4f9c9c75394e3f449a504faa3ce0db7, type: 3}
+  - {fileID: 21300000, guid: 00b913a29b1b9e14db0b708f56af2fb3, type: 3}
+  awakenedWalkRight:
+  - {fileID: 21300000, guid: fbdb8b462be908b468ba7c29d300c2ef, type: 3}
+  - {fileID: 21300000, guid: 98fa58ff6143f324b8ab316aa4629531, type: 3}
+  - {fileID: 21300000, guid: 243470d0d65a1d2419dbe4ef046d0b15, type: 3}
+  - {fileID: 21300000, guid: 7ce93ea589901c5468660366a50df5f7, type: 3}
+  - {fileID: 21300000, guid: 71c2af03a89645e48bfb6a5f2d63eff0, type: 3}
+  - {fileID: 21300000, guid: 1dcdbb3ee4aa8554b9b0b8d132d15df5, type: 3}
+  awakenedAttackLeft:
+  - {fileID: 21300000, guid: cdb92eec23141de44ab4612cae06c474, type: 3}
+  - {fileID: 21300000, guid: 75521e15d5d9ee54fa04a6ff3ff37258, type: 3}
+  - {fileID: 21300000, guid: 4dfa9bbbbb49cf544b239dfe1ba09c96, type: 3}
+  - {fileID: 21300000, guid: fff8625add741454489847941d28b19a, type: 3}
+  - {fileID: 21300000, guid: 19921641f57621148a4902dc9b1d6ee4, type: 3}
+  - {fileID: 21300000, guid: 394a602f8fa234c48bf28feddf268c08, type: 3}
+  awakenedAttackRight:
+  - {fileID: 21300000, guid: 8067d50278d1ba84eaa6d9c0fa5f22da, type: 3}
+  - {fileID: 21300000, guid: eec68e3dc8ba4e84f95e9a493bb05eb4, type: 3}
+  - {fileID: 21300000, guid: dd49d2b14bf6f704b8a9385c40cd97fd, type: 3}
+  - {fileID: 21300000, guid: 8e85b2fe5abbe174594f475a265e001b, type: 3}
+  - {fileID: 21300000, guid: 7eab9cb804d4a574991a42091fab24cb, type: 3}
+  - {fileID: 21300000, guid: 15aa0d59339a5664f927be0dda39c1c9, type: 3}
+  awakenedDamagedLeft:
+  - {fileID: 21300000, guid: b19e0cb333a767a49838cd39087e7072, type: 3}
+  - {fileID: 21300000, guid: cc2a403cc486c1446936bb33e3238085, type: 3}
+  - {fileID: 21300000, guid: 7d0a514b6ccade64dbb8dd631bb1ae0a, type: 3}
+  - {fileID: 21300000, guid: e4158c99b13940e4b8b1f6f595ad1dfa, type: 3}
+  - {fileID: 21300000, guid: 959067dc88a11354da1e3023fe0e1312, type: 3}
+  awakenedDamagedRight:
+  - {fileID: 21300000, guid: dc38a495107b5a84f81c6a726b4d6f8b, type: 3}
+  - {fileID: 21300000, guid: 97b069e3b26a704448fea0ded6f24b8f, type: 3}
+  - {fileID: 21300000, guid: 0756fb78ed28ed64f941a0f63dd2dbcb, type: 3}
+  - {fileID: 21300000, guid: fb36ad377aacb9f4695af4e9e39bae16, type: 3}
+  - {fileID: 21300000, guid: ecfdcebe3b4cd66489d0c1fbc49a8da2, type: 3}
+  awakenedGlowColor: {r: 0.95, g: 1, b: 0.72, a: 0.85}
+  awakenedGlowSize: 1.18
+  awakenedGlowPool: 0.45
+  awakenedGlowPoolSize: 1.7
+  awakenedGlowPulse: 0.35
+  awakenedGlowSpeed: 0.6
   idleFps: 10
   walkFps: 10
   attackFps: 12
   damagedFps: 10
   height: 1.1
   tint: 0.7
+  paintedTint: 0.25
   portraitAnchorOverrides:
   - clip: corruptedDamagedLeft
     anchor: {x: 16, y: 13}
@@ -655,3 +754,167 @@ MonoBehaviour:
     anchor: {x: 17, y: 11.5}
   - sprite: {fileID: 21300000, guid: 6e5aefdbd45340d4c9e0c64ae81f62e6, type: 3}
     anchor: {x: 17, y: 11.5}
+  - sprite: {fileID: 21300000, guid: 2d8ed74de84c545458f6895b9f4dfed4, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 3326208d673b0c84cbde9badf60a0c9e, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 734a3b3a004ee3a4a8371ef6e96a8713, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 4b489d0c85f32fb4aba4da9403e4b533, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 2014e9216e07c85419de9aa00ee045e9, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 0d28c1513fd958843b682a1a8f668bf0, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: ffa6630ff3ebef04494b798e8c681c46, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 6ec62380c881cca4d9c2853d69e8ee51, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 1d2a881c6e9da444286d9ba38345c84c, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: df4b7b8f9212f5b4ab65f28d036f7683, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 51d8039dd2352cf42a98dac2d084891a, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: a5822ae05ba15814f891cb98020686ab, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 82c943051e1358d4a8f8f0c5dae36cf1, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 4173fa72a44f0094b8fa97d6235c704d, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: ab83ddcab41813c45aa3d68fffeccf85, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 9f95b42b23152e1438efa713cc69dee5, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: c20c67bffa1dfad4889686e7f4d32845, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 0c656f2938bdead45a9460db5a99a17d, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 517a5d8c381db6342aec7bd2bdd1bac8, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 19ef9bdd567337549975716e7138f02f, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 0f43978914f579248912e4990349b01f, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: c8deb8c710c6e07449b016b4a6f4f71b, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: e35c003388cdea3428a307b6e48804ae, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: dcfc83b668ec7cd4dacd0f018ac8df2f, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: c093b5147797df54ebe4ff4e6375016c, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 0957ab249de4f26468198b36f79ccc29, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: ba757a908754da64babf883abef27452, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 83184851b12a29b44825d78db2920396, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: a1450be0ae982c04eb338145e1f82b29, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: adb56da27d832cf4e807f46929f47a47, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 3c76be9bbb95d90439d77a155ee61d3c, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: afb151a859d80df4fb3e3bee088980f9, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: a6db2bc2c6335e44fa96eefc46e63738, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: ad16209ef172bb048b0b2be7b6e6e0d7, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 73ca553e275eef046be756e8778b7f11, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: 1d0887c7f32aec24f8351e07388d6f54, type: 3}
+    anchor: {x: 16, y: 4}
+  - sprite: {fileID: 21300000, guid: a917fd043a66294479a2373518812a57, type: 3}
+    anchor: {x: 16, y: 4.1666665}
+  - sprite: {fileID: 21300000, guid: 9866b57c88505ea46b8fac6387b9d426, type: 3}
+    anchor: {x: 16, y: 4.1666665}
+  - sprite: {fileID: 21300000, guid: 2a33eaf0795435942995e66c6135ab44, type: 3}
+    anchor: {x: 16, y: 4.1666665}
+  - sprite: {fileID: 21300000, guid: e7b71ca9e6160644a8f8894e29bbc810, type: 3}
+    anchor: {x: 16, y: 4.1666665}
+  - sprite: {fileID: 21300000, guid: 2cb9b1315869cee49b6097cc70c0fc35, type: 3}
+    anchor: {x: 16, y: 4.1666665}
+  - sprite: {fileID: 21300000, guid: 80447b1c9e2449048844edb6da3a3fb0, type: 3}
+    anchor: {x: 16, y: 4.1666665}
+  - sprite: {fileID: 21300000, guid: a7e1bcd9c77f2ad42890c5549742c712, type: 3}
+    anchor: {x: 16, y: 5.5}
+  - sprite: {fileID: 21300000, guid: 3e6f8f1e0446fb2409ea901100967200, type: 3}
+    anchor: {x: 16, y: 5.5}
+  - sprite: {fileID: 21300000, guid: ab90cdb5e2bc3de4896bba2fd00c1cdb, type: 3}
+    anchor: {x: 16, y: 5.5}
+  - sprite: {fileID: 21300000, guid: 43f98e2558d521d49b7788ccd9b34550, type: 3}
+    anchor: {x: 16, y: 5.5}
+  - sprite: {fileID: 21300000, guid: b4067d737c14a4646b623e085238a937, type: 3}
+    anchor: {x: 16, y: 5.5}
+  - sprite: {fileID: 21300000, guid: d3c3b705c86c0d1468cb1ebe3bae2988, type: 3}
+    anchor: {x: 16, y: 5.5}
+  - sprite: {fileID: 21300000, guid: 847de1f915488704dbf717b672b20611, type: 3}
+    anchor: {x: 14.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: a1947cd6318c21a499043582c5f507de, type: 3}
+    anchor: {x: 14.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: 84ae5a46d191a874aa2f7179af9d63cb, type: 3}
+    anchor: {x: 14.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: df44371cda876f84bac05b422deefa3c, type: 3}
+    anchor: {x: 14.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: a4f9c9c75394e3f449a504faa3ce0db7, type: 3}
+    anchor: {x: 14.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: 00b913a29b1b9e14db0b708f56af2fb3, type: 3}
+    anchor: {x: 14.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: fbdb8b462be908b468ba7c29d300c2ef, type: 3}
+    anchor: {x: 17.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: 98fa58ff6143f324b8ab316aa4629531, type: 3}
+    anchor: {x: 17.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: 243470d0d65a1d2419dbe4ef046d0b15, type: 3}
+    anchor: {x: 17.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: 7ce93ea589901c5468660366a50df5f7, type: 3}
+    anchor: {x: 17.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: 71c2af03a89645e48bfb6a5f2d63eff0, type: 3}
+    anchor: {x: 17.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: 1dcdbb3ee4aa8554b9b0b8d132d15df5, type: 3}
+    anchor: {x: 17.5, y: 3.5}
+  - sprite: {fileID: 21300000, guid: cdb92eec23141de44ab4612cae06c474, type: 3}
+    anchor: {x: 16.166666, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: 75521e15d5d9ee54fa04a6ff3ff37258, type: 3}
+    anchor: {x: 16.166666, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: 4dfa9bbbbb49cf544b239dfe1ba09c96, type: 3}
+    anchor: {x: 16.166666, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: fff8625add741454489847941d28b19a, type: 3}
+    anchor: {x: 16.166666, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: 19921641f57621148a4902dc9b1d6ee4, type: 3}
+    anchor: {x: 16.166666, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: 394a602f8fa234c48bf28feddf268c08, type: 3}
+    anchor: {x: 16.166666, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: 8067d50278d1ba84eaa6d9c0fa5f22da, type: 3}
+    anchor: {x: 15.833333, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: eec68e3dc8ba4e84f95e9a493bb05eb4, type: 3}
+    anchor: {x: 15.833333, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: dd49d2b14bf6f704b8a9385c40cd97fd, type: 3}
+    anchor: {x: 15.833333, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: 8e85b2fe5abbe174594f475a265e001b, type: 3}
+    anchor: {x: 15.833333, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: 7eab9cb804d4a574991a42091fab24cb, type: 3}
+    anchor: {x: 15.833333, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: 15aa0d59339a5664f927be0dda39c1c9, type: 3}
+    anchor: {x: 15.833333, y: 3.8333333}
+  - sprite: {fileID: 21300000, guid: b19e0cb333a767a49838cd39087e7072, type: 3}
+    anchor: {x: 15.7, y: 3.4}
+  - sprite: {fileID: 21300000, guid: cc2a403cc486c1446936bb33e3238085, type: 3}
+    anchor: {x: 15.7, y: 3.4}
+  - sprite: {fileID: 21300000, guid: 7d0a514b6ccade64dbb8dd631bb1ae0a, type: 3}
+    anchor: {x: 15.7, y: 3.4}
+  - sprite: {fileID: 21300000, guid: e4158c99b13940e4b8b1f6f595ad1dfa, type: 3}
+    anchor: {x: 15.7, y: 3.4}
+  - sprite: {fileID: 21300000, guid: 959067dc88a11354da1e3023fe0e1312, type: 3}
+    anchor: {x: 15.7, y: 3.4}
+  - sprite: {fileID: 21300000, guid: dc38a495107b5a84f81c6a726b4d6f8b, type: 3}
+    anchor: {x: 16.3, y: 3.4}
+  - sprite: {fileID: 21300000, guid: 97b069e3b26a704448fea0ded6f24b8f, type: 3}
+    anchor: {x: 16.3, y: 3.4}
+  - sprite: {fileID: 21300000, guid: 0756fb78ed28ed64f941a0f63dd2dbcb, type: 3}
+    anchor: {x: 16.3, y: 3.4}
+  - sprite: {fileID: 21300000, guid: fb36ad377aacb9f4695af4e9e39bae16, type: 3}
+    anchor: {x: 16.3, y: 3.4}
+  - sprite: {fileID: 21300000, guid: ecfdcebe3b4cd66489d0c1fbc49a8da2, type: 3}
+    anchor: {x: 16.3, y: 3.4}

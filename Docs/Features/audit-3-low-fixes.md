@@ -25,7 +25,7 @@ after [audit-3-fixes.md](audit-3-fixes.md) (Critical and High) and
 | UX-26 | The button says **Start Match** | `MainMenuView.Setup` |
 | UX-30 | Hosts publish a public session property `protocol` = `BuildInfo.ProtocolVersion`. In the room list a mismatched (or old, property-less) room is greyed, disabled and labelled "Different version". Joining refuses it with "This room uses a different game version. Get the latest APK." A join by code can only check after joining, so it joins, checks and leaves | `OnlineSession`, `MainMenuView.Online` |
 | UX-31 | New **Game speed** setting (Controls tab): Normal, Fast or Fastest, saved as PlayerPrefs `gameSpeed`. `MotionStyle.BotDelayScale` (1, 0.6, 0.35) shortens bot pauses, and `MotionStyle.GameSpeedAnim` (1, 1.25, 1.5) speeds up animation through `MotionStyle.Speed` | `MotionStyle`, `SettingsPanel`, `MatchController` (`BotActionDelay`, `BotTurnStartDelay`) |
-| UX-33 | No Quit button on phones; Back already asks to quit | `MainMenuView.BuildMain` |
+| UX-33 | ~~No Quit button on phones~~ **Reverted the same day at the user's request:** Quit is back on phones too. Back still asks to quit as well | `MainMenuView.BuildMain` |
 | UI-21 | Version labels are readable: Muted at a readable size, on the main menu and in the in-match Menu | `MainMenuView`, `MatchOverlay` |
 | UI-22 | On/off settings are switches: a 64x32 pill with a knob, gold when on. Slider thumbs are 36 px with a 56 px invisible hit strip | `SettingsPanel`, `UiKit` (`SwitchOff`, `SwitchKnobOff`) |
 | UI-24 | No hover or selected tint on touch, because they stuck after a tap. Disabled buttons fade to alpha 0.4 and go grey (`DisabledLook`, `DisabledTint`) | `UiKit` |

@@ -44,6 +44,29 @@ namespace SoulBind.UI
             set => PlayerPrefs.SetFloat("cameraSensitivity", Mathf.Clamp(value, 0.5f, 1.5f));
         }
 
+        /// <summary>
+        /// "Show me on cards" in Settings: while you hover or grab a card in your hand, the camera moves just
+        /// enough to bring your Apostle into view, so the card's effects on it can be seen. On by default.
+        /// </summary>
+        public static bool ShowSelfOnCards
+        {
+            get => PlayerPrefs.GetInt("cameraShowSelfOnCards", 1) != 0;
+            set => PlayerPrefs.SetInt("cameraShowSelfOnCards", value ? 1 : 0);
+        }
+
+        /// <summary>
+        /// TableHandsView calls this every frame a card in your hand is hovered or grabbed. cover is the big card
+        /// preview's screen rectangle (it sits on the right side of the screen, not over the hand), or a zero rect
+        /// when no preview is up, so the Apostle also counts as hidden behind it.
+        /// </summary>
+        public static void NoteCardFocus(Rect cover)
+        {
+            _cardFocusSeen = Time.unscaledTime;
+            _cardCover = cover;
+        }
+        private static float _cardFocusSeen = -100f;
+        private static Rect _cardCover;
+
         public static float Acceleration
         {
             get => PlayerPrefs.GetFloat("cameraAcceleration", 0f);
@@ -130,6 +153,66 @@ namespace SoulBind.UI
         {
             IsDragging = false;
             IsIntroPlaying = false;
+            _cardFocusSeen = -100f;
+            _cardCover = default;
+        }
+
+        // ---------- Cutscene ----------
+
+        // A special card's cutscene (MatchCutscene) moves the camera in on its caster, then back.
+        private const float CutsceneSeconds = 0.6f; // matches MatchCutscene.InSeconds
+        private const float CutsceneZoom = 0.6f; // of the current distance
+        private bool _cutsceneOn;
+        private float _cutsceneBlend;           // 0 = normal view, 1 = on the caster
+        private Vector3 _cutsceneFocus;
+
+        /// <summary>True once the ease toward the caster (or back) has finished.</summary>
+        internal bool IsCutsceneSettled => _cutsceneOn ? _cutsceneBlend >= 1f : _cutsceneBlend <= 0f;
+
+        private bool CutsceneEngaged => _cutsceneOn || _cutsceneBlend > 0f;
+
+        /// <summary>Eases in on a world point, closer than usual. Swipes and keys are ignored meanwhile.</summary>
+        internal void BeginCutsceneFocus(Vector3 worldPoint)
+        {
+            _cutsceneFocus = worldPoint;
+            _cutsceneOn = true;
+            ResetGestures();
+            if (MatchCutscene.Instant)
+                _cutsceneBlend = 1f;
+        }
+
+        /// <summary>Eases back to the follow view. The player's pan, turn and zoom were never touched.</summary>
+        internal void EndCutsceneFocus()
+        {
+            _cutsceneOn = false;
+            if (MatchCutscene.Instant)
+                _cutsceneBlend = 0f;
+        }
+
+        /// <summary>Back to the follow view at once (a safety reset).</summary>
+        internal void ResetCutsceneFocus()
+        {
+            _cutsceneOn = false;
+            _cutsceneBlend = 0f;
+        }
+
+        private void StepCutscene()
+        {
+            float step = Time.unscaledDeltaTime / Mathf.Max(0.01f, MotionStyle.Seconds(CutsceneSeconds));
+            _cutsceneBlend = Mathf.MoveTowards(_cutsceneBlend, _cutsceneOn ? 1f : 0f,
+                MatchCutscene.Instant ? 1f : Mathf.Min(step, 0.1f));
+        }
+
+        // Offsets the usual follow pose toward the caster and nearer to it, so letting go returns to the
+        // exact view the player had (pan, turn and zoom are not overwritten).
+        private void ApplyCutsceneFocus()
+        {
+            float blend = MotionStyle.InOut(_cutsceneBlend);
+            Vector3 forward = _camera.transform.forward;
+            float away = Vector3.Dot(_focus - _camera.transform.position, forward);
+            float close = Mathf.Min(away, Mathf.Clamp(away * CutsceneZoom, distanceRange.x, distanceRange.y));
+            Vector3 focus = Vector3.Lerp(_focus, _cutsceneFocus, blend);
+            _camera.transform.position = focus - forward * Mathf.Lerp(away, close, blend);
         }
 
         /// <summary>Puts the camera on the Main Camera and starts following. Returns null with no camera.</summary>
@@ -175,6 +258,8 @@ namespace SoulBind.UI
         {
             _recentering = false;
             _showingAscension = false;
+            _cutsceneOn = false;
+            _cutsceneBlend = 0f;
             ResetGestures();
             IsIntroPlaying = false;
         }
@@ -190,8 +275,8 @@ namespace SoulBind.UI
             }
             if (IsIntroPlaying)
                 PlayIntro();
-            else if (!_recentering && !_showingAscension && !_controller.IsMenuOpen && !DiscardViewer.IsAnyOpen
-                && !FixedMobileDraftView)
+            else if (!_recentering && !_showingAscension && !CutsceneEngaged && !_controller.IsMenuOpen
+                && !DiscardViewer.IsAnyOpen && !FixedMobileDraftView)
             {
                 ReadSwipes();
                 ReadKeyboard();
@@ -203,8 +288,11 @@ namespace SoulBind.UI
             if (Application.isMobilePlatform && _firstFinger != null && _drag == Drag.Pending)
                 return;
 
+            StepCutscene();
             Follow(Time.deltaTime);
             Apply();
+            if (_cutsceneBlend > 0f)
+                ApplyCutsceneFocus();
             if (_showingAscension && !IsIntroPlaying && !_recentering)
                 ApplyAscensionFocus();
             if (_recentering)
@@ -307,7 +395,118 @@ namespace SoulBind.UI
             _lastTarget = target;
 
             Vector3 goal = FramedFocus();
+            UpdateCardFocus();
+            if (_cardFocusBlend > 0f)
+            {
+                // Your Apostle in the open space beside the big card preview (to its right when there is room),
+                // above the hand. The pan is left alone, so letting go of the cards returns to the view you had.
+                goal = Vector3.Lerp(goal, CardFocusGoal(goal), MotionStyle.InOut(_cardFocusBlend));
+            }
             _focus = Vector3.Lerp(_focus, goal, 1f - Mathf.Exp(-followSharpness * delta));
+        }
+
+        // ---------- Show me on cards ----------
+
+        // Moving between neighbouring cards leaves a gap of a frame or two with nothing hovered; this keeps
+        // the view from bouncing back and forth across the hand.
+        private const float CardFocusGrace = 0.3f;
+        private const float CardFocusSeconds = 0.35f;
+        // Where on screen (viewport) your Apostle's middle is put while shown: this high, and beside the preview.
+        private const float CardFocusSpotY = 0.62f;
+        private const float CardFocusMinRoom = 0.14f; // the preview's right side needs this much room, or go left
+        // While you skim the hand, your Apostle should sit near the middle (the user's ask), not just anywhere
+        // visible: farther than this from the centre (viewport, sideways) brings the camera back to it.
+        private const float CardFocusCentreBand = 0.22f;
+        // The part of the screen (viewport, 0 to 1) the hand and the lifted card do not cover.
+        private const float CardFocusSafeBottom = 0.42f;
+        private const float CardFocusSafeTop = 0.9f;
+        private const float CardFocusSafeSide = 0.06f;
+        private bool _cardFocusActive;
+        private float _cardFocusBlend;
+
+        // The camera moves only when the Apostle would otherwise be hidden: decided once as the hover starts,
+        // so a view that already shows it never moves, and one that moved does not drift while you browse.
+        private void UpdateCardFocus()
+        {
+            bool carding = ShowSelfOnCards && Time.unscaledTime - _cardFocusSeen < CardFocusGrace
+                && !_controller.IsChoosingSpawns && !IsIntroPlaying && _drag != Drag.Pan && _drag != Drag.Turn;
+            if (!carding)
+                _cardFocusActive = false;
+            // Still easing back from the last look (blend above 0): carry on showing the Apostle rather than
+            // waiting to get all the way back and then swinging out again. Checking SelfInView mid-return gave
+            // that bounce, because the half-returned view could still show the Apostle.
+            else if (!_cardFocusActive)
+                _cardFocusActive = _cardFocusBlend > 0f || !SelfInView();
+            float step = Time.unscaledDeltaTime / Mathf.Max(0.01f, MotionStyle.Seconds(CardFocusSeconds));
+            _cardFocusBlend = Mathf.MoveTowards(_cardFocusBlend, _cardFocusActive ? 1f : 0f, step);
+        }
+
+        // The look-at point that puts your Apostle's middle on CardFocusSpot. The camera only slides (its turn and
+        // zoom stay), and sliding moves everything on screen together, so: aim a ray from the camera through the
+        // wanted spot, and slide along the board until that ray passes through the Apostle.
+        private Vector3 CardFocusGoal(Vector3 fallback)
+        {
+            ApostleView piece = _controller.GetPieceView(_controller.ViewerId);
+            if (piece == null || !piece.gameObject.activeInHierarchy)
+                return fallback;
+            Vector3 body = Vector3.Lerp(piece.transform.position, piece.TopPoint, 0.5f);
+            Vector2 spot = CardFocusSpot();
+            Vector3 eye = _camera.transform.position;
+            Vector3 ray = _camera.ViewportPointToRay(new Vector3(spot.x, spot.y, 0f)).direction;
+            if (Mathf.Abs(ray.z) < 0.0001f)
+                return fallback;
+            // The board lies in the XY plane, so the slide keeps z: find where the ray reaches the Apostle's depth.
+            float along = (body.z - eye.z) / ray.z;
+            Vector3 slide = body - (eye + ray * along);
+            slide.z = 0f;
+            return _focus + slide;
+        }
+
+        // The spot for your Apostle: the middle of the screen when the preview leaves it clear (the preview now
+        // sits by the play queue), else centred in the room to the right of the preview, or to its left when the
+        // right is too tight.
+        private static Vector2 CardFocusSpot()
+        {
+            float y = Mathf.Max(CardFocusSpotY, CardFocusSafeBottom + 0.08f);
+            if (_cardCover.width <= 0f || Screen.width <= 0)
+                return new Vector2(0.5f, y);
+            Vector2 middle = new Vector2(Screen.width * 0.5f, Screen.height * y);
+            float clearance = Screen.width * 0.08f; // room for the Apostle itself either side of the middle
+            if (middle.x + clearance < _cardCover.xMin || middle.x - clearance > _cardCover.xMax
+                || middle.y < _cardCover.yMin || middle.y > _cardCover.yMax)
+                return new Vector2(0.5f, y);
+            float left = _cardCover.xMin / Screen.width;
+            float right = _cardCover.xMax / Screen.width;
+            float roomRight = 1f - CardFocusSafeSide - right;
+            float roomLeft = left - CardFocusSafeSide;
+            float x = roomRight >= CardFocusMinRoom || roomRight >= roomLeft
+                ? (right + 1f - CardFocusSafeSide) * 0.5f
+                : (CardFocusSafeSide + left) * 0.5f;
+            return new Vector2(x, y);
+        }
+
+        // Your Apostle, feet and head, sits in the part of the screen the cards leave open.
+        private bool SelfInView()
+        {
+            ApostleView piece = _controller.GetPieceView(_controller.ViewerId);
+            if (piece == null || !piece.gameObject.activeInHierarchy)
+                return true; // nothing of yours to show (out, or spectating)
+            if (!InSafeArea(piece.transform.position) || !InSafeArea(piece.TopPoint))
+                return false;
+            // Visible but off to one side (panned away) also counts: skimming brings you back to the middle.
+            Vector3 feet = _camera.WorldToViewportPoint(piece.transform.position);
+            return Mathf.Abs(feet.x - 0.5f) <= CardFocusCentreBand;
+        }
+
+        private bool InSafeArea(Vector3 world)
+        {
+            Vector3 point = _camera.WorldToViewportPoint(world);
+            if (point.z <= 0f || point.x < CardFocusSafeSide || point.x > 1f - CardFocusSafeSide
+                || point.y < CardFocusSafeBottom || point.y > CardFocusSafeTop)
+                return false;
+            // Behind the big card preview counts as hidden too.
+            Vector2 screen = _camera.ViewportToScreenPoint(point);
+            return _cardCover.width <= 0f || !_cardCover.Contains(screen);
         }
 
         private Vector3 FramedFocus()

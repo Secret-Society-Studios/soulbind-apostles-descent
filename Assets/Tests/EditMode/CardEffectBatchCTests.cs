@@ -186,6 +186,21 @@ namespace SoulBind.Tests.EditMode
         }
 
         [Test]
+        public void HangedMan_InAnAttack_BonusShowsBeforeStrike()
+        {
+            Match match = MatchWithHand(2, ArcanaId.HangedMan, ArcanaId.Magician, ArcanaId.Fool, ArcanaId.Fool, ArcanaId.Fool);
+            ApostleState player = match.CurrentApostle;
+            player.TakeDamage(10);
+            ApostleState target = OpponentNextToCurrent(match);
+
+            Play(match, ArcanaId.Magician, target.Id);
+            int before = match.PendingAttack;
+            Play(match, ArcanaId.HangedMan);
+
+            Assert.AreEqual(before + HangedManEffect.Bonus, match.PendingAttack, "The +5 is part of this attack");
+        }
+
+        [Test]
         public void HangedMan_NotLowestVessel_NoBonus()
         {
             Match match = MatchWithHand(2, ArcanaId.HangedMan, ArcanaId.Fool, ArcanaId.Fool, ArcanaId.Fool, ArcanaId.Fool);

@@ -89,6 +89,8 @@ namespace SoulBind.Online
         private const string ReadyKey = "ready";
         // The session player property with the profile portrait id, shown on the lobby's seat cards. Lobby only:
         // it is not sent into the match, so the match protocol is unchanged.
+        // "custom" (the player's own uploaded photo) is shared as that id only: no image data goes online, and the
+        // lobby shows it just on its owner's own seat (see MainMenuView.ShowSeat).
         private const string PortraitKey = "portrait";
         // The session player property that holds the picked colour.
         private const string ColorKey = "color";

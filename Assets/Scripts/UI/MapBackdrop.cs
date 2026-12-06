@@ -33,11 +33,14 @@ namespace SoulBind.UI
         private const int IslandWidth = 160;
         private const int IslandHeight = 128;
         private const int RockPixels = 16;
+        private static readonly int SeaTilingId = Shader.PropertyToID("_Tiling");
+        private static readonly int SeaFlowId = Shader.PropertyToID("_Flow");
 
         private MapSkin _skin;
         private BoardView _board;
         private SpriteRenderer _sky;
         private SpriteRenderer _sea;
+        private Material _seaMaterial;
         private float _mapTime;    // stops with The World, so nothing jumps when time runs again
         private SpriteRenderer _island;
         private SpriteRenderer _glow;
@@ -58,6 +61,8 @@ namespace SoulBind.UI
 
         private void OnDestroy()
         {
+            if (_seaMaterial != null)
+                Destroy(_seaMaterial);
             foreach (Material material in _modelRockMaterials.Values)
                 Destroy(material);
         }
@@ -123,8 +128,7 @@ namespace SoulBind.UI
             if (GraphicsQuality.ShowFarLayers)
                 _sky = CreateTiled("Sky", Pick(skin.Sky, PlaceholderSky), SkyOrder,
                     skin.SkyTileSize, skin.SeaSize * 3f, skin.SkyDepth);
-            _sea = CreateTiled("FireSea", Pick(skin.FireSea, PlaceholderSea), SeaOrder,
-                skin.SeaTileSize, skin.SeaSize, skin.SeaDepth);
+            BuildSea(skin);
 
             // The island is sized to the board itself, so the tiles stand on its flat top (like an
             // auto-battler's arena) instead of a table around them.
@@ -533,6 +537,24 @@ namespace SoulBind.UI
             return sprite;
         }
 
+        private void BuildSea(MapSkin skin)
+        {
+            Sprite sprite = Pick(skin.FireSea, PlaceholderSea);
+            // The shader reads heat from the generated texture's green channel.
+            Shader shader = skin.FireSea == null && GraphicsQuality.Current != GraphicsQuality.Tier.Low
+                ? Resources.Load<Shader>("Shaders/StochasticLava") : null;
+            if (shader == null || !shader.isSupported)
+            {
+                _sea = CreateTiled("FireSea", sprite, SeaOrder, skin.SeaTileSize, skin.SeaSize, skin.SeaDepth);
+                return;
+            }
+
+            _sea = CreateFitted("FireSea", sprite, SeaOrder, skin.SeaSize, skin.SeaSize, skin.SeaDepth);
+            _seaMaterial = new Material(shader);
+            _seaMaterial.SetFloat(SeaTilingId, skin.SeaSize / skin.SeaTileSize);
+            _sea.sharedMaterial = _seaMaterial;
+        }
+
         // A sprite repeated over a square `size` wide, each copy `tile` world units across.
         private SpriteRenderer CreateTiled(string name, Sprite sprite, int order,
             float tile, float size, float depth)
@@ -628,11 +650,19 @@ namespace SoulBind.UI
             _mapTime += delta;
             float time = _mapTime;
 
-            // Sea: slide by less than one tile, then jump back; tiling hides the jump.
             float tile = _skin.SeaTileSize;
             Vector2 drift = _skin.SeaScroll * time;
-            _sea.transform.localPosition = new Vector3(
-                Mathf.Repeat(drift.x, tile), Mathf.Repeat(drift.y, tile), _skin.SeaDepth);
+            if (_seaMaterial != null)
+            {
+                // Wrap only the repeating samples. The lattice stays attached to the sea.
+                _seaMaterial.SetVector(SeaFlowId, new Vector4(
+                    Mathf.Repeat(drift.x / tile, 1f), Mathf.Repeat(drift.y / tile, 1f), time, 0f));
+            }
+            else
+            {
+                _sea.transform.localPosition = new Vector3(
+                    Mathf.Repeat(drift.x, tile), Mathf.Repeat(drift.y, tile), _skin.SeaDepth);
+            }
 
             float pulse = 0.5f + 0.5f * Mathf.Sin(time * _skin.GlowPulseSpeed * Mathf.PI * 2f);
             Color glow = _skin.GlowColor;

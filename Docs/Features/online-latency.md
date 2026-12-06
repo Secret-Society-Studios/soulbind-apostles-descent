@@ -14,7 +14,7 @@ host's frame rate adds to every one of these steps).
 | Piece | File | What it does |
 |---|---|---|
 | Measurements | `Assets/Scripts/Managers/NetLag.cs` | Ping (`UnityTransport.GetCurrentRtt`), action round trip, snapshots per second, host fps, log lines |
-| Overlay | `Assets/Scripts/UI/NetStatsView.cs` | Small label, top-left, created by `MatchHud` in online matches only |
+| Overlay | `Assets/Scripts/UI/NetStatsView.cs` | Small label, created by `MatchHud` in online matches only. **Bottom-left** since 2026-11-30 (it was top-left, where its tapped-open list went behind your HUD art). Pinned by its bottom edge so the list grows upward, kept off the notch and gesture bar by the safe area. Sort order 125 (was 100). Shrunk the same day at the user's request: text 18 px on phones / 14 elsewhere (was 26 / 20), width 300 / 240 (was 440 / 340), below the 26 px phone minimum on purpose since it is a debug readout |
 | Setting | `SettingsPanel.cs` (Accessibility, "Connection stats") | PlayerPrefs `showNetStats`, default ON while diagnosing |
 | Host frame rate | `GraphicsQuality.SetHosting` (called from `NetworkMatch`) | 60 fps on Low while hosting |
 | Hooks | `MatchController.Submit` / `ReceiveSnapshot`, `NetworkMatch` | Start and stop the timers |

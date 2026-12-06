@@ -1,0 +1,574 @@
+fileFormatVersion: 2
+guid: fddd2c2107a34c042bef42bfbf57f6e6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3993578748977551991
+    second: pixilart-sprite (3)_0
+  - first:
+      213: 4562470572309755155
+    second: pixilart-sprite (3)_1
+  - first:
+      213: -415192074895246796
+    second: pixilart-sprite (3)_2
+  - first:
+      213: 2056565950141556565
+    second: pixilart-sprite (3)_3
+  - first:
+      213: -3443803307288258781
+    second: pixilart-sprite (3)_4
+  - first:
+      213: -3596457753996672722
+    second: pixilart-sprite (3)_5
+  - first:
+      213: 3977829435302598620
+    second: pixilart-sprite (3)_6
+  - first:
+      213: 1266576238240568387
+    second: pixilart-sprite (3)_7
+  - first:
+      213: 1817820484795889940
+    second: pixilart-sprite (3)_8
+  - first:
+      213: -713464515047343872
+    second: pixilart-sprite (3)_9
+  - first:
+      213: 580396776029877204
+    second: pixilart-sprite (3)_10
+  - first:
+      213: -919782211160165550
+    second: pixilart-sprite (3)_11
+  - first:
+      213: 419957211080781587
+    second: pixilart-sprite (3)_12
+  - first:
+      213: 155857339855465045
+    second: pixilart-sprite (3)_13
+  - first:
+      213: 2862751618156134128
+    second: pixilart-sprite (3)_14
+  - first:
+      213: -1500127153820725098
+    second: pixilart-sprite (3)_15
+  - first:
+      213: 1009475159860581805
+    second: pixilart-sprite (3)_16
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 8192
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 8192
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 8192
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 8192
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 840
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b75d916469e84f3ba2bcbc691e5db526
+      internalID: -3993578748977551991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_1
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 840
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5e23f90906041c48d23f9cb22f50e79
+      internalID: 4562470572309755155
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_2
+      rect:
+        serializedVersion: 2
+        x: 2240
+        y: 840
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5ec9e1f77e6404b9015f002c30ad1ec
+      internalID: -415192074895246796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_3
+      rect:
+        serializedVersion: 2
+        x: 3360
+        y: 840
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 260c8b21d9404ef7bbc1207e44da2be2
+      internalID: 2056565950141556565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_4
+      rect:
+        serializedVersion: 2
+        x: 4480
+        y: 840
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05b69cdca3de4e1d92b6bb77ba601129
+      internalID: -3443803307288258781
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_5
+      rect:
+        serializedVersion: 2
+        x: 5600
+        y: 840
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a24876757f6453b8c21b9e3efeea91e
+      internalID: -3596457753996672722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_6
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 420
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e95377795eef4efc8f2d0d1e112d6d90
+      internalID: 3977829435302598620
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_7
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 420
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3da37f86a0d4057a7d1d22528df42ae
+      internalID: 1266576238240568387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_8
+      rect:
+        serializedVersion: 2
+        x: 2240
+        y: 420
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4ecae448bbf42e98b44b1e20defe2ab
+      internalID: 1817820484795889940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_9
+      rect:
+        serializedVersion: 2
+        x: 3360
+        y: 420
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60a8f92b5bab4e42b1203e97e67af54e
+      internalID: -713464515047343872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_10
+      rect:
+        serializedVersion: 2
+        x: 4480
+        y: 420
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c26a5e310ff4add8a6bcf09fabd6270
+      internalID: 580396776029877204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_11
+      rect:
+        serializedVersion: 2
+        x: 5600
+        y: 420
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b947ec272cfe4c6b8c7c16f00eef4426
+      internalID: -919782211160165550
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_12
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e072935bd584e048d931314b42c71ed
+      internalID: 419957211080781587
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_13
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 0
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9463bb67e60b4f12bf2c4ed6e08f6629
+      internalID: 155857339855465045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_14
+      rect:
+        serializedVersion: 2
+        x: 2240
+        y: 0
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37d1e17a2db048938596f28a89a1c155
+      internalID: 2862751618156134128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_15
+      rect:
+        serializedVersion: 2
+        x: 3360
+        y: 0
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fd38bae64214fa2a3bd2dcb55faf52a
+      internalID: -1500127153820725098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixilart-sprite (3)_16
+      rect:
+        serializedVersion: 2
+        x: 4480
+        y: 0
+        width: 1120
+        height: 420
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: edab6611ef544ab5a5fb611ab9987cbf
+      internalID: 1009475159860581805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      pixilart-sprite (3)_0: -3993578748977551991
+      pixilart-sprite (3)_1: 4562470572309755155
+      pixilart-sprite (3)_2: -415192074895246796
+      pixilart-sprite (3)_3: 2056565950141556565
+      pixilart-sprite (3)_4: -3443803307288258781
+      pixilart-sprite (3)_5: -3596457753996672722
+      pixilart-sprite (3)_6: 3977829435302598620
+      pixilart-sprite (3)_7: 1266576238240568387
+      pixilart-sprite (3)_8: 1817820484795889940
+      pixilart-sprite (3)_9: -713464515047343872
+      pixilart-sprite (3)_10: 580396776029877204
+      pixilart-sprite (3)_11: -919782211160165550
+      pixilart-sprite (3)_12: 419957211080781587
+      pixilart-sprite (3)_13: 155857339855465045
+      pixilart-sprite (3)_14: 2862751618156134128
+      pixilart-sprite (3)_15: -1500127153820725098
+      pixilart-sprite (3)_16: 1009475159860581805
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

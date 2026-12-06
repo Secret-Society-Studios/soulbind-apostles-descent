@@ -25,7 +25,7 @@ namespace SoulBind.Core
         // Reused for every card effect, so playing a card allocates nothing.
         private readonly CardPlayContext _playContext;
 
-        // Set by Death while Engaged: a target below this Vessel is executed if the attack breaks DEF. 0 = off.
+        // Set by Death while Engaged: a target the attack leaves below this Vessel is executed. 0 = off.
         private int _executeBelowVessel;
 
         // Corruption-reducing cards played so far this turn (for Strength).
@@ -235,6 +235,30 @@ namespace SoulBind.Core
         /// ever send a hand to its owner.
         /// </summary>
         public IReadOnlyList<ArcanaId> GetHand(int apostleId) => _hands[IndexOf(apostleId)].Cards;
+
+        // ---- Debug helpers: used only by the Editor's debug scene, never by real play or the network. ----
+
+        /// <summary>DEBUG: puts a card straight into an Apostle's hand, ignoring the deck and the hand limit.</summary>
+        public void DebugGiveCard(int apostleId, ArcanaId card) => _hands[IndexOf(apostleId)].Add(card);
+
+        /// <summary>DEBUG: moves the whole hand to the discard pile, so no card goes missing from the deck.</summary>
+        public void DebugClearHand(int apostleId) => _hands[IndexOf(apostleId)].DiscardAllTo(Deck);
+
+        /// <summary>DEBUG: draws one card from the deck into the hand. False when the deck is empty.</summary>
+        public bool DebugDrawCard(int apostleId)
+        {
+            if (!Deck.TryDraw(out ArcanaId card))
+                return false;
+            _hands[IndexOf(apostleId)].Add(card);
+            return true;
+        }
+
+        /// <summary>DEBUG: gives the current turn its full Capacity back. Does nothing between turns.</summary>
+        public void DebugRefillCapacity()
+        {
+            if (CurrentCapacity != null)
+                CurrentCapacity.RestoreRemaining(CurrentCapacity.Maximum);
+        }
 
         /// <summary>
         /// Moves the current Apostle one tile. See MoveResult for the possible outcomes.
@@ -617,7 +641,7 @@ namespace SoulBind.Core
                 total += CardAttack.Of(card);
                 CardEffect effect = CardEffects.Get(card);
                 if (effect != null)
-                    total += effect.GetAttackPreview(Turns.Phase, CountQueuedBefore(card, i));
+                    total += effect.GetAttackPreview(_playContext, CountQueuedBefore(card, i));
             }
 
             int crimsonResolved = _elementsPlayedThisTurn[(int)Element.Crimson];
@@ -861,12 +885,12 @@ namespace SoulBind.Core
                 if (emperorArmed && target.Corruption > attacker.Corruption)
                     share *= EmperorEffect.AttackMultiplier;
 
-                int vesselBefore = target.Vessel;
                 AttackOutcome hit = Combat.ResolveHit(attacker, target, share);
 
-                // Death: a broken defense on a target that had less than DeathEffect.ExecuteBelowVessel Vessel is an execution.
+                // Death: like an execute, a hit that breaks DEF and leaves the target under
+                // DeathEffect.ExecuteBelowVessel Vessel finishes it off.
                 if (executeBelowVessel > 0 && hit.BrokeDefense
-                    && vesselBefore < executeBelowVessel && !target.IsEliminated)
+                    && target.Vessel < executeBelowVessel && !target.IsEliminated)
                     target.TakeDamage(target.Vessel);
 
                 anyBroken |= hit.BrokeDefense;

@@ -122,14 +122,24 @@ namespace SoulBind.UI
             Reorder();
         }
 
-        // Puts the copies directly before the label, so they draw behind it.
+        // Puts the copies directly before the label, so they draw behind it. The label's index is read again
+        // for every copy: moving a copy that already sits before the label shifts the label down one, and
+        // inserting at the label's old index would then put that copy after it, on top of the text. Once a
+        // sibling was inserted ahead of the label (the HUD's SevereGlow is), every copy ended up on top and
+        // the number showed as a dark blob.
         private void Reorder()
         {
-            int index = _source.transform.GetSiblingIndex();
+            Transform label = _source.transform;
             for (int i = 0; i < CopyCount; i++)
-                if (_copies[i] != null)
-                    _copies[i].transform.SetSiblingIndex(index);
-            _siblingIndex = _source.transform.GetSiblingIndex();
+            {
+                if (_copies[i] == null)
+                    continue;
+                Transform copy = _copies[i].transform;
+                int labelIndex = label.GetSiblingIndex();
+                int copyIndex = copy.GetSiblingIndex();
+                copy.SetSiblingIndex(copyIndex < labelIndex ? labelIndex - 1 : labelIndex);
+            }
+            _siblingIndex = label.GetSiblingIndex();
         }
 
         private void OnEnable() => SetCopiesActive(true);

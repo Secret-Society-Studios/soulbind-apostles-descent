@@ -71,6 +71,23 @@ namespace SoulBind.Entities
         private ArcanaEffect _iconEffect;
         private BoardView.ColorVisionMode _shownPalette;
         private Color _seatColor;
+        private Color _discColor;   // the disc's real colour; in the smoke trial the disc sprite itself is see-through
+
+        // Trial (DebugScene only, see Trials.SmokeLook): smoke patch instead of the disc, and a smoke preview aura.
+        private const int SmokeCount = 4;
+        private const float SmokeAlpha = 0.55f;
+        private const float SmokeDarken = 0.55f;
+        private const float SmokeBreath = 0.12f;
+        private const float SmokeDriftRadius = 0.12f;   // of the disc width
+        private static readonly Color SmokeGrey = new Color(0.12f, 0.12f, 0.14f);
+        private SpriteRenderer[] _smoke;
+        private Vector3 _smokeDiscSize;
+
+        private const int AuraPuffCount = 5;
+        private const float AuraPuffRiseSeconds = 2.2f;
+        private const float AuraPuffAlpha = 0.4f;
+        private SpriteRenderer[] _auraPuffs;
+        private float _puffHeight;   // how tall the piece is, in the puffs' parent's local units
 
         // The standee's renderers, found once, so TopPoint allocates nothing each frame.
         private Renderer[] _pieceRenderers;
@@ -119,7 +136,10 @@ namespace SoulBind.Entities
             UpdateDiscColor(BoardView.ColorVision);
             _renderer.sortingOrder = SortingOrder;
 
-            if (!SpawnAvatar(_renderer.color))
+            if (Trials.SmokeLook)
+                BuildDiscSmoke();
+
+            if (!SpawnAvatar(_discColor))
                 SpawnPiece(apostleId);
         }
 
@@ -128,6 +148,8 @@ namespace SoulBind.Entities
             BoardView.ColorVisionMode palette = BoardView.ColorVision;
             if (_renderer != null && _shownPalette != palette)
                 UpdateDiscColor(palette);
+            if (_smoke != null)
+                TickDiscSmoke();
             if (_previewShown)
                 TickPreviewAura();
         }
@@ -135,10 +157,64 @@ namespace SoulBind.Entities
         private void UpdateDiscColor(BoardView.ColorVisionMode palette)
         {
             _shownPalette = palette;
-            _renderer.color = palette == BoardView.ColorVisionMode.Default ? _seatColor
+            _discColor = palette == BoardView.ColorVisionMode.Default ? _seatColor
                 : BoardView.PlayerIndicatorColor(ApostleId);
+            // The smoke trial hides the disc with alpha 0, not by disabling it, so the sprite bounds stay usable
+            // for the rings and halo. The avatar still gets the opaque seat colour.
+            Color shown = _discColor;
+            if (Trials.SmokeLook)
+                shown.a = 0f;
+            _renderer.color = shown;
             if (_avatar != null)
-                _avatar.SetSeatColor(_renderer.color);
+                _avatar.SetSeatColor(_discColor);
+        }
+
+        // Trial: a few soft puffs lying flat on the tile where the disc was, in the seat colour dulled to smoke.
+        private void BuildDiscSmoke()
+        {
+            if (_smoke != null || _renderer.sprite == null)
+                return;
+            _smokeDiscSize = _renderer.sprite.bounds.size;
+            _smoke = new SpriteRenderer[SmokeCount];
+            for (int i = 0; i < SmokeCount; i++)
+            {
+                // Children with no rotation lie flat exactly like the disc and the rings.
+                var puffObject = new GameObject("Smoke Puff " + i);
+                puffObject.layer = gameObject.layer;
+                puffObject.transform.SetParent(transform, false);
+                SpriteRenderer puff = puffObject.AddComponent<SpriteRenderer>();
+                puff.sprite = MotionStyle.Glow;
+                puff.sortingLayerID = _renderer.sortingLayerID;
+                puff.sortingOrder = SortingOrder;
+                _smoke[i] = puff;
+            }
+            TickDiscSmoke();
+        }
+
+        // Each puff drifts in a small circle and breathes in size and opacity, out of step with its neighbours.
+        // Unscaled time, so The World's stopped time doesn't freeze it; still when UI animation is off.
+        private void TickDiscSmoke()
+        {
+            Color baseColor = Color.Lerp(_discColor, SmokeGrey, SmokeDarken);
+            bool animate = GraphicsQuality.AnimateUi;
+            float time = animate ? Time.unscaledTime : 0f;
+            bool visible = _renderer.enabled;
+            float aspect = _smokeDiscSize.y / Mathf.Max(0.0001f, _smokeDiscSize.x);
+            for (int i = 0; i < _smoke.Length; i++)
+            {
+                SpriteRenderer puff = _smoke[i];
+                puff.enabled = visible;
+                float phase = i * 1.7f;
+                float angle = time * (0.35f + 0.08f * i) * (i % 2 == 0 ? 1f : -1f) + phase;
+                float radius = _smokeDiscSize.x * SmokeDriftRadius * (0.6f + 0.25f * i);
+                puff.transform.localPosition = new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f);
+                float breath = Mathf.Sin(time * (0.8f + 0.1f * i) + phase);
+                float size = _smokeDiscSize.x * (0.75f + 0.12f * i) * (1f + breath * SmokeBreath);
+                puff.transform.localScale = new Vector3(size, size * aspect, 1f);
+                Color c = baseColor;
+                c.a = SmokeAlpha * (1f + breath * 0.2f);
+                puff.color = c;
+            }
         }
 
         /// <summary>The avatar swings towards a world direction.</summary>
@@ -212,6 +288,15 @@ namespace SoulBind.Entities
         /// <summary>Shows or hides the halo that marks the Awakened Apostle.</summary>
         public void SetAwakened(bool isAwakened)
         {
+            // The Awakened frames follow Awakening on their own, whether or not a halo exists.
+            if (_avatar != null)
+                _avatar.SetAwakened(isAwakened);
+            // With Awakened art, the new look and its glow already mark the Apostle, so the disc stays as it is
+            // for everyone else (the user asked for that). The bright halo is only the fallback without the art.
+            AvatarSkin skin = AvatarSkin.Current;
+            if (isAwakened && _avatar != null && skin != null && skin.AwakenedIdleLeft != null
+                && skin.AwakenedIdleLeft.Length > 0)
+                isAwakened = false;
             if (_halo == null)
             {
                 if (!isAwakened)
@@ -345,6 +430,11 @@ namespace SoulBind.Entities
             }
             if (_effectIcon != null)
                 _effectIcon.enabled = false;
+            if (_auraPuffs != null)
+            {
+                for (int i = 0; i < _auraPuffs.Length; i++)
+                    _auraPuffs[i].enabled = false;
+            }
         }
 
         // Builds the ripple rings and the icon once, the first time a card is dragged.
@@ -410,6 +500,8 @@ namespace SoulBind.Entities
                 return false;
             }
             auraObject.transform.localScale = _auraBaseScale;
+            if (Trials.SmokeLook)
+                BuildAuraPuffs(anchor);
 
             _previewAura = auraObject.AddComponent<SpriteRenderer>();
             _previewAura.sprite = MotionStyle.Glow;
@@ -420,6 +512,52 @@ namespace SoulBind.Entities
             _previewAura.enabled = false;
             _auraLevel = 0f;
             return true;
+        }
+
+        // Trial: the wisps that replace the single glow. They are siblings of the glow, so the glow's breathing
+        // scale doesn't drag them about.
+        private void BuildAuraPuffs(Transform anchor)
+        {
+            _puffHeight = _avatar != null ? anchor.InverseTransformPoint(_avatar.TopPoint).y
+                : _renderer.sprite.bounds.size.y * 1.6f;
+            _auraPuffs = new SpriteRenderer[AuraPuffCount];
+            for (int i = 0; i < AuraPuffCount; i++)
+            {
+                var puffObject = new GameObject("Card Preview Smoke " + i);
+                puffObject.layer = anchor.gameObject.layer;
+                puffObject.transform.SetParent(anchor, false);
+                SpriteRenderer puff = puffObject.AddComponent<SpriteRenderer>();
+                puff.sprite = MotionStyle.Glow;
+                if (_renderer != null)
+                    puff.sortingLayerID = _renderer.sortingLayerID;
+                puff.sortingOrder = HaloSortingOrder - 2;
+                puff.enabled = false;
+                _auraPuffs[i] = puff;
+            }
+        }
+
+        // Each wisp rises from the feet, sways, swells and fades, then starts again; the staggered phases keep
+        // the column continuous. The tint keeps the effect's hue and the fade-in/out level still applies.
+        private void ApplyAuraPuffs()
+        {
+            bool animate = GraphicsQuality.AnimateUi;
+            float time = animate ? Time.unscaledTime : 0f;
+            for (int i = 0; i < _auraPuffs.Length; i++)
+            {
+                SpriteRenderer puff = _auraPuffs[i];
+                float stagger = (float)i / _auraPuffs.Length;
+                float life = animate ? Mathf.Repeat(time / AuraPuffRiseSeconds + stagger, 1f) : 0.2f + stagger * 0.6f;
+                float sway = Mathf.Sin(i * 2.4f + life * 3.5f) * _puffHeight * 0.22f;
+                puff.transform.localPosition = new Vector3(sway, Mathf.Lerp(0.05f, 1.0f, life) * _puffHeight, 0f);
+                float size = _puffHeight * Mathf.Lerp(0.5f, 0.95f, life);
+                puff.transform.localScale = new Vector3(size, size, 1f);
+                // A quick fade in, then a long fade out as it climbs.
+                float fade = Mathf.Min(1f, life * 6f) * (1f - life);
+                Color c = _auraTint;
+                c.a *= AuraPuffAlpha * fade * _auraLevel;
+                puff.color = c;
+                puff.enabled = true;
+            }
         }
 
         // Runs each frame while the aura is visible. It uses unscaled time so The World's stopped time
@@ -512,6 +650,12 @@ namespace SoulBind.Entities
             float alpha = mid + wave * (AuraAlphaHigh - AuraAlphaLow) * 0.5f;
             Color c = _auraTint;
             c.a *= alpha * _auraLevel;
+            if (_auraPuffs != null)
+            {
+                // Trial: smoke wisps stand in for the solid glow, which is kept hidden (alpha 0).
+                c.a = 0f;
+                ApplyAuraPuffs();
+            }
             _previewAura.color = c;
             _previewAura.transform.localScale = _auraBaseScale * (1f + wave * AuraBreath);
             ApplyPreviewExtras();

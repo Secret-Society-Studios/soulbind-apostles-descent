@@ -31,6 +31,7 @@ Set **Fps** and **Loop** per slot.
 | `Aura/Corruption`, `Heal`, `Purify`, `Shield`, `Awakened` | Corruption Aura, Heal Aura, Purify Aura, Shield Aura, Awakened Aura |
 | `Aura/Buff`, `Debuff`, `Soul` | Buff Effect, Debuff Effect, Soul Pick |
 | `Cards/Radiance`, `Celeste`, `Crimson`, `Nocturne` | Card Elements 0-3 (same order) |
+| `Sun`, `Moon` | Sun Animation, Moon Animation (+ Height each): played once on the Apostle who plays the card, over the drawn rays / darkness |
 | `World` | World Clock (+ Height), Time Stop Color and Shadows, Time Stop Sound, Time Resume Sound |
 | `MainMenuBackground` | Main Menu Background |
 | `UI` | Button Press, Popup Open, Turn Banner |
@@ -54,7 +55,15 @@ idle-right art still has the grey hood (see `Docs/Features/avatar-severe-idle-ri
 Import each frame as a Single sprite with Point filtering and no compression. The current 32 x 64
 severe frames use a custom pivot of `(0.5, 0.09375)` for Walk Up and Walk Down and `(0.5, 0.03125)`
 for the other clips. This places the resting robe near the center of the seat disc and preserves the
-vertical motion drawn into each clip. The skin also holds frame rates, height, tints and the HUD
+vertical motion drawn into each clip.
+
+The `Awakened/` subfolder (`Assets/Art/Avatar/Awakened/`, same lower_snake_case clip folders as the severe
+ones) supplies the look shown while an Apostle is Awakened. Assign frames in animation order to **Awakened
+Idle Left/Right, Walk Up/Down/Left/Right, Attack Left/Right, Damaged Left/Right**. It wins over the
+Corruption looks, and any empty clip falls back to whatever the Apostle would show otherwise. If Awakened
+Idle Right or Damaged Right is empty, the left frames are mirrored for it. See `Docs/Features/awakened-avatar.md`.
+
+The skin also holds frame rates, height, tints and the HUD
 portrait head anchors (baked by `AvatarHeadAnchorBaker`, with hand-set overrides).
 
 ## UI design: `Assets/Resources/UiSkin.asset`
@@ -94,7 +103,7 @@ are empty (the fronts already carry them).
 | Folder (`Assets/Audio/...`) | Slots |
 | --- | --- |
 | `Music` | Main Menu Music, Match Music, Result Music, Ascension Music (+ Extra Music list) |
-| `SFX/Game` | Move, Spawn Land, Attack Hit, Hit Crunch, Shield Break, Heal, Purify, Soul Gained, Awaken, Death, Card Draw, Card Play, Buff, Debuff, Corrupt, Turn Start, Phase Start, Victory, Defeat |
+| `SFX/Game` | Move, Spawn Land, Attack Hit, Hit Crunch, Shield Break, Heal, Purify, Soul Gained, Awaken, Death, Card Draw (+ Card Draw Variants, picked at random), Card Hover, Card Play, Buff, Debuff, Corrupt, Turn Start, Phase Start, Victory, Defeat |
 | `SFX/UI` | Button Click, Button Hover, Popup Open, Popup Close, Not Allowed |
 | `SFX/Cards` | Cards 0-21 (0 Fool ... 21 World), played instead of Card Play |
 

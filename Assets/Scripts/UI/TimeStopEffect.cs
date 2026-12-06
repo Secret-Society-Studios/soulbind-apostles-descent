@@ -42,6 +42,12 @@ namespace SoulBind.UI
         /// <summary>True while the map stands still (lava, rocks, embers).</summary>
         public static bool IsFrozen { get; private set; }
 
+        /// <summary>
+        /// No wave running and none still due: time is where the rules want it. A Strike waits for this before
+        /// The World's swing, so the freeze is seen first.
+        /// </summary>
+        public bool IsSettled => !_playing && _wanted == _stopped;
+
         /// <summary>Set while the card is still flying: a new time stop waits for it.</summary>
         public bool Hold { get; set; }
 

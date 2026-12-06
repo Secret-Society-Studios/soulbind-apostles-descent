@@ -27,8 +27,12 @@ MonoBehaviour:
   soulGained: {fileID: 8300000, guid: 06b46427ca664215b1032316d1f20c93, type: 3}
   awaken: {fileID: 8300000, guid: 6d6acb9252b74c7ca7219e5580a65228, type: 3}
   death: {fileID: 8300000, guid: 115f059149e649a8b5f97c5146789bae, type: 3}
-  cardDraw: {fileID: 8300000, guid: 491e18262b144f53b014c26d4bc3d588, type: 3}
-  cardPlay: {fileID: 8300000, guid: 9281a4a7bdb1406c8ffe264e482f09c6, type: 3}
+  cardDraw: {fileID: 8300000, guid: 428c636135a37de45aae598796ba9ddc, type: 3}
+  cardDrawVariants:
+  - {fileID: 8300000, guid: 428c636135a37de45aae598796ba9ddc, type: 3}
+  - {fileID: 8300000, guid: 11dea4a22a31a5f4783c4255dd220d5a, type: 3}
+  cardHover: {fileID: 8300000, guid: 3e9c05b2fec0d8a4e87e62f211254502, type: 3}
+  cardPlay: {fileID: 8300000, guid: 65facc0d09db62f4cafa40b21bddc59b, type: 3}
   buff: {fileID: 8300000, guid: 41418af9d89845bc80b308826f11ce30, type: 3}
   debuff: {fileID: 8300000, guid: bb9002e090f9452da95268d3200d730b, type: 3}
   corrupt: {fileID: 8300000, guid: 3e30e0ab8c774e8a97e1e48974a0b9cc, type: 3}

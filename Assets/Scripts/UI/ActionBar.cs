@@ -294,7 +294,8 @@ namespace SoulBind.UI
             }
 
             bool opponentTurn = timed && match.CurrentApostle.Id != matchController.ViewerId;
-            string label = opponentTurn ? "Opponent's turn" : "End Turn";
+            // Whose turn it is by name ("Apostle 3's turn"), cut short so it still fits the button.
+            string label = opponentTurn ? ShortName(PlayerNames.Get(match.CurrentApostle.Id)) + "'s turn" : "End Turn";
             // A whole-seconds countdown on the label in the warning period, so the time left is a number too.
             // Rebuilt only when the second or the base text changes, so it makes no garbage per frame.
             int seconds = warning ? Mathf.Max(1, Mathf.CeilToInt(left)) : 0;
@@ -305,6 +306,11 @@ namespace SoulBind.UI
                 _endTurnLabel.text = seconds > 0 ? label + " (" + seconds + ")" : label;
             }
         }
+
+        private const int MaxLabelName = 12;
+
+        private static string ShortName(string name) =>
+            name.Length > MaxLabelName ? name.Substring(0, MaxLabelName - 1) + "." : name;
 
         // True on your own turn once nothing is queued or planned and neither a card nor a move is affordable.
         private bool ShouldSuggestEndTurn(Match match)
