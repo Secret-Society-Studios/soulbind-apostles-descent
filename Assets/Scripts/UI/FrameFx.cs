@@ -75,15 +75,24 @@ namespace SoulBind.UI
         internal bool PlayArcana(ArcanaEffect effect, Vector3 position, float height, Transform follow = null,
             bool preview = false, bool flip = false, float delay = 0f, int sortingOrder = OverPieces)
         {
-            FrameClip clip = _arcanaClips[(int)effect];
+            FrameClip clip = ArcanaClip(effect, preview);
             if (!clip.HasFrames)
                 return false;
 
-            float duration = preview ? 0.34f : effect == ArcanaEffect.Slash ? 0.54f : 0.8f;
-            clip.Fps = FramesPerEffect / MotionStyle.Seconds(duration);
             Color tint = new Color(1f, 1f, 1f, preview ? 0.72f : 1f);
             Begin(clip, position, height * (preview ? 0.8f : 1f), tint, sortingOrder, follow, flip, delay);
             return true;
+        }
+
+        internal FrameClip ArcanaClip(ArcanaEffect effect, bool preview = false)
+        {
+            FrameClip clip = _arcanaClips[(int)effect];
+            if (clip.HasFrames)
+            {
+                float duration = preview ? 0.34f : effect == ArcanaEffect.Slash ? 0.54f : 0.8f;
+                clip.Fps = FramesPerEffect / MotionStyle.Seconds(duration);
+            }
+            return clip;
         }
 
         /// <summary>

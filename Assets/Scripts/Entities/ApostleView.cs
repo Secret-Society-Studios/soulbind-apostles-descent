@@ -17,7 +17,7 @@ namespace SoulBind.Entities
         private const float HaloScale = 1.45f;
         private static readonly Color HaloColor = new Color(1f, 0.97f, 0.80f);
 
-        [Header("Board piece (optional: empty keeps just the disc)")]
+        [Header("Board piece (optional: empty keeps just the shadow)")]
         [SerializeField] private ApostleArtLibrary art;
         [SerializeField] private float pieceScale = 0.6f;
         [Tooltip("Negative Z lifts the piece toward the camera, above the tiles.")]
@@ -73,12 +73,12 @@ namespace SoulBind.Entities
         private ArcanaEffect _iconEffect;
         private BoardView.ColorVisionMode _shownPalette;
         private Color _seatColor;
-        private Color _discColor;   // the disc's real colour; in the smoke trial the disc sprite itself is see-through
+        private Color _indicatorColor;
 
-        // Trial (DebugScene only, see Trials.SmokeLook): smoke patch instead of the disc, and a smoke preview aura.
+        // The floor shadow retains enough seat colour to distinguish nearby Apostles.
         private const int SmokeCount = 4;
         private const float SmokeAlpha = 0.55f;
-        private const float SmokeDarken = 0.55f;
+        private const float SmokeDarken = 0.62f;
         private const float SmokeBreath = 0.12f;
         private const float SmokeDriftRadius = 0.12f;   // of the disc width
         private static readonly Color SmokeGrey = new Color(0.12f, 0.12f, 0.14f);
@@ -94,12 +94,12 @@ namespace SoulBind.Entities
         // The standee's renderers, found once, so TopPoint allocates nothing each frame.
         private Renderer[] _pieceRenderers;
 
-        // The animated avatar, or null while the 3D piece (or just the disc) is shown.
+        // The animated avatar, or null while the 3D piece (or just the shadow) is shown.
         private AvatarAnimator _avatar;
 
         public int ApostleId { get; private set; }
 
-        /// <summary>The animated avatar, or null while the 3D piece (or just the disc) is shown.</summary>
+        /// <summary>The animated avatar, or null while the 3D piece (or just the shadow) is shown.</summary>
         public AvatarAnimator Avatar => _avatar;
 
         // So the HUD can find a piece's avatar by Apostle id and mirror it (read-only).
@@ -134,14 +134,13 @@ namespace SoulBind.Entities
             }
 
             _renderer.sprite = sprite;
+            _renderer.forceRenderingOff = true; // The rings and halo still use the sprite's dimensions.
             _seatColor = color;
-            UpdateDiscColor(BoardView.ColorVision);
+            UpdateIndicatorColor(BoardView.ColorVision);
             _renderer.sortingOrder = SortingOrder;
+            BuildDiscSmoke();
 
-            if (Trials.SmokeLook)
-                BuildDiscSmoke();
-
-            if (!SpawnAvatar(_discColor))
+            if (!SpawnAvatar(_indicatorColor))
                 SpawnPiece(apostleId);
         }
 
@@ -149,29 +148,22 @@ namespace SoulBind.Entities
         {
             BoardView.ColorVisionMode palette = BoardView.ColorVision;
             if (_renderer != null && _shownPalette != palette)
-                UpdateDiscColor(palette);
+                UpdateIndicatorColor(palette);
             if (_smoke != null)
                 TickDiscSmoke();
             if (_previewShown)
                 TickPreviewAura();
         }
 
-        private void UpdateDiscColor(BoardView.ColorVisionMode palette)
+        private void UpdateIndicatorColor(BoardView.ColorVisionMode palette)
         {
             _shownPalette = palette;
-            _discColor = palette == BoardView.ColorVisionMode.Default ? _seatColor
+            _indicatorColor = palette == BoardView.ColorVisionMode.Default ? _seatColor
                 : BoardView.PlayerIndicatorColor(ApostleId);
-            // The smoke trial hides the disc with alpha 0, not by disabling it, so the sprite bounds stay usable
-            // for the rings and halo. The avatar still gets the opaque seat colour.
-            Color shown = _discColor;
-            if (Trials.SmokeLook)
-                shown.a = 0f;
-            _renderer.color = shown;
             if (_avatar != null)
-                _avatar.SetSeatColor(_discColor);
+                _avatar.SetSeatColor(_indicatorColor);
         }
 
-        // Trial: a few soft puffs lying flat on the tile where the disc was, in the seat colour dulled to smoke.
         private void BuildDiscSmoke()
         {
             if (_smoke != null || _renderer.sprite == null)
@@ -184,8 +176,9 @@ namespace SoulBind.Entities
                 var puffObject = new GameObject("Smoke Puff " + i);
                 puffObject.layer = gameObject.layer;
                 puffObject.transform.SetParent(transform, false);
+                puffObject.transform.localRotation = Quaternion.Euler(0f, 0f, i * 71f);
                 SpriteRenderer puff = puffObject.AddComponent<SpriteRenderer>();
-                puff.sprite = MotionStyle.Glow;
+                puff.sprite = MotionStyle.Smoke;
                 puff.sortingLayerID = _renderer.sortingLayerID;
                 puff.sortingOrder = SortingOrder;
                 _smoke[i] = puff;
@@ -197,7 +190,7 @@ namespace SoulBind.Entities
         // Unscaled time, so The World's stopped time doesn't freeze it; still when UI animation is off.
         private void TickDiscSmoke()
         {
-            Color baseColor = Color.Lerp(_discColor, SmokeGrey, SmokeDarken);
+            Color baseColor = Color.Lerp(_indicatorColor, SmokeGrey, SmokeDarken);
             bool animate = GraphicsQuality.AnimateUi;
             float time = animate ? Time.unscaledTime : 0f;
             bool visible = _renderer.enabled;
@@ -680,18 +673,20 @@ namespace SoulBind.Entities
             ApplyPreviewExtras();
         }
 
-        // Builds the halo once: the same disc sprite, larger, behind the Apostle.
+        // The fallback Awakened halo uses the same footprint as the shadow.
         private SpriteRenderer CreateHalo()
         {
             if (_renderer == null || _renderer.sprite == null)
                 return null;
 
             var haloObject = new GameObject("Awakened Halo");
+            haloObject.layer = gameObject.layer;
             haloObject.transform.SetParent(transform, false);
-            haloObject.transform.localScale = Vector3.one * HaloScale;
+            Vector3 size = _renderer.sprite.bounds.size;
+            haloObject.transform.localScale = new Vector3(size.x, size.y, 1f) * HaloScale;
 
             var halo = haloObject.AddComponent<SpriteRenderer>();
-            halo.sprite = _renderer.sprite;
+            halo.sprite = MotionStyle.Glow;
             halo.color = HaloColor;
             halo.sortingLayerID = _renderer.sortingLayerID;
             halo.sortingOrder = HaloSortingOrder;

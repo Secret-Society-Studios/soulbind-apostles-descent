@@ -34,6 +34,7 @@ namespace SoulBind.UI
         private TMP_Text _buttonLabel;
         private Image _buttonFrame;
         private Image _buttonIcon;
+        private Image _buttonGlow;
         private Outline _buttonRing;
         private Image _buttonBar;
         private RectTransform _badges;
@@ -68,6 +69,11 @@ namespace SoulBind.UI
             _buttonFrame = _button.GetComponent<Image>();
             Transform iconTransform = _button.Find("Icon");
             _buttonIcon = iconTransform != null ? iconTransform.GetComponent<Image>() : null;
+            RectTransform glow = Kit.Stretch(Kit.CreateRect("Glow", _button));
+            glow.SetAsFirstSibling();
+            _buttonGlow = glow.gameObject.AddComponent<Image>();
+            _buttonGlow.sprite = MotionStyle.Glow;
+            _buttonGlow.raycastTarget = false;
             // The frame art is dark, so tinting it barely shows. A gold ring and a gold bar along the bottom
             // make "queue is on" readable at a glance, even though the icon hides the words.
             _buttonRing = _button.gameObject.AddComponent<Outline>();
@@ -117,7 +123,11 @@ namespace SoulBind.UI
             if (_button.gameObject.activeSelf != available)
                 _button.gameObject.SetActive(available);
             if (!available)
+            {
                 SetShowing(false);
+                return;
+            }
+            UpdateButtonGlow();
             if (!_showing)
                 return;
 
@@ -211,6 +221,16 @@ namespace SoulBind.UI
                 _buttonIcon.color = _showing ? Kit.GoldBright : Color.Lerp(Color.white, Kit.Muted, 0.35f);
             if (_buttonLabel != null)
                 _buttonLabel.color = _showing ? Kit.GoldBright : Kit.Text;
+            UpdateButtonGlow();
+        }
+
+        private void UpdateButtonGlow()
+        {
+            bool animate = GraphicsQuality.AnimateUi && !MotionStyle.ReduceMotion && !MotionStyle.ReduceFlashing;
+            float pulse = animate ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f) : 0.5f;
+            Color glow = Kit.GoldBright;
+            glow.a = _showing ? Mathf.Lerp(0.27f, 0.55f, pulse) : Mathf.Lerp(0.09f, 0.32f, pulse);
+            _buttonGlow.color = glow;
         }
 
         private void OnDisable() => SetShowing(false);

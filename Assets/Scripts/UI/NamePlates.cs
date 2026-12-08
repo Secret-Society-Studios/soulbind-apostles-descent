@@ -33,6 +33,9 @@ namespace SoulBind.UI
         private const float EffectWidth = 136f;
         private const float HpY = Pad + NameHeight;
         private const float HpHeight = 34f;
+        private const float HpLabelWidth = 72f;
+        private const float DefenseLabelWidth = 52f;
+        private const float HpStatusWidth = 27f;
         private const float StatsGap = 6f;        // between the HP well and the pips row
         private const float StatsY = HpY + HpHeight + StatsGap;
         private const float StatsHeight = 18f;
@@ -108,6 +111,7 @@ namespace SoulBind.UI
             public TMP_Text Souls;
             public TMP_Text Corruption;
             public TMP_Text Vessel;
+            public TMP_Text Defense;
             public RectTransform VesselFill;
             public RectTransform ShieldFill;
             public Image VesselFillImage;
@@ -429,8 +433,7 @@ namespace SoulBind.UI
             // Ascension objective line under it (while it shows) and, in the tutorial, the coach card.
             float coach = TutorialGuide.CoveredHeight;
             float laneTop = Mathf.Max(area.height * topInset, TopLane,
-                ObjectiveLane > 0f ? ObjectiveLane + 8f : 0f, coach > 0f ? coach + 10f : 0f,
-                _controller.IsChoosingComboTarget && _controller.IsLocalTurn ? MatchHud.TargetPortraitLane : 0f);
+                ObjectiveLane > 0f ? ObjectiveLane + 8f : 0f, coach > 0f ? coach + 10f : 0f);
             float top = area.yMax - laneTop - EdgeMargin;
             float bottom = area.yMin + area.height * bottomInset + EdgeMargin;
             float pieceGap = Mathf.Max(GapAbovePiece, TurnQueueClearance);
@@ -465,7 +468,8 @@ namespace SoulBind.UI
                 bool placed = plate.Piece != null && plate.Piece.gameObject.activeInHierarchy;
                 Vector3 viewport = placed ? cam.WorldToViewportPoint(plate.Piece.TopPoint) : Vector3.zero;
                 bool inView = viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f;
-                placed &= viewport.z > 0f && (inView || plate.Pickable || attackTarget);
+                bool behindCamera = viewport.z <= 0f;
+                placed &= plate.Pickable || (!behindCamera && (inView || attackTarget));
                 // Your own plate would sit on your Capacity bar; your panel already shows the same.
                 bool yours = plate.ApostleId == _controller.ViewerId;
                 bool visible = placed && !yours && IsAlive(plate.ApostleId);
@@ -510,6 +514,15 @@ namespace SoulBind.UI
 
                 // The camera canvas updates its world transform before rendering. Reading that
                 // transform here can lag a camera move; viewport coordinates avoid that dependency.
+                if (behindCamera)
+                {
+                    // Combo targets can be anywhere on the board. Use the camera-space direction to
+                    // put their plate at a screen edge when the camera has turned past their piece.
+                    Vector3 direction = cam.transform.InverseTransformPoint(plate.Piece.TopPoint);
+                    float extent = Mathf.Max(Mathf.Abs(direction.x), Mathf.Abs(direction.y));
+                    viewport.x = extent > 0f ? 0.5f + 0.5f * direction.x / extent : 0.5f;
+                    viewport.y = extent > 0f ? 0.5f + 0.5f * direction.y / extent : 0f;
+                }
                 Vector2 local = area.min + Vector2.Scale(area.size, new Vector2(viewport.x, viewport.y));
                 float scale = plate.Rect.localScale.y;
                 // The box this plate fills right now (full and compact blended), in canvas units.
@@ -526,7 +539,7 @@ namespace SoulBind.UI
                 spot.x = Mathf.Clamp(spot.x, minX, Mathf.Max(minX, right - EdgeMargin - plate.Half - plate.RightRoom));
                 // Too close to the top strip: hang the plate under the piece's base instead of clamping it onto the
                 // piece (or into the strip).
-                if (spot.y > upper)
+                if (spot.y > upper && !behindCamera)
                 {
                     Vector3 feet = cam.WorldToViewportPoint(plate.Piece.transform.position);
                     Vector2 feetLocal = area.min + Vector2.Scale(area.size, new Vector2(feet.x, feet.y));
@@ -703,7 +716,8 @@ namespace SoulBind.UI
 
                 int vessel = SoulBind.Managers.StrikeDisplay.ShownVessel(apostle);
                 int defense = StrikeDisplay.ShownDefense(apostle);
-                plate.Vessel.text = $"{vessel}/{GameConstants.MaxVessel}"; // the shield number is on the bar
+                plate.Vessel.text = $"{vessel}/{GameConstants.MaxVessel}";
+                plate.Defense.text = defense > 0 ? $"+{defense}" : "";
                 ApostleHealthDisplay.GetSegments(vessel, defense, out float healthEnd, out float shieldEnd);
                 if (plate.VesselTrail != null)
                     plate.VesselTrail.Set(healthEnd, vessel);
@@ -1057,10 +1071,7 @@ namespace SoulBind.UI
             plate.CompactFill = fill;
             plate.CompactFillImage = AddImage(fill.gameObject);
             plate.CompactFillImage.color = ApostleHealthRing.RingHealthColor;
-            plate.CompactShield = ApostleHealthDisplay.CreateShield(fill, 8f);
-            // The shield number cannot be read at this size, so the label stays off.
-            foreach (TMP_Text text in plate.CompactShield.GetComponentsInChildren<TMP_Text>(true))
-                text.enabled = false;
+            plate.CompactShield = ApostleHealthDisplay.CreateShield(fill, showAmount: false);
 
             // The status icon hangs off the right edge, like the Souls number hangs off the left.
             RectTransform icon = NewRect("Status", plate.Compact);
@@ -1084,12 +1095,16 @@ namespace SoulBind.UI
             TextOutline.Add(plate.CompactSouls, ApostleHealthDisplay.BarTextOutline, 1.5f);
         }
 
-        // The sunken HP row: a dark-bordered well with a bronze inner rim, the fill, a shield segment after it,
-        // a tick every 10 HP, the HP number, and the corrupted mark at the right end.
+        // The numbers have fixed space on either side of the well so short fills can't crowd the labels.
         private void BuildHpWell(Plate plate, UiSkin skin, float readable)
         {
-            RectTransform well = NewRect("VesselWell", plate.Full);
-            Place(well, Pad, HpY, InnerWidth, HpHeight);
+            RectTransform row = NewRect("VesselRow", plate.Full);
+            Place(row, Pad, HpY, InnerWidth, HpHeight);
+            AddImage(row.gameObject).color = UiKit.HpTrack;
+
+            RectTransform well = NewRect("VesselWell", row);
+            float wellWidth = InnerWidth - HpLabelWidth - DefenseLabelWidth - HpStatusWidth;
+            Place(well, HpLabelWidth, 0f, wellWidth, HpHeight);
             AddImage(well.gameObject).color = UiKit.PlateOutline;
             RectTransform rim = NewRect("WellRim", well);
             UiKit.Stretch(rim, 2f);      // 2 px dark border
@@ -1111,10 +1126,8 @@ namespace SoulBind.UI
             plate.FillShade = bands[1];
 
             // Created after the fill so the white damage trail slots in under it and the shield lands after it.
-            plate.ShieldFill = ApostleHealthDisplay.CreateShield(fill, readable);
-            Image[] shieldBands = AddBands(plate.ShieldFill, UiKit.ShieldHighlight, UiKit.ShieldShade);
-            shieldBands[0].transform.SetSiblingIndex(0); // under the number, which must stay legible
-            shieldBands[1].transform.SetSiblingIndex(0);
+            plate.ShieldFill = ApostleHealthDisplay.CreateShield(fill, showAmount: false);
+            AddBands(plate.ShieldFill, UiKit.ShieldHighlight, UiKit.ShieldShade);
             // The white trail and "-N" pop. The host is the plate, which stays active while the plate shows.
             plate.VesselTrail = BarTrail.Attach(plate.Rect.gameObject, fill, plate.VesselFillImage, well,
                 BarTrail.HealPopColor, popOnLoss: true);
@@ -1133,16 +1146,27 @@ namespace SoulBind.UI
                 plate.Ticks[i] = tick;
             }
 
-            plate.Vessel = NewText("Label", well, "", readable, FontStyles.Bold);
-            UiKit.Stretch(plate.Vessel.rectTransform, 2f);
+            plate.Vessel = NewText("VesselAmount", row, "", readable, FontStyles.Bold);
+            Place(plate.Vessel.rectTransform, 2f, 0f, HpLabelWidth - 4f, HpHeight);
             plate.Vessel.alignment = TextAlignmentOptions.Center;
             plate.Vessel.textWrappingMode = TextWrappingModes.NoWrap;
+            plate.Vessel.enableAutoSizing = true;
+            plate.Vessel.fontSizeMin = 16f;
+            plate.Vessel.fontSizeMax = readable;
             plate.Vessel.color = Color.white;
-            // TextOutline, not a uGUI Outline: that does nothing on TMP text, so this number had no outline at all.
             TextOutline.Add(plate.Vessel, ApostleHealthDisplay.BarTextOutline, 1.5f);
 
-            // The same flame mark as before ("!" without art), at the right end of the well.
-            plate.CorruptionBadge = ApostleBarStatus.CreateIcon(well, skin != null ? skin.ApostleHudCorruptionIcon : null,
+            plate.Defense = NewText("DefenseAmount", row, "", readable, FontStyles.Bold);
+            Place(plate.Defense.rectTransform, HpLabelWidth + wellWidth + 2f, 0f, DefenseLabelWidth - 4f, HpHeight);
+            plate.Defense.alignment = TextAlignmentOptions.Center;
+            plate.Defense.textWrappingMode = TextWrappingModes.NoWrap;
+            plate.Defense.enableAutoSizing = true;
+            plate.Defense.fontSizeMin = 12f;
+            plate.Defense.fontSizeMax = readable;
+            plate.Defense.color = ApostleHealthDisplay.ShieldColor;
+            TextOutline.Add(plate.Defense, ApostleHealthDisplay.BarTextOutline, 1.5f);
+
+            plate.CorruptionBadge = ApostleBarStatus.CreateIcon(row, skin != null ? skin.ApostleHudCorruptionIcon : null,
                 "!", ApostleBarStatus.CorruptedTint, ApostleBarStatus.IconBadgeSize(readable));
             plate.CorruptionBadge.anchoredPosition = new Vector2(-3f, 0f);
             NoRaycast(plate.CorruptionBadge);

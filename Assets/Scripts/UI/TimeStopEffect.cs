@@ -52,6 +52,7 @@ namespace SoulBind.UI
         public bool Hold { get; set; }
 
         private FrameFx _frameFx;
+        private CardCinematic _cinematic;
         private Mesh _quad;
         private Transform _negative;
         private Transform _shadow;
@@ -67,12 +68,13 @@ namespace SoulBind.UI
         private Vector3 _center;
 
         /// <summary>Creates the effect. Its clock animation plays through frameFx.</summary>
-        public static TimeStopEffect Create(Transform parent, FrameFx frameFx)
+        public static TimeStopEffect Create(Transform parent, FrameFx frameFx, CardCinematic cinematic)
         {
             var go = new GameObject("TimeStopEffect");
             go.transform.SetParent(parent, false);
             TimeStopEffect effect = go.AddComponent<TimeStopEffect>();
             effect._frameFx = frameFx;
+            effect._cinematic = cinematic;
             effect.Build();
             return effect;
         }
@@ -163,7 +165,8 @@ namespace SoulBind.UI
             if (fx == null)
                 return;
             GameAudio.PlaySfx(stopping ? fx.TimeStopSound : fx.TimeResumeSound);
-            if (stopping && _frameFx != null
+            // The framed moment puts the same clock in front of the board.
+            if (stopping && _frameFx != null && (_cinematic == null || !_cinematic.IsPresentingWorld)
                 && !_frameFx.PlayArcana(ArcanaEffect.Clock, _center, fx.WorldClockHeight,
                     sortingOrder: FrameFx.UnderPieces))
                 _frameFx.Play(fx.WorldClock, _center, fx.WorldClockHeight, FrameFx.UnderPieces);

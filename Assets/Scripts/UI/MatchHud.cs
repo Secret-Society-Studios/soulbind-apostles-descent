@@ -19,11 +19,11 @@ namespace SoulBind.UI
     public sealed partial class MatchHud : MonoBehaviour
     {
         [SerializeField] private MatchController matchController;
-        [Tooltip("The board stays below this area (the opponents' portraits).")]
+        [Tooltip("The board stays below this area.")]
         [SerializeField] private RectTransform topReservedArea;
         [Tooltip("The board stays above this area (the hand).")]
         [SerializeField] private RectTransform bottomReservedArea;
-        [Tooltip("Where the opponents' portraits go, along the top.")]
+        [Tooltip("Legacy opponent row, disabled at runtime.")]
         [SerializeField] private RectTransform opponentRow;
         [Tooltip("Where the local Apostle's portrait goes, in the top-left corner.")]
         [SerializeField] private RectTransform playerSlot;
@@ -34,26 +34,19 @@ namespace SoulBind.UI
         [SerializeField] private TMP_Text capacityText;
 
         [Header("Phones")]
-        [Tooltip("On phones and tablets the portraits are this much bigger (1 = same as on PC).")]
-        [SerializeField, Range(1f, 2f)] private float mobilePortraitScale = 1.25f;
         [Tooltip("Tick to see the phone portrait size while testing in the Editor.")]
         [SerializeField] private bool previewMobileInEditor;
-        [Tooltip("On phones the opponents' portraits start this " + "far in from the left (canvas pixels), clear of " + "rounded corners. A camera notch is added on top.")]
-        [SerializeField, Range(0f, 200f)]
-        private float mobileEdgeInset = 50f;
         [Tooltip("On phones every HUD piece on an edge moves in this far (canvas pixels: x from the sides, " +
                  "y from the top and bottom), on top of any camera notch, so rounded corners don't cut it off.")]
         [SerializeField] private Vector2 phoneHudMargin = new Vector2(24f, 16f);
 
-        private readonly List<ApostlePanelView> _panels = new List<ApostlePanelView>(GameConstants.MaxPlayers);
+        private readonly Dictionary<int, ApostlePanelView> _panels = new Dictionary<int, ApostlePanelView>();
+        private ApostlePanelView _viewerPanel;
         private readonly Vector3[] _corners = new Vector3[4]; // reused every frame, so nothing is allocated
         private Canvas _canvas;
         private ActionBar _actionBar;
         private RectTransform _statFlights;
         private NamePlates _namePlates;
-        private const float TargetPortraitRowTop = 206f;
-        private const float TargetPortraitScale = 0.72f;
-        internal const float TargetPortraitLane = 304f;
         internal PlayQueue CardQueue { get; private set; }
         private TMP_Text _ascensionObjective;
         // Just under the turn-queue buttons (they end at y 116 on phones), above the 150 px plate lane.
@@ -72,6 +65,8 @@ namespace SoulBind.UI
             CanvasScaler scaler = _canvas != null ? _canvas.rootCanvas.GetComponent<CanvasScaler>() : null;
             if (scaler != null && scaler.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize)
                 scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            if (opponentRow != null)
+                opponentRow.gameObject.SetActive(false);
             LayoutPlayerInfo();
         }
 
@@ -94,9 +89,6 @@ namespace SoulBind.UI
             else if (_canvas != null)
             {
                 bool phone = IsPhone;
-                if (phone)
-                    EnlargePortraits(mobilePortraitScale);
-                KeepClearOfScreenEdges(phone);
                 // Banners and the end-of-match screen.
                 MatchOverlay overlay = MatchOverlay.Create(_canvas.rootCanvas, matchController);
                 matchController.PhaseRotation = PhaseRotationView.Create(_canvas.rootCanvas, matchController);
@@ -128,7 +120,6 @@ namespace SoulBind.UI
                 // line with the discard pile on the other side of the screen.
                 CardQueue.AlignTo(playerSlot, FindAnyObjectByType<DiscardPileView>());
                 // A plate above every piece: name, Souls, Vessel, Corruption and DEF.
-                // They take over from the opponents' portrait row outside a target pick.
                 _namePlates = NamePlates.Create((RectTransform)transform, matchController);
                 // A red pulse around the screen while your Vessel is low.
                 LowHealthIndicator.Create(_canvas.rootCanvas, matchController);
@@ -146,13 +137,6 @@ namespace SoulBind.UI
                 // The practice match's step-by-step coach.
                 if (matchController.IsTutorial)
                     TutorialGuide.Create((RectTransform)transform, matchController);
-                if (opponentRow != null)
-                {
-                    UiKit.At(opponentRow, 530f, TargetPortraitRowTop, 1440f, 96f);
-                    opponentRow.localScale = Vector3.one * TargetPortraitScale;
-                    UiKit.OnTop(opponentRow.gameObject, 100);
-                    opponentRow.gameObject.SetActive(false);
-                }
                 _ascensionObjective = UiKit.Label(transform, "AscensionObjective", "", UiKit.HudReadable(26f),
                     UiKit.Display, UiKit.GoldBright, TextAlignmentOptions.Center);
                 // Plain gold text, as before. A dark plate and outline were tried (audit UI-06) but turned the pixel font
@@ -254,12 +238,8 @@ namespace SoulBind.UI
 
         private RectTransform StatTarget(int apostleId, SpecialTileType type)
         {
-            if (matchController.ViewerId == apostleId)
-            {
-                foreach (ApostlePanelView panel in _panels)
-                    if (panel.ApostleId == apostleId)
-                        return panel.StatTarget(type);
-            }
+            if (_viewerPanel != null && _viewerPanel.ApostleId == apostleId)
+                return _viewerPanel.StatTarget(type);
             return _namePlates != null ? _namePlates.StatTarget(apostleId, type) : null;
         }
 
@@ -271,19 +251,12 @@ namespace SoulBind.UI
             KeepBoardClearOfHud();
         }
 
-        // Builds the panels once the match exists, then keeps them up to date.
+        // Builds the viewer's panel once the match exists, then keeps it up to date.
         private void Refresh()
         {
             Match match = matchController != null ? matchController.CurrentMatch : null;
             if (match == null)
                 return;
-
-            if (_panels.Count == 0)
-                CreatePanels(match);
-
-            bool choosingTarget = matchController.IsChoosingComboTarget && matchController.IsLocalTurn;
-            if (opponentRow != null && opponentRow.gameObject.activeSelf != choosingTarget)
-                opponentRow.gameObject.SetActive(choosingTarget);
 
             AscensionTracker ascension = match.Ascension;
             if (_ascensionObjective != null && !StrikeDisplay.Active)
@@ -298,32 +271,31 @@ namespace SoulBind.UI
             }
             IReadOnlyList<ApostleState> apostles = match.Battlefield.Apostles;
             int viewerId = matchController.ViewerId;
-            for (int i = 0; i < apostles.Count && i < _panels.Count; i++)
+            for (int i = 0; i < apostles.Count; i++)
             {
                 ApostleState apostle = apostles[i];
-                ApostlePanelView panel = _panels[i];
-                bool isCurrent = apostle == match.CurrentApostle;
-                bool isViewer = apostle.Id == viewerId;
-                Transform home = isViewer ? playerSlot : opponentRow;
-                if (panel.transform.parent != home)
-                {
-                    panel.transform.SetParent(home, false);
-                    if (isViewer)
-                    {
-                        panel.UseReadableLayout();
-                        Vector2 size = ApostlePanelView.ReadableSize;
-                        UiKit.At((RectTransform)panel.transform, 0f, 0f, size.x, size.y);
-                    }
-                }
-                if (!isViewer)
-                    panel.transform.SetSiblingIndex(i);
+                if (apostle.Id != viewerId)
+                    continue;
 
-                bool isPickable = matchController.CanChooseComboTarget(apostle);
-                panel.gameObject.SetActive(isViewer || !choosingTarget || isPickable);
-                panel.Show(apostle, isCurrent, ascension.HasAwakened && ascension.AwakenedId == apostle.Id, isPickable);
-                panel.SetTargetOutline(isPickable ? matchController.ComboTargetColor : Color.clear);
-                if (!panel.UsesHudArt)
-                    GothicTheme.SetPortraitHighlight(panel, isCurrent);
+                if (_viewerPanel == null || _viewerPanel.ApostleId != viewerId)
+                {
+                    // Debug matches can switch the local seat.
+                    if (_viewerPanel != null)
+                        _viewerPanel.gameObject.SetActive(false);
+                    if (!_panels.TryGetValue(viewerId, out _viewerPanel))
+                    {
+                        _viewerPanel = CreatePanel(viewerId);
+                        if (_viewerPanel == null)
+                            return;
+                        _panels.Add(viewerId, _viewerPanel);
+                    }
+                    _viewerPanel.gameObject.SetActive(true);
+                }
+                bool isCurrent = apostle == match.CurrentApostle;
+                _viewerPanel.Show(apostle, isCurrent, ascension.HasAwakened && ascension.AwakenedId == apostle.Id);
+                if (!_viewerPanel.UsesHudArt)
+                    GothicTheme.SetPortraitHighlight(_viewerPanel, isCurrent);
+                break;
             }
         }
 
@@ -354,84 +326,31 @@ namespace SoulBind.UI
             }
         }
 
-        // The portrait row scales inward from the top edge on small screens.
-        private void EnlargePortraits(float scale)
+        private ApostlePanelView CreatePanel(int apostleId)
         {
-            if (scale <= 1.001f)
-                return;
-            ScaleFromCorner(opponentRow, new Vector2(0f, 1f), scale);
-        }
-
-        // Scales a HUD piece from one corner so it stays against the screen edge.
-        private static void ScaleFromCorner(RectTransform rect, Vector2 pivot, float scale)
-        {
-            if (rect == null)
-                return;
-            // Move the pivot without moving the rect, then scale around it.
-            Vector2 size = rect.rect.size;
-            Vector2 shift = pivot - rect.pivot;
-            rect.pivot = pivot;
-            rect.anchoredPosition += new Vector2(shift.x * size.x, shift.y * size.y);
-            rect.localScale = new Vector3(scale, scale, 1f);
-        }
-
-        // The opponents' row starts at the safe area's left edge
-        // (right of a camera notch), plus a margin on phones for
-        // the rounded corners.
-        private void KeepClearOfScreenEdges(bool phone)
-        {
-            if (opponentRow == null || Screen.width <= 0)
-                return;
-            float left = Screen.safeArea.xMin / Screen.width;
-            opponentRow.anchorMin = new Vector2(left, opponentRow.anchorMin.y);
-            opponentRow.anchorMax = new Vector2(left, opponentRow.anchorMax.y);
-            if (phone)
-                opponentRow.anchoredPosition += new Vector2(mobileEdgeInset, 0f);
-        }
-
-        // Creates one panel per Apostle: yours in its slot, the others in the opponent row.
-        private void CreatePanels(Match match)
-        {
-            if (panelPrefab == null || opponentRow == null || playerSlot == null)
+            if (panelPrefab == null || playerSlot == null)
             {
-                Debug.LogError("MatchHud: assign the Panel Prefab, Opponent Row and Player Slot in the Inspector.", this);
-                return;
+                Debug.LogError("MatchHud: assign the Panel Prefab and Player Slot in the Inspector.", this);
+                return null;
             }
 
-            foreach (ApostleState apostle in match.Battlefield.Apostles)
-            {
-                ApostlePanelView panel = Instantiate(panelPrefab, opponentRow);
-                panel.name = $"Apostle {apostle.Id} Portrait";
-                panel.Initialize(apostle.Id, ApostleColors.Get(apostle.Id));
-                if (apostleArt != null)
-                    panel.SetPortrait(apostleArt.GetPortrait(apostle.Id));
-                GothicTheme.StylePortrait(panel); // after the portrait art, so the gold frame sits on top
+            ApostlePanelView panel = Instantiate(panelPrefab, playerSlot);
+            panel.name = $"Apostle {apostleId} Portrait";
+            Color color = ApostleColors.Get(apostleId);
+            panel.Initialize(apostleId, color);
+            if (apostleArt != null)
+                panel.SetPortrait(apostleArt.GetPortrait(apostleId));
+            GothicTheme.StylePortrait(panel); // after the portrait art, so the gold frame sits on top
 
-                // A ring in the Apostle's colour around the portrait: the same colour as their disc and their hand
-                Transform portrait = panel.transform.Find("Portrait");
-                if (portrait != null && portrait.GetComponent<Graphic>() != null)
-                {
-                    GothicTheme.AddThemeFrame(portrait, ApostleColors.Get(apostle.Id));
-                }
-                if (apostle.Id != matchController.ViewerId)
-                {
-                    // The scaled row needs taller hit areas than its visible portrait cards.
-                    RectTransform hitArea = UiKit.Stretch(UiKit.CreateRect("TargetHitArea", panel.transform));
-                    hitArea.anchorMin = new Vector2(0f, 0.5f);
-                    hitArea.anchorMax = new Vector2(1f, 0.5f);
-                    hitArea.sizeDelta = new Vector2(0f, UiKit.HudTouchMin / TargetPortraitScale);
-                    hitArea.gameObject.AddComponent<Image>().color = Color.clear;
-                }
-                panel.Clicked += OnPortraitClicked;
-                _panels.Add(panel);
-            }
-        }
+            // The portrait ring uses the same colour as the Apostle's disc and hand.
+            Transform portrait = panel.transform.Find("Portrait");
+            if (portrait != null && portrait.GetComponent<Graphic>() != null)
+                GothicTheme.AddThemeFrame(portrait, color);
 
-        // A portrait click picks an opponent for the pending effect.
-        private void OnPortraitClicked(int apostleId)
-        {
-            if (matchController != null)
-                matchController.ChooseComboTarget(apostleId);
+            panel.UseReadableLayout();
+            Vector2 size = ApostlePanelView.ReadableSize;
+            UiKit.At((RectTransform)panel.transform, 0f, 0f, size.x, size.y);
+            return panel;
         }
 
         // Tells the board how much of the screen the HUD covers at the top and bottom.

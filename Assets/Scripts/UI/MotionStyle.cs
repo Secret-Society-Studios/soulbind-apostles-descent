@@ -173,6 +173,7 @@ namespace SoulBind.UI
 
         // Soft round glow, white with alpha fading to the edge: tinted for embers, auras and smoke.
         private static Sprite _glow;
+        private static Sprite _smoke;
         private static Sprite _vignette;
         private static Sprite _ring;
 
@@ -220,6 +221,16 @@ namespace SoulBind.UI
             }
         }
 
+        public static Sprite Smoke
+        {
+            get
+            {
+                if (_smoke == null)
+                    _smoke = MakeRadial(64, 0f, 0.77f, 1.45f, "Smoke", edgeNoise: 0.42f);
+                return _smoke;
+            }
+        }
+
         /// <summary>Clear in the middle, dark at the edges: for the strike's dark pulse.</summary>
         public static Sprite Vignette
         {
@@ -233,7 +244,8 @@ namespace SoulBind.UI
 
         // A radial gradient: alpha 1 at the centre fading to 0 between inner and outer (in radii),
         // or the reverse when inverted.
-        private static Sprite MakeRadial(int size, float inner, float outer, float power, string name, bool inverted = false)
+        private static Sprite MakeRadial(int size, float inner, float outer, float power, string name,
+            bool inverted = false, float edgeNoise = 0f)
         {
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
@@ -250,6 +262,8 @@ namespace SoulBind.UI
                     float dx = (x + 0.5f - half) / half;
                     float dy = (y + 0.5f - half) / half;
                     float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (edgeNoise > 0f)
+                        d += (Mathf.PerlinNoise(5f + dx * 2f, 5f + dy * 2f) - 0.5f) * edgeNoise;
                     float a = 1f - Mathf.Clamp01((d - inner) / (outer - inner));
                     a = Mathf.Pow(a, power);
                     if (inverted)

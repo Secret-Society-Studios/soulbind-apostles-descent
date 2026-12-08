@@ -15,7 +15,8 @@ namespace SoulBind.Utility
         /// </summary>
         // 12 (2026-11-29): queued cards join an attack, Death executes below 10, High Priestess draws at turn end.
         // 13 (2026-11-30): the host sends SeatTakenRpc when a player leaves and a bot takes the seat.
-        public const int ProtocolVersion = 13;
+        // 14 (2026-12-07): a queue can strike after moving into range and snapshots carry cards' support-only choices.
+        public const int ProtocolVersion = 14;
 
         /// <summary>The version typed in Player Settings, as shown on the menus ("1.0.3").</summary>
         public static string GameVersion => Application.version;

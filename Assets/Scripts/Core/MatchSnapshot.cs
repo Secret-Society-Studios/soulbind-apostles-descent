@@ -16,7 +16,7 @@ namespace SoulBind.Core
         /// <summary>Stands in for every card the viewer is not allowed to see.</summary>
         public const ArcanaId HiddenCard = (ArcanaId)0;
 
-        private const byte FormatVersion = 3;
+        private const byte FormatVersion = 4;
 
         public sealed class Apostle
         {
@@ -80,6 +80,7 @@ namespace SoulBind.Core
         public readonly List<MatchEffect> RecentEffects = new List<MatchEffect>();
         public readonly int[] ElementsPlayedThisTurn = new int[ElementCombo.ElementCount];
         public readonly List<ArcanaId> AttackCards = new List<ArcanaId>();
+        public readonly List<bool> QueuedSupportOnly = new List<bool>();
         public readonly List<StrikeHit> LastStrikeHits = new List<StrikeHit>();
 
         // The end
@@ -171,6 +172,8 @@ namespace SoulBind.Core
                 for (int i = 0; i < ElementsPlayedThisTurn.Length; i++)
                     w.Write((byte)ElementsPlayedThisTurn[i]);
                 WriteCards(w, AttackCards);
+                foreach (bool supportOnly in QueuedSupportOnly)
+                    w.Write(supportOnly);
                 w.Write((byte)LastStrikeHits.Count);
                 foreach (StrikeHit hit in LastStrikeHits)
                 {
@@ -290,6 +293,8 @@ namespace SoulBind.Core
                     for (int i = 0; i < s.ElementsPlayedThisTurn.Length; i++)
                         s.ElementsPlayedThisTurn[i] = r.ReadByte();
                     ReadCards(r, s.AttackCards);
+                    for (int i = 0; i < s.AttackCards.Count; i++)
+                        s.QueuedSupportOnly.Add(r.ReadBoolean());
                     int hits = r.ReadByte();
                     for (int i = 0; i < hits; i++)
                     {

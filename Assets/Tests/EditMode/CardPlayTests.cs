@@ -325,6 +325,66 @@ namespace SoulBind.Tests.EditMode
         }
 
         [Test]
+        public void Strike_QueuedBeforeMovingIntoRange_ResolvesAttackEffects()
+        {
+            Match match = NewMatch();
+            ApostleState attacker = match.CurrentApostle;
+            ApostleState target = Opponent(match);
+            attacker.MoveTo(new HexCoord(0, 5));
+            target.MoveTo(new HexCoord(2, 5));
+
+            Assert.AreEqual(CommandResult.Applied, MatchCommands.Apply(match, attacker.Id, MatchCommand.PlayCard(ArcanaId.Magician)));
+            Assert.AreEqual(CommandResult.Refused, MatchCommands.Apply(match, attacker.Id, MatchCommand.Strike()));
+            Assert.AreEqual(1, match.AttackCards.Count);
+            Assert.AreEqual(CommandResult.Applied, MatchCommands.Apply(match, attacker.Id, MatchCommand.Move(new HexCoord(1, 5))));
+            Assert.AreEqual(EngagementState.Free, match.Engagement);
+
+            Assert.AreEqual(CommandResult.Applied, MatchCommands.Apply(match, attacker.Id, MatchCommand.Strike()));
+            Assert.AreEqual(GameConstants.StartingVessel - 3, target.Vessel);
+            Assert.AreEqual(target.Id, match.LastStrikeHits[0].TargetId);
+            Assert.AreEqual(EngagementState.Disengaged, match.Engagement);
+            Assert.AreEqual(0, match.AttackCards.Count);
+        }
+
+        [Test]
+        public void Strike_WithAnAdjacentOpponentAndSupportOnly_ReturnsFalse()
+        {
+            Match match = NewMatch();
+            ApostleState target = Opponent(match);
+            target.MoveTo(FreeNeighbor(match, match.CurrentApostle.Position));
+            Assert.AreEqual(CardPlayResult.Success, match.PlayCard(ArcanaId.Star, 0));
+
+            Assert.IsFalse(match.Strike(out _));
+            Assert.AreEqual(EngagementState.Free, match.Engagement);
+            Assert.IsTrue(match.PlayQueued());
+            Assert.AreEqual(GameConstants.StartingVessel, target.Vessel);
+        }
+
+        [Test]
+        public void Strike_ExplicitlyNonAttackingCardCannotStartStrikeAfterReordering()
+        {
+            Match match = NewMatch();
+            int attackerId = match.CurrentApostle.Id;
+            ApostleState target = Opponent(match);
+            target.MoveTo(FreeNeighbor(match, match.CurrentApostle.Position));
+            var bytes = new byte[MatchCommand.EncodedSize];
+            MatchCommand.PlayCard(ArcanaId.Magician, Match.SupportOnlyTargetId).Encode(bytes, 0);
+            Assert.IsTrue(MatchCommand.TryDecode(bytes, 0, out MatchCommand support));
+            Assert.AreEqual(CommandResult.Applied, MatchCommands.Apply(match, attackerId, support));
+            Assert.AreEqual(CardPlayResult.Success, match.PlayCard(ArcanaId.Death, 0));
+            Assert.IsTrue(match.CanStrike);
+            Assert.IsTrue(match.ReorderQueuedCard(1, 0));
+            Assert.IsTrue(match.ReturnQueuedCard(0));
+
+            MatchSnapshot snapshot = MatchSnapshot.FromBytes(match.CaptureSnapshot(attackerId).ToBytes());
+            Match client = Match.FromSnapshot(match.Battlefield.Board, snapshot);
+            Assert.IsFalse(client.CanStrike);
+            Assert.IsFalse(match.Strike(out _));
+            Assert.IsTrue(match.PlayQueued());
+            Assert.AreEqual(GameConstants.StartingVessel, target.Vessel);
+        }
+
+        [Test]
         public void PlayCard_AfterStrike_IsRejected()
         {
             Match match = EngagedMatch(out _);

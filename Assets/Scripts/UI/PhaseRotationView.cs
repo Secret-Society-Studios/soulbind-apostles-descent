@@ -248,7 +248,7 @@ namespace SoulBind.UI
 
         private void Update()
         {
-            bool choosing = _chooser != 0 && !StrikeDisplay.Active;
+            bool choosing = _chooser != 0 && !StrikeDisplay.Active && !MatchCutscene.Active;
             bool canChoose = choosing && _controller.IsLocalPhaseChooser;
             _backdrop.gameObject.SetActive((choosing || IsRevealing) && !_controller.IsMenuOpen);
             if (_backdrop.gameObject.activeSelf)

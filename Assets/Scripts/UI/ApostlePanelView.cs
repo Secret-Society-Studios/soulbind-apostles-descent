@@ -1,9 +1,7 @@
-using System;
 using SoulBind.Utility;
 using SoulBind.Core;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace SoulBind.UI
@@ -13,7 +11,7 @@ namespace SoulBind.UI
     /// Display only. Bars are fill rectangles whose width is set from the numbers, or Filled images
     /// once UiSkin gives them real sprites.
     /// </summary>
-    public sealed class ApostlePanelView : MonoBehaviour, IPointerClickHandler
+    public sealed class ApostlePanelView : MonoBehaviour
     {
         [SerializeField] private Image background;
         [Tooltip("The portrait square, tinted in the Apostle's color (placeholder until portrait art exists).")]
@@ -34,7 +32,6 @@ namespace SoulBind.UI
         [SerializeField] private Color eliminatedBackground = new Color(0.10f, 0.10f, 0.10f, 0.80f);
         [SerializeField] private Color corruptionColor = new Color(0.55f, 0.30f, 0.70f);
         [SerializeField] private Color corruptedColor = new Color(0.85f, 0.15f, 0.30f);
-        [SerializeField] private Color pickableBackground = new Color(0.55f, 0.20f, 0.45f, 0.95f);
 
         private static readonly Color EliminatedPortrait = new Color(0.35f, 0.35f, 0.35f);
         private static readonly Color SoulsColor = UiKit.Gold;
@@ -48,7 +45,6 @@ namespace SoulBind.UI
 
         private bool _hasPortrait;
         private ApostleHudArt _hudArt;
-        private Image _targetOutline;
         public bool UsesHudArt => _hudArt != null;
         private bool _readableLayout;
         public static readonly Vector2 ReadableSize = new Vector2(420f, 207f);
@@ -79,9 +75,6 @@ namespace SoulBind.UI
             }
         }
 
-        /// <summary>Raised with the Apostle's id when the portrait is left-clicked.</summary>
-        public event Action<int> Clicked;
-
         // Sets up the panel for one Apostle: id, colour stripe and name.
         public void Initialize(int apostleId, Color color)
         {
@@ -92,10 +85,6 @@ namespace SoulBind.UI
                 nameText.text = PlayerNames.Get(ApostleId);
             if (portraitText != null)
                 portraitText.text = $"A{apostleId}";
-
-            // The background catches clicks, so the portrait can be picked as a target.
-            if (background != null)
-                background.raycastTarget = true;
 
             CreateSoulsBar();
             if (_shieldFill == null)
@@ -285,26 +274,10 @@ namespace SoulBind.UI
                 portraitText.gameObject.SetActive(false);
         }
 
-        internal void SetTargetOutline(Color color)
-        {
-            if (_targetOutline == null && color.a > 0f)
-            {
-                RectTransform portrait = transform.Find("Portrait") as RectTransform;
-                _targetOutline = UiKit.AddBorder(portrait != null ? portrait : (RectTransform)transform, color, 5f, 7f);
-                _targetOutline.name = "TargetOutline";
-            }
-            if (_targetOutline != null)
-            {
-                _targetOutline.enabled = color.a > 0f;
-                _targetOutline.color = color;
-            }
-        }
-
         /// <summary>
         /// Shows the Apostle's current numbers. Called whenever the match state changes.
-        /// isPickable highlights the portrait when the player is choosing a target for an effect.
         /// </summary>
-        public void Show(ApostleState apostle, bool isCurrentTurn, bool isAwakened, bool isPickable = false)
+        public void Show(ApostleState apostle, bool isCurrentTurn, bool isAwakened)
         {
             if (_hudArt != null) _hudArt.Show(apostle);
             if (_hasPortrait && colorStripe != null)
@@ -313,7 +286,6 @@ namespace SoulBind.UI
             if (background != null)
             {
                 background.color = apostle.IsEliminated ? eliminatedBackground
-                    : isPickable ? pickableBackground
                     : isCurrentTurn ? currentTurnBackground
                     : normalBackground;
             }
@@ -321,7 +293,6 @@ namespace SoulBind.UI
             if (statusText != null)
             {
                 statusText.text = apostle.IsEliminated ? "OUT"
-                    : isPickable ? "PICK"
                     : isAwakened ? "AWAKENED"
                     : isCurrentTurn ? "TURN"
                     : string.Empty;
@@ -381,13 +352,6 @@ namespace SoulBind.UI
         {
             UiSkin skin = UiSkin.Current;
             return fill.type != Image.Type.Filled || skin == null || skin.TintFills;
-        }
-
-        // A left click on the panel selects that Apostle.
-        public void OnPointerClick(PointerEventData eventData)
-        {
-            if (eventData.button == PointerEventData.InputButton.Left)
-                Clicked?.Invoke(ApostleId);
         }
 
         // A placeholder fill stretches from the left edge to this fraction of the bar's width;

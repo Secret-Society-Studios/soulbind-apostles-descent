@@ -642,8 +642,7 @@ namespace SoulBind.UI
         /// <summary>The dark outline colour for the Vessel and shield numbers on HP bars.</summary>
         internal static readonly Color BarTextOutline = new Color(0.04f, 0.06f, 0.1f, 1f);
 
-        // fontSize 0 keeps the shared default; the name plates ask for a larger, readable number.
-        internal static RectTransform CreateShield(RectTransform health, float fontSize = 0f)
+        internal static RectTransform CreateShield(RectTransform health, bool showAmount = true)
         {
             if (health == null)
                 return null;
@@ -652,14 +651,18 @@ namespace SoulBind.UI
             var image = shield.gameObject.AddComponent<UnityEngine.UI.Image>();
             image.color = ShieldColor;
             image.raycastTarget = false;
+            if (!showAmount)
+            {
+                shield.gameObject.SetActive(false);
+                return shield;
+            }
             // The shield's value is written on the segment itself (it used to be "+ N" after the HP text).
-            float size = fontSize > 0f ? fontSize : ShieldFontSize;
-            TMP_Text amount = UiKit.Label(shield, "ShieldAmount", "", size, UiKit.InterBold, Color.white);
+            TMP_Text amount = UiKit.Label(shield, "ShieldAmount", "", ShieldFontSize, UiKit.InterBold, Color.white);
             UiKit.Stretch((RectTransform)amount.transform);
             amount.textWrappingMode = TextWrappingModes.NoWrap;
             amount.enableAutoSizing = true;
             amount.fontSizeMin = 8f;
-            amount.fontSizeMax = size;
+            amount.fontSizeMax = ShieldFontSize;
             amount.margin = Vector4.zero;
             // A dark outline so the white number reads on the light blue (asked for 2026-12-01; it was plain before).
             // TextOutline copies, since a uGUI Outline does nothing on TMP text.

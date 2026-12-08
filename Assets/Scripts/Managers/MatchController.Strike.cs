@@ -35,7 +35,7 @@ namespace SoulBind.Managers
         private float _lastHitTime = -100f; // real time of the last damaging hit
         private const int MediumDamage = 3;
         private const int LargeDamage = 8;
-        private const float MaxStrikeSeconds = 20f; // input is locked meanwhile, so it can never hang
+        private const float StrikeStallSeconds = 20f; // input is locked, so stalled playback must recover
 
         private readonly List<ArcanaId> _engagedCards = new List<ArcanaId>(8);
         private readonly List<int> _cardAttack = new List<int>(8);
@@ -91,8 +91,14 @@ namespace SoulBind.Managers
         public void NoteCardLanded()
         {
             if (StrikeDisplay.Active)
+            {
                 _stepsLanded++;
+                RefreshStrikeDeadline();
+            }
         }
+
+        // A long queue can take more than this to play, as long as cards or cutscenes keep advancing.
+        private void RefreshStrikeDeadline() => _strikeDeadline = Time.unscaledTime + StrikeStallSeconds;
 
         // A Strike just resolved: works out what each card shows and holds the result back.
         private void BeginStrikeSteps(IReadOnlyList<StrikeHit> hits)
@@ -129,7 +135,7 @@ namespace SoulBind.Managers
             _effectBeatLeft = 0f;
             _inPrelude = false;
             _worldMomentStarted = false;
-            _strikeDeadline = Time.unscaledTime + MaxStrikeSeconds;
+            RefreshStrikeDeadline();
             // A Strike that starts too long after the last hit begins a fresh chain (cards inside one
             // Strike always continue it, however long a swing takes).
             if (Time.unscaledTime - _lastHitTime > CrunchChainSeconds)
@@ -203,13 +209,12 @@ namespace SoulBind.Managers
                 _strikeWorldLanded |= card == ArcanaId.World;
                 // The special moment is a cutscene that plays before the card's swing: the bars and the camera
                 // come in, the moment plays, they leave, and only then the attack.
-                // A World whose freeze already played (time is stopped, no wave due) has nothing left to show.
-                bool worldShown = card == ArcanaId.World && _timeStop != null && _timeStop.IsSettled && TimeStopEffect.IsFrozen;
-                if ((_cinematic != null && CardCinematic.HasMoment(card)) || (card == ArcanaId.World && _timeStop != null && !worldShown))
+                if (_cinematic != null && CardCinematic.HasMoment(card))
                 {
                     _inPrelude = true;
                     _preludeCard = card;
                     _preludeStage = CutsceneStage.Entering;
+                    RefreshStrikeDeadline();
                     if (_cutscene != null)
                         _cutscene.Begin(card, CurrentMatch.Battlefield.Apostles[_lungeIndex].Id, _discTargets[_lungeIndex]);
                     return;
@@ -230,12 +235,13 @@ namespace SoulBind.Managers
                     // The cutscene is in: the moment starts now (the World's wave is released from its hold).
                     if (_preludeCard == ArcanaId.World)
                         _worldMomentStarted = true;
-                    else if (_cinematic != null)
+                    if (_cinematic != null)
                     {
                         _cinematic.Play(_preludeCard, _discTargets[_lungeIndex]);
                         _stepMoment = true;
                     }
                     _preludeStage = CutsceneStage.Moment;
+                    RefreshStrikeDeadline();
                     return false; // the moment's own state shows from the next frame
                 case CutsceneStage.Moment:
                     if (!PreludeDone(_preludeCard))
@@ -243,6 +249,7 @@ namespace SoulBind.Managers
                     if (_cutscene != null)
                         _cutscene.End();
                     _preludeStage = CutsceneStage.Leaving;
+                    RefreshStrikeDeadline();
                     return false;
                 case CutsceneStage.Leaving:
                     if (_cutscene != null && !_cutscene.IsOut)
@@ -250,6 +257,7 @@ namespace SoulBind.Managers
                     if (!HasAfterBeat(_preludeCard))
                         return true;
                     _preludeStage = CutsceneStage.After;
+                    RefreshStrikeDeadline();
                     _afterLeft = MotionStyle.Seconds(AfterCutscenePause);
                     _afterEffectsShown = false;
                     return false;
@@ -270,19 +278,18 @@ namespace SoulBind.Managers
 
         // ---------- Special cards played outside a Strike ----------
 
-        // Starts the cutscene around a Sun, Moon or Emperor played on its own. False when this card, or the
+        // Starts the cutscene around a special card played on its own. False when this card, or the
         // screen right now, should show the plain moment instead.
         private bool BeginLegendaryCutscene(ArcanaId card, int casterId, Vector3 center)
         {
-            bool world = card == ArcanaId.World && _timeStop != null;
-            if (_cutscene == null || _cinematic == null || !(CardCinematic.HasMoment(card) || world)
+            if (_cutscene == null || _cinematic == null || !CardCinematic.HasMoment(card)
                 || MatchCutscene.Active || StrikeDisplay.Active || CurrentMatch == null || CurrentMatch.IsOver)
                 return false;
             _legendaryCard = card;
             _legendaryCenter = center;
             _legendarySeconds = 0f;
             _legendaryStage = LegendaryStage.Entering;
-            _legendaryWorldHeld = world; // the freeze wave waits until the bars are in
+            _legendaryWorldHeld = card == ArcanaId.World; // the freeze wave waits until the bars are in
             _cutscene.Begin(card, casterId, center);
             return true;
         }
@@ -297,6 +304,8 @@ namespace SoulBind.Managers
             {
                 if (_cutscene != null)
                     _cutscene.ForceOff();
+                if (_cinematic != null)
+                    _cinematic.Cancel();
                 _legendaryStage = LegendaryStage.None;
                 _legendaryWorldHeld = false;
                 return;
@@ -304,18 +313,15 @@ namespace SoulBind.Managers
             switch (_legendaryStage)
             {
                 case LegendaryStage.Entering:
-                    if (!_cutscene.IsIn)
+                    if (!_cutscene.IsIn || CardsPlaying)
                         return;
                     if (_legendaryCard == ArcanaId.World)
                         _legendaryWorldHeld = false; // the freeze wave starts now, inside the cutscene
-                    else
-                        _cinematic.Play(_legendaryCard, _legendaryCenter);
+                    _cinematic.Play(_legendaryCard, _legendaryCenter);
                     _legendaryStage = LegendaryStage.Moment;
                     return;
                 case LegendaryStage.Moment:
-                    // The World is done once its wave has played (checked from the frame after it was released).
-                    bool playing = _legendaryCard == ArcanaId.World ? !_timeStop.IsSettled : _cinematic.IsPlaying;
-                    if (playing)
+                    if (!PreludeDone(_legendaryCard))
                         return;
                     _cutscene.End();
                     _legendaryStage = LegendaryStage.Leaving;
@@ -340,9 +346,8 @@ namespace SoulBind.Managers
         // _strikeWorldLanded is set), so "not playing yet" must not count as done.
         private bool PreludeDone(ArcanaId card)
         {
-            if (card == ArcanaId.World)
-                return _timeStop == null || _timeStop.IsSettled;
-            return _cinematic == null || !_cinematic.IsPlaying;
+            bool momentDone = _cinematic == null || !_cinematic.IsPlaying;
+            return momentDone && (card != ArcanaId.World || _timeStop == null || _timeStop.IsSettled);
         }
 
         // The current card's swing, or for a card with no ATK its effect beat.
@@ -398,6 +403,7 @@ namespace SoulBind.Managers
             _stepMoment = false;
             _stepEffectShown = false;
             _stepNext++;
+            RefreshStrikeDeadline();
         }
 
         // How hard one hit lands on screen: by the damage it dealt, a broken DEF, or a knockout.
@@ -547,8 +553,13 @@ namespace SoulBind.Managers
         {
             // However the Strike ended (last card, timeout, match gone), the cutscene must not stay up.
             // (A cutscene of a card played outside the Strike is not ours to cut.)
-            if (_inPrelude && _cutscene != null)
-                _cutscene.ForceOff();
+            if (_inPrelude)
+            {
+                if (_cutscene != null)
+                    _cutscene.ForceOff();
+                if (_cinematic != null)
+                    _cinematic.Cancel();
+            }
             _inPrelude = false;
             _worldMomentStarted = false;
             _stepEffectShown = false;

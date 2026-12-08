@@ -81,6 +81,7 @@ namespace SoulBind.Core
             s.RecentEffects.AddRange(_recentEffects);
             Array.Copy(_elementsPlayedThisTurn, s.ElementsPlayedThisTurn, _elementsPlayedThisTurn.Length);
             s.AttackCards.AddRange(_queuedCards);
+            s.QueuedSupportOnly.AddRange(_queuedSupportOnly);
             s.LastStrikeHits.AddRange(_lastStrikeHits);
 
             s.IsOver = IsOver;
@@ -177,6 +178,8 @@ namespace SoulBind.Core
             _attackCards.Clear();
             _queuedCards.Clear();
             _queuedCards.AddRange(snapshot.AttackCards);
+            _queuedSupportOnly.Clear();
+            _queuedSupportOnly.AddRange(snapshot.QueuedSupportOnly);
             _queuedPicks.Clear();
             for (int i = 0; i < _queuedCards.Count; i++)
                 _queuedPicks.Add(0);

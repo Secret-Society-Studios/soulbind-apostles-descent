@@ -368,7 +368,7 @@ namespace SoulBind.Managers
         private const float WindUpEnd = 0.22f;
         private const float ImpactAt = 0.42f;
         private float StrikeDesignedSeconds => Mathf.Max(0.15f, lungeTime) * 2.4f;
-        private bool _wasEngaged;
+        private bool _hadQueuedCards;
         private int _engagedAttackerId;
 
         // Stat popups: the numbers as they were last shown.
@@ -387,15 +387,15 @@ namespace SoulBind.Managers
 
         /// <summary>
         /// True when it is this screen's player's turn, so cards, moves and buttons work. Everything
-        /// waits while a Strike plays out card by card.
+        /// waits while a Strike or special-card cutscene plays.
         /// </summary>
-        public bool IsLocalTurn => CanAct && !OpeningHandsDealing && !StrikeDisplay.Active && !IsShowingPhaseRotation
+        public bool IsLocalTurn => CanAct && !OpeningHandsDealing && !StrikeDisplay.Active && !MatchCutscene.Active && !IsShowingPhaseRotation
             && CurrentMatch.CurrentApostle.Id == localApostleId;
 
         /// <summary>True when this screen's player must choose the turn direction for the next Phase.</summary>
         public bool IsLocalPhaseChooser =>
             !IsPaused && CurrentMatch != null && !CurrentMatch.IsOver && CurrentMatch.IsAwaitingPhaseStart
-            && !StrikeDisplay.Active && CurrentMatch.GetNextPhaseChooserId() == localApostleId;
+            && !StrikeDisplay.Active && !MatchCutscene.Active && CurrentMatch.GetNextPhaseChooserId() == localApostleId;
 
         // True while someone's turn is active and the match is still running.
         private bool CanAct => !IsPaused && CurrentMatch != null && !CurrentMatch.IsOver && CurrentMatch.CurrentApostle != null;
@@ -438,6 +438,8 @@ namespace SoulBind.Managers
         {
             if (_cutscene != null)
                 _cutscene.ForceOff(); // never leave the screen letterboxed
+            if (_cinematic != null)
+                _cinematic.Cancel();
             _legendaryStage = LegendaryStage.None;
             _legendaryWorldHeld = false; // the time-stop wave must not stay held
             SetMenuPaused(false);
@@ -522,8 +524,8 @@ namespace SoulBind.Managers
             MatchNarration.Create(transform, this);
             StrikeDisplay.End(); // in case a match was left mid-Strike
             _frameFx = FrameFx.Create(transform);
-            _timeStop = TimeStopEffect.Create(transform, _frameFx);
             _cinematic = CardCinematic.Create(transform, _effects, _frameFx);
+            _timeStop = TimeStopEffect.Create(transform, _frameFx, _cinematic);
             _cutscene = MatchCutscene.Create(transform);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // The debug panel lives only in the cloned DebugScene, never in the real match.
@@ -1166,11 +1168,11 @@ namespace SoulBind.Managers
             return true;
         }
 
-        /// <summary>Plays the selected ATK card for its DEF only (its ATK is lost).</summary>
+        /// <summary>Queues the selected card without starting an attack.</summary>
         public void PlaySelectedWithoutAttacking()
         {
             if (HasSelectedCard)
-                PlayFromHand(SelectedCard, 0, 0);
+                PlayFromHand(SelectedCard, Match.SupportOnlyTargetId, 0);
         }
 
         /// <summary>Cancels a selected card or a pending combo target. Nothing is spent.</summary>
@@ -1435,7 +1437,8 @@ namespace SoulBind.Managers
                         return false;
                     return !_hasMoveGoal || IsStepTowardGoal(command.Destination);
                 case CommandKind.PlayCard:
-                    bool attacking = command.TargetId != 0 || CurrentMatch.Engagement == EngagementState.Engaged;
+                    bool attacking = CurrentMatch.Engagement == EngagementState.Engaged
+                        || (command.TargetId != 0 && command.TargetId != Match.SupportOnlyTargetId);
                     return IsTutorialCardAvailable(command.Card)
                         && (_tutorialAllowed & (attacking ? TutorialActions.Attack : TutorialActions.Cards)) != 0;
                 case CommandKind.ReturnCard:
@@ -1463,7 +1466,7 @@ namespace SoulBind.Managers
             if (!IsLocalTurn)
                 return;
 
-            int targetId = 0;
+            int targetId = attack ? 0 : Match.SupportOnlyTargetId;
             if (attack && CardAttack.Of(card) > 0)
             {
                 CurrentMatch.GetAttackTargets(_attackTargets);
@@ -1490,9 +1493,9 @@ namespace SoulBind.Managers
         {
             if (!IsLocalTurn)
                 return;
-            if (CurrentMatch.Engagement != EngagementState.Engaged)
+            if (!CurrentMatch.CanStrike)
             {
-                Debug.Log("MatchController: not engaged, so there is nothing to strike.");
+                Debug.Log("MatchController: there is nothing to strike.");
                 return;
             }
 
@@ -1547,11 +1550,23 @@ namespace SoulBind.Managers
                 ReturnQueuedCard(index, source);
         }
 
-        /// <summary>Resolves the cards waiting in the queue outside an attack.</summary>
-        public void PlayQueued()
+        /// <summary>Resolves the queue using the current position, once movement is settled.</summary>
+        public void ResolveQueuedCards()
         {
             if (!IsLocalTurn)
                 return;
+            if (IsWalking || _pendingOnlineMove.HasValue)
+            {
+                UiSounds.NotAllowed();
+                return;
+            }
+
+            if (CurrentMatch.Engagement == EngagementState.Engaged
+                || (CurrentMatch.CanStrike && IsAllowedInTutorial(MatchCommand.Strike())))
+            {
+                Strike();
+                return;
+            }
 
             Submit(MatchCommand.PlayQueued());
             if (IsOnlineClient)
@@ -2135,9 +2150,9 @@ namespace SoulBind.Managers
         // A Strike just happened (by a button, a bot, or automatically at End Turn): the attacker lunges.
         private void DetectStrike()
         {
-            bool engaged = CurrentMatch.Engagement == EngagementState.Engaged;
+            bool hasQueuedCards = CurrentMatch.AttackCards.Count > 0;
             IReadOnlyList<StrikeHit> hits = CurrentMatch.LastStrikeHits;
-            if (_wasEngaged && !engaged && hits.Count > 0)
+            if (_hadQueuedCards && !hasQueuedCards && hits.Count > 0)
             {
                 int attacker = IndexOfApostle(_engagedAttackerId);
                 int target = IndexOfApostle(hits[0].TargetId);
@@ -2159,8 +2174,8 @@ namespace SoulBind.Managers
                 }
             }
 
-            _wasEngaged = engaged;
-            if (engaged)
+            _hadQueuedCards = hasQueuedCards;
+            if (hasQueuedCards)
             {
                 _engagedAttackerId = CurrentMatch.CurrentApostle.Id;
                 _engagedCards.Clear();
@@ -2598,8 +2613,9 @@ namespace SoulBind.Managers
                 {
                     if (apostles[i].Id != CurrentMatch.LastLegendaryPlayerId)
                         continue;
-                    // Sun, Moon and Emperor get the cutscene; anything else (or a busy screen) plays plain.
-                    if (!BeginLegendaryCutscene(CurrentMatch.LastLegendaryCard, apostles[i].Id, _discTargets[i]))
+                    // If the screen is busy, the World's wave still follows the match state on its own.
+                    if (!BeginLegendaryCutscene(CurrentMatch.LastLegendaryCard, apostles[i].Id, _discTargets[i])
+                        && CurrentMatch.LastLegendaryCard != ArcanaId.World)
                         _cinematic.Play(CurrentMatch.LastLegendaryCard, _discTargets[i]);
                 }
             }

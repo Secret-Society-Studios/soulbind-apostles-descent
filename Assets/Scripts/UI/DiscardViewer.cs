@@ -74,6 +74,8 @@ namespace SoulBind.UI
         private RectTransform _sidebar;
         private RectTransform _divider;
         private RectTransform _summaryBox;
+        private RectTransform _previewSlot;
+        private CardView _preview;
         private TMP_Text _title;
         private TMP_Text _total;
         private readonly RowUi[] _rows = new RowUi[ElementCount];
@@ -121,8 +123,10 @@ namespace SoulBind.UI
         {
             transform.SetAsLastSibling(); // over the banners, the combo tracker and the buttons
             if (!gameObject.activeSelf)
+            {
                 SoulBind.Managers.UiSounds.PopupOpen();
-            _raised = null;
+                SetRaised(null);
+            }
             gameObject.SetActive(true);   // OnEnable refreshes
         }
 
@@ -279,6 +283,13 @@ namespace SoulBind.UI
             _lift = _cardHeight * LiftFraction;
             Rect prefabRect = _cardPrefab.Rect.rect;
             float aspect = prefabRect.height > 0f ? prefabRect.width / prefabRect.height : 0.7f;
+            float previewTop = summaryTop + summaryH + Pad;
+            float previewHeight = Mathf.Max(0f, Mathf.Min(inner / aspect, size.y - previewTop - Pad));
+            float previewWidth = previewHeight * aspect;
+            UiKit.At(_previewSlot, (sideW - previewWidth) * 0.5f, previewTop, previewWidth, previewHeight);
+            float previewScale = previewHeight / Mathf.Max(1f, prefabRect.height);
+            _preview.Rect.localScale = new Vector3(previewScale, previewScale, 1f);
+
             float cardW = _cardHeight * aspect;
             float stripW = areaW - LabelColumn - Pad;
             float scale = _cardHeight / Mathf.Max(1f, prefabRect.height);
@@ -360,16 +371,17 @@ namespace SoulBind.UI
             if (_raised == cell)
                 return;
             _raised = cell;
+            if (cell != null)
+                _preview.Show(CardCatalog.Get(cell.Id));
+            _previewSlot.gameObject.SetActive(cell != null);
             ApplyRaise();
         }
 
         // Hover ended on this cell. Ignored if another card has been raised since.
         internal void ClearRaised(DiscardCardCell cell)
         {
-            if (_raised != cell)
-                return;
-            _raised = null;
-            ApplyRaise();
+            if (_raised == cell)
+                SetRaised(null);
         }
 
         // ---------- Building ----------
@@ -433,6 +445,13 @@ namespace SoulBind.UI
                 FitOneLine(ui.Count, 16f, 26f);
                 _summary[e] = ui;
             }
+
+            _previewSlot = CreateRect("CardPreview", _sidebar);
+            CanvasGroup group = _previewSlot.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            _preview = CreateDisplayCard(_previewSlot);
+            _previewSlot.gameObject.SetActive(false);
         }
 
         private void BuildRows()
@@ -517,20 +536,9 @@ namespace SoulBind.UI
             cell.Visual.anchorMin = cell.Visual.anchorMax = cell.Visual.pivot = new Vector2(0f, 0f);
             cell.Visual.anchoredPosition = Vector2.zero;
 
-            CardView card = Instantiate(_cardPrefab, cell.Visual);
-            RectTransform rect = card.Rect;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.localRotation = Quaternion.identity;
-            card.SetSelected(false);
-            // Matte: the list shows which cards are gone, and the moving shine only added noise.
-            card.SetGloss(false);
-            card.SetDimmed(false);
-            card.gameObject.SetActive(true);
-            // The cell's visual is positioned from its bottom-left, so centre the card on the cell.
-            cell.Card = card;
+            cell.Card = CreateDisplayCard(cell.Visual);
+            RectTransform rect = cell.Card.Rect;
             cell.CardRect = rect;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
 
             // The muting layer sits on the card itself, so it scales with it and follows its round corners.
             RectTransform shade = CreateRect("Muted", rect);
@@ -541,6 +549,20 @@ namespace SoulBind.UI
             UiKit.Round(cell.Overlay, rect.rect.width * CardBody.CornerShare);
             shade.SetAsLastSibling();
             return cell;
+        }
+
+        private CardView CreateDisplayCard(RectTransform parent)
+        {
+            CardView card = Instantiate(_cardPrefab, parent);
+            RectTransform rect = card.Rect;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.localRotation = Quaternion.identity;
+            card.SetSelected(false);
+            card.SetGloss(false);
+            card.SetDimmed(false);
+            card.gameObject.SetActive(true);
+            return card;
         }
 
         // ---------- Helpers ----------

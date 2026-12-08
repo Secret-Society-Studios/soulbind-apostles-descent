@@ -141,6 +141,8 @@ namespace SoulBind.Core
                 case CommandKind.ChooseDirection: return $"choose {Direction}";
                 case CommandKind.Move: return $"move to ({Destination.Q},{Destination.R})";
                 case CommandKind.PlayCard:
+                    if (TargetId == Match.SupportOnlyTargetId)
+                        return $"play {Card} without attacking";
                     return TargetId != 0 ? $"play {Card} on A{TargetId}" : $"play {Card}";
                 default: return Kind.ToString();
             }

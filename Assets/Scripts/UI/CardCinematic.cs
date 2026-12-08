@@ -7,9 +7,7 @@ namespace SoulBind.UI
 {
     /// <summary>
     /// The short moment a legendary card gets when it resolves: The Sun's rays of light, The Moon's
-    /// darkness and pale glow, The Emperor's gold wave and shake. It draws in the scene just above the
-    /// map, so the tiles, pieces, table cards and HUD stay untouched. On Low graphics there is no moving
-    /// wave. The World has its own, longer effect (TimeStopEffect).
+    /// darkness and pale glow, The Emperor's face and shake, and The World's clock over the freeze wave.
     /// MatchController creates it at runtime and calls Play.
     /// </summary>
     public sealed class CardCinematic : MonoBehaviour
@@ -24,6 +22,7 @@ namespace SoulBind.UI
         private const float SunSeconds = 2.6f;
         private const float MoonSeconds = 2.8f;
         private const float EmperorSeconds = 2.0f; // a little faster again at the user's request (was 2.6)
+        private const float WorldSeconds = 2.6f;
         private const float MoonDarkness = 0.7f;
         private const float MoonGlowRadius = 0.55f; // screen heights
         private const float MoonGlowSoftness = 0.5f;
@@ -49,6 +48,7 @@ namespace SoulBind.UI
 
         private static readonly Color SunLight = new Color(1f, 0.82f, 0.4f);
         private static readonly Color MoonLight = new Color(0.45f, 0.55f, 0.8f);
+        private static readonly Color WorldLight = new Color(0.75f, 0.8f, 0.88f);
         // Red, not gold, at the user's request: it matches the Emperor art's red hood and eyes.
         private static readonly Color EmperorRed = new Color(0.85f, 0.1f, 0.08f);
 
@@ -66,6 +66,7 @@ namespace SoulBind.UI
         /// <summary>Set while the card is still flying: its moment waits for it to land.</summary>
         public bool Hold { get; set; }
         public bool IsPlaying => _waiting || _playing;
+        internal bool IsPresentingWorld => _darkMaterial != null && _card == ArcanaId.World && IsPlaying;
 
         private TableEffects _effects;
         private FrameFx _frameFx;
@@ -84,6 +85,7 @@ namespace SoulBind.UI
         private Vector3 _center;
         private float _age;
         private float _seconds;
+        private FrameClip _faceClip;
         private bool _faceShown; // the Sun's or Moon's face has started (at the turn between dark and light)
 
         /// <summary>
@@ -103,7 +105,7 @@ namespace SoulBind.UI
 
         /// <summary>True for the cards with a moment of their own here.</summary>
         public static bool HasMoment(ArcanaId card) =>
-            card == ArcanaId.Sun || card == ArcanaId.Moon || card == ArcanaId.Emperor;
+            card == ArcanaId.Sun || card == ArcanaId.Moon || card == ArcanaId.Emperor || card == ArcanaId.World;
 
         /// <summary>Plays this card's moment, spreading from a world point, once the card has landed.</summary>
         public void Play(ArcanaId card, Vector3 center)
@@ -113,6 +115,13 @@ namespace SoulBind.UI
             _card = card;
             _center = center;
             _waiting = true;
+        }
+
+        internal void Cancel()
+        {
+            _waiting = false;
+            if (_playing)
+                Finish();
         }
 
         private void Build()
@@ -190,6 +199,9 @@ namespace SoulBind.UI
                     _seconds = MoonSeconds;
                     GameAudio.PlaySfx(fx != null ? fx.MoonSound : null);
                     break;
+                case ArcanaId.World:
+                    _seconds = WorldSeconds; // TimeStopEffect owns the freeze and resume audio.
+                    break;
                 default:
                     _seconds = EmperorSeconds;
                     GameAudio.PlaySfx(fx != null ? fx.EmperorSound : null);
@@ -200,7 +212,8 @@ namespace SoulBind.UI
 
             // A slow face animation stretches the moment, so the face always finishes before the dark lifts
             // (at 85%) and the cutscene never cuts it off, whatever Fps is set on FxLibrary.
-            float faceLength = FaceSeconds(fx);
+            _faceClip = FaceClip(fx);
+            float faceLength = _faceClip.HasFrames && _faceClip.Fps > 0f ? _faceClip.Frames.Length / _faceClip.Fps : 0f;
             if (faceLength > 0f)
                 _seconds = Mathf.Max(_seconds, (faceLength + FaceTail) / (FaceEndShare - FaceShare));
 
@@ -217,15 +230,18 @@ namespace SoulBind.UI
             _lightRenderer.enabled = true;
         }
 
-        // How long this card's face animation runs, in seconds; 0 when its slot is empty.
-        private float FaceSeconds(FxLibrary fx)
+        private FrameClip FaceClip(FxLibrary fx)
         {
+            if (_card == ArcanaId.World)
+            {
+                FrameClip atlasClock = _frameFx != null ? _frameFx.ArcanaClip(ArcanaEffect.Clock) : default;
+                return atlasClock.HasFrames || fx == null ? atlasClock : fx.WorldClock;
+            }
             if (fx == null)
-                return 0f;
-            FrameClip clip = _card == ArcanaId.Sun ? fx.SunAnimation
+                return default;
+            return _card == ArcanaId.Sun ? fx.SunAnimation
                 : _card == ArcanaId.Moon ? fx.MoonAnimation
                 : _card == ArcanaId.Emperor ? fx.EmperorAnimation : default(FrameClip);
-            return clip.HasFrames && clip.Fps > 0f ? clip.Frames.Length / clip.Fps : 0f;
         }
 
         // The middle of the face on screen. The face's pivot (0.5, 0.25) stands on the caster, so its middle is a
@@ -234,26 +250,24 @@ namespace SoulBind.UI
         {
             if (cam == null)
                 return new Vector3(0.5f, 0.5f, 0f);
-            FxLibrary fx = FxLibrary.Current;
-            float height = fx == null ? 3f : _card == ArcanaId.Moon ? fx.MoonAnimationHeight
-                : _card == ArcanaId.Emperor ? fx.EmperorAnimationHeight : fx.SunAnimationHeight;
-            return cam.WorldToViewportPoint(_center + cam.transform.up * (height * 0.25f));
+            return cam.WorldToViewportPoint(_center + cam.transform.up * (FaceHeight() * 0.25f));
         }
 
-        // The Sun's or Moon's face animation from FxLibrary, at the turn between dark and light. It plays on top
-        // of the drawn light and dark (the user chose to keep both); an empty slot shows nothing extra.
+        private float FaceHeight()
+        {
+            FxLibrary fx = FxLibrary.Current;
+            if (fx == null)
+                return 3f;
+            return _card == ArcanaId.Moon ? fx.MoonAnimationHeight
+                : _card == ArcanaId.Emperor ? fx.EmperorAnimationHeight
+                : _card == ArcanaId.World ? fx.WorldClockHeight : fx.SunAnimationHeight;
+        }
+
         private void ShowFace()
         {
             _faceShown = true;
-            FxLibrary fx = FxLibrary.Current;
-            if (fx == null || _frameFx == null)
-                return;
-            if (_card == ArcanaId.Sun && fx.SunAnimation.HasFrames)
-                PlayFace(fx.SunAnimation, fx.SunAnimationHeight);
-            else if (_card == ArcanaId.Moon && fx.MoonAnimation.HasFrames)
-                PlayFace(fx.MoonAnimation, fx.MoonAnimationHeight);
-            else if (_card == ArcanaId.Emperor && fx.EmperorAnimation.HasFrames)
-                PlayFace(fx.EmperorAnimation, fx.EmperorAnimationHeight);
+            if (_frameFx != null && _faceClip.HasFrames)
+                PlayFace(_faceClip, FaceHeight());
         }
 
         // Shrinking a camera-facing picture toward the camera, by the same factor as its size, keeps it pixel for
@@ -267,7 +281,9 @@ namespace SoulBind.UI
                 _frameFx.Play(clip, _center, height, FaceOrder);
                 return;
             }
-            Vector3 fromCamera = _center - cam.transform.position;
+            // The clock's pivot is centered, while the face sprites already extend up from their pivot.
+            Vector3 location = _card == ArcanaId.World ? _center + cam.transform.up * (height * 0.25f) : _center;
+            Vector3 fromCamera = location - cam.transform.position;
             float depth = Vector3.Dot(fromCamera, cam.transform.forward);
             float shrink = depth > FaceDepth ? FaceDepth / depth : 1f;
             // Held by an anchor parented to the camera, so the Emperor's screen shake moves the face with the
@@ -291,6 +307,8 @@ namespace SoulBind.UI
             _playing = false;
             _darkRenderer.enabled = false;
             _lightRenderer.enabled = false;
+            if (_faceAnchor != null)
+                _faceAnchor.gameObject.SetActive(false);
         }
 
         // Keeps the two layers across the whole view.
@@ -326,6 +344,7 @@ namespace SoulBind.UI
                 case ArcanaId.Sun:
                 case ArcanaId.Moon:
                 case ArcanaId.Emperor:
+                case ArcanaId.World:
                 {
                     // Dark falls over the whole board, holds while the face plays in front of the caster, and lifts
                     // at the end. A soft glow (warm for the Sun, pale for the Moon) lights the face from behind.
@@ -335,7 +354,8 @@ namespace SoulBind.UI
                     float lit = Mathf.InverseLerp(FaceShare, FaceShare + RiseShare, progress)
                         * (1f - Mathf.InverseLerp(0.85f, 1f, progress));
                     float bloom = wave ? FaceGlowRadius * (0.6f + 0.4f * lit) : FaceGlowRadius;
-                    Color glowColor = _card == ArcanaId.Moon ? MoonLight : _card == ArcanaId.Emperor ? EmperorRed : SunLight;
+                    Color glowColor = _card == ArcanaId.Moon ? MoonLight : _card == ArcanaId.Emperor ? EmperorRed
+                        : _card == ArcanaId.World ? WorldLight : SunLight;
                     float glowStrength = _card == ArcanaId.Emperor ? EmperorGlowStrength : 0.6f;
                     ApplyTo(_lightMaterial, glowColor, FaceMiddle(cam), bloom + MoonGlowSoftness, 0f, lit * glowStrength, aspect,
                         MoonGlowSoftness, 0f);

@@ -18,7 +18,7 @@ namespace SoulBind.Core
             return count;
         }
 
-        /// <summary>The cards waiting in the queue, in order: an attack's while Engaged, plain plays while Free.</summary>
+        /// <summary>The cards waiting in the queue, in order.</summary>
         public IReadOnlyList<ArcanaId> AttackCards => _queuedCards;
 
         /// <summary>
@@ -37,14 +37,15 @@ namespace SoulBind.Core
         }
 
         /// <summary>
-        /// True if playing this card now (with this attack target, 0 = not attacking) needs the player
+        /// True if playing this card now with this target needs the player
         /// to pick an opponent first: Wheel of Fortune played outside an attack (who to swap with), or
         /// the Nocturne combo triggered with nobody to hit. PlayCard returns ComboTargetRequired in
         /// exactly these cases (when the card is otherwise playable).
         /// </summary>
         public bool NeedsComboTarget(ArcanaId card, int targetId)
         {
-            if (IsOver || CurrentApostle == null || targetId != 0 || Engagement != EngagementState.Free)
+            if (IsOver || CurrentApostle == null || Engagement != EngagementState.Free
+                || (targetId != 0 && targetId != SupportOnlyTargetId))
                 return false;
             if (card == ArcanaId.WheelOfFortune)
                 return true;

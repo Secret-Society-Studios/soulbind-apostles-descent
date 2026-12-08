@@ -47,6 +47,9 @@ namespace SoulBind.Core
         // The opponent picked with each queued card (Nocturne, Wheel), or 0.
         private readonly List<int> _queuedPicks = new List<int>(8);
 
+        // A card queued explicitly without attacking can join an attack but cannot start one.
+        private readonly List<bool> _queuedSupportOnly = new List<bool>(8);
+
         // Set by The Emperor: the attack doubles at Strike if the target is more Corrupted than the player.
         private bool _emperorArmed;
 
@@ -343,13 +346,16 @@ namespace SoulBind.Core
             return Battlefield.TryGetPath(CurrentApostle, CurrentCapacity, closed, Ascension.Tile, destination, path);
         }
 
+        /// <summary>The PlayCard target value for an explicit play without attacking.</summary>
+        public const int SupportOnlyTargetId = byte.MaxValue;
+
         /// <summary>
         /// Plays a card from the current Apostle's hand into the queue: its CAP is held and it leaves
         /// the hand, and ReturnQueuedCard takes it back. Its DEF, ATK, effect and combo happen when the
         /// queue resolves: on Strike in an attack, otherwise on PlayQueued (or End Turn).
         /// While Free: pass a targetId to attack with a card that has ATK; this engages that target
-        /// (cards already waiting join the attack and resolve with it on Strike). Pass 0 to play it without attacking
-        /// (its ATK is lost).
+        /// (cards already waiting join the attack and resolve with it on Strike). Pass 0 to queue the
+        /// card without engaging. Pass SupportOnlyTargetId to prevent it from starting a later Strike.
         /// While Engaged: the card's ATK adds to the attack; targetId must be 0 or the engaged target.
         /// While Disengaged: no more cards can be played this turn.
         /// comboTargetId picks who the Nocturne combo hits, if this card triggers it: any living
@@ -359,6 +365,9 @@ namespace SoulBind.Core
         public CardPlayResult PlayCard(ArcanaId card, int targetId, int comboTargetId = 0)
         {
             RequireActiveTurn();
+            bool supportOnly = targetId == SupportOnlyTargetId;
+            if (supportOnly)
+                targetId = 0;
 
             if (Engagement == EngagementState.Disengaged)
                 return CardPlayResult.Disengaged;
@@ -410,7 +419,7 @@ namespace SoulBind.Core
             if (card == ArcanaId.WheelOfFortune && comboTargetId == 0)
                 return CardPlayResult.ComboTargetRequired;
 
-            return QueueCard(card, comboTargetId);
+            return QueueCard(card, comboTargetId, supportOnly);
         }
 
         // The card's effect, the attack list and the element combo: the part of
@@ -519,13 +528,9 @@ namespace SoulBind.Core
             EffectCount++;
         }
 
-        // Starts or joins an attack with this card. Cards already waiting outside an attack
-        // resolve first, as plain plays (their ATK is lost, as before).
+        // Starts or joins an attack with this card. Cards already waiting join the same attack.
         private CardPlayResult QueueAttackCard(ArcanaId card, int targetId, int pickId, bool engagesNow)
         {
-            // Cards already waiting in the queue join the attack: their ATK counts, and everything resolves
-            // together on Strike. They used to resolve first as plain plays (ATK lost), so queuing a few cards
-            // and then playing an ATK card "played just that one card" - players read the queue as one stack.
             CardPlayResult result = QueueCard(card, pickId);
             if (result != CardPlayResult.Success)
                 return result;
@@ -534,8 +539,6 @@ namespace SoulBind.Core
             {
                 Engagement = EngagementState.Engaged;
                 EngagedTargetId = targetId;
-                // A new attack: the last one's hits are old news.
-                _lastStrikeHits.Clear();
             }
             UpdateAttackPreview();
             return CardPlayResult.Success;
@@ -543,7 +546,7 @@ namespace SoulBind.Core
 
         // Puts a card in the queue: its Capacity is held and it leaves the hand.
         // DEF, ATK, effect and combo wait until the queue resolves (see ResolveQueue).
-        private CardPlayResult QueueCard(ArcanaId card, int pickId)
+        private CardPlayResult QueueCard(ArcanaId card, int pickId, bool supportOnly = false)
         {
             CardDefinition definition = CardCatalog.Get(card);
             bool usesPick = card == ArcanaId.WheelOfFortune || definition.Element == Element.Nocturne;
@@ -559,8 +562,11 @@ namespace SoulBind.Core
             if (definition.Cap > 0)
                 CurrentCapacity.Spend(definition.Cap);
             _hands[IndexOf(CurrentApostle.Id)].Remove(card);
+            if (_queuedCards.Count == 0)
+                _lastStrikeHits.Clear(); // Subsequent snapshots can only show hits from this queue.
             _queuedCards.Add(card);
             _queuedPicks.Add(pickId);
+            _queuedSupportOnly.Add(supportOnly);
             return CardPlayResult.Success;
         }
 
@@ -600,6 +606,7 @@ namespace SoulBind.Core
             ArcanaId card = _queuedCards[index];
             _queuedCards.RemoveAt(index);
             _queuedPicks.RemoveAt(index);
+            _queuedSupportOnly.RemoveAt(index);
             _hands[IndexOf(CurrentApostle.Id)].Add(card);
 
             int cap = CardCatalog.Get(card).Cap;
@@ -624,10 +631,13 @@ namespace SoulBind.Core
                 return false;
             ArcanaId card = _queuedCards[from];
             int pick = _queuedPicks[from];
+            bool supportOnly = _queuedSupportOnly[from];
             _queuedCards.RemoveAt(from);
             _queuedPicks.RemoveAt(from);
+            _queuedSupportOnly.RemoveAt(from);
             _queuedCards.Insert(to, card);
             _queuedPicks.Insert(to, pick);
+            _queuedSupportOnly.Insert(to, supportOnly);
             if (Engagement == EngagementState.Engaged) UpdateAttackPreview();
             return true;
         }
@@ -678,6 +688,7 @@ namespace SoulBind.Core
             }
             _queuedCards.Clear();
             _queuedPicks.Clear();
+            _queuedSupportOnly.Clear();
         }
 
         // One queued card: discard, DEF, ATK, then effect and combo.
@@ -804,9 +815,30 @@ namespace SoulBind.Core
         // The High Priestess: one more card is drawn when this turn ends, on top of the normal draw.
         internal void AddEndOfTurnDraw() => _extraDrawsAtTurnEnd++;
 
+        /// <summary>Whether the current queue can strike now.</summary>
+        public bool CanStrike => !IsOver && CurrentApostle != null
+            && (Engagement == EngagementState.Engaged || GetQueuedStrikeTargetId() != 0);
+
+        private int GetQueuedStrikeTargetId()
+        {
+            if (Engagement != EngagementState.Free)
+                return 0;
+
+            for (int i = 0; i < _queuedCards.Count; i++)
+            {
+                if (_queuedSupportOnly[i] || CardAttack.Of(_queuedCards[i]) <= 0)
+                    continue;
+
+                Battlefield.GetAttackTargets(CurrentApostle, _strikeTargets);
+                return _strikeTargets.Count > 0 ? _strikeTargets[0].Id : 0;
+            }
+            return 0;
+        }
+
         /// <summary>
         /// Resolves the built-up attack against every living Apostle adjacent to the player, then
-        /// disengages: no more cards this turn. Returns false (and changes nothing) if not Engaged.
+        /// disengages: no more cards this turn. A Free queue needs an ATK card and an adjacent
+        /// opponent to strike. Returns false (and changes nothing) if the queue cannot strike.
         /// The total ATK (plus timed ATK bonuses) is divided between the targets as evenly as
         /// possible, any leftover going one point each to the primary target first, then the others
         /// in Id order. Each target's own DEF reduces its share. The player steals 1 Soul from each
@@ -834,7 +866,13 @@ namespace SoulBind.Core
             RequireActiveTurn();
             outcome = default;
             if (Engagement != EngagementState.Engaged)
-                return false;
+            {
+                int targetId = GetQueuedStrikeTargetId();
+                if (targetId == 0)
+                    return false;
+                Engagement = EngagementState.Engaged;
+                EngagedTargetId = targetId;
+            }
 
             // The queued cards happen first, in order.
             ResolveQueue();
@@ -1167,6 +1205,7 @@ namespace SoulBind.Core
             _attackCards.Clear();
             _queuedCards.Clear();
             _queuedPicks.Clear();
+            _queuedSupportOnly.Clear();
             _emperorArmed = false;
         }
 

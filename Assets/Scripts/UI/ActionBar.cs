@@ -204,10 +204,7 @@ namespace SoulBind.UI
             }
             if (match.AttackCards.Count == 0)
                 return;
-            if (match.Engagement == EngagementState.Engaged)
-                matchController.Strike();
-            else
-                matchController.PlayQueued();
+            matchController.ResolveQueuedCards();
         }
 
         private void OnEnable()
